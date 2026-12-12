@@ -301,7 +301,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				case NQMasterPropPreset.Lucid25K:
 					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 50;
 					if (ev) { EvalTarget = 1250; EvalProfitStop = 560; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
-					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1500; MaxOpenContracts = 10; FundedProfitStop = 0; }
+					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1000; MaxOpenContracts = 10; FundedProfitStop = 0; }	// payout at 1,000 (was 1,500): docs/experimentos/12_cobro_rapido.md, first payout sooner with a $1,000 bankroll
 					payoutHint = string.Format("ganancia >= ${0:0} y 5 d\u00edas >= $100 en el ciclo -> pedir min($1.000, 50% de la ganancia)", FundedPayoutAt);
 					break;
 				case NQMasterPropPreset.Lucid50K:
