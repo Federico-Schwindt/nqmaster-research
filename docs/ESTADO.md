@@ -270,6 +270,24 @@ Informe: `docs/experimentos/14_escalera_cuentas.md`. Código: `research/mine/exp
 - **Veredicto:** con −35 % de edge la probabilidad de quedarse sin caja en 2023-26 es 35,9 %, por encima del tope pre-registrado de 25 %. **No se adopta.** Queda la plaza única.
 - **Observación, no validada:** las políticas que abren la segunda plaza solo con ganancias (caja ≥ $3.000) tuvieron la misma probabilidad de quedarse sin caja que la plaza única en los dos períodos, con más neto (4.114 contra 3.796 en 2023-26 con −35 %). No se eligió antes de mirar, así que no cuenta como resultado.
 
+## Experimento 15 (2026-12-12, nube): tamaño de la eval en la Lucid Flex 25K — sin cambio
+
+Informe: `docs/experimentos/15_eval_flex25k.md`. Pre-registro: `docs/PLAN_2026-12-12_exp15.md`. Código: `research/mine/exp15_eval25k.py`.
+
+- **Qué se probó:** la eval de la Flex 25K a 2 contratos y a 1 contrato con los lotes de winrate alto ×8. El experimento 12 solo había probado 1 contrato.
+- **2 contratos adelanta el cobro y arriesga más la caja.** 2020-22 / 2023-26, caja de $1.000:
+
+| | Edge completo | Edge −35 % | Edge cero |
+|---|---|---|---|
+| Primer cobro en 44 días, eval 2 contratos | 79,7 / 70,9 % | 54,0 / 48,4 % | 21,1 / 24,9 % |
+| Primer cobro en 44 días, eval 1 contrato | 71,2 / 62,6 % | 45,9 / 44,7 % | 18,4 / 20,2 % |
+| La caja no alcanza, eval 2 contratos | 0,7 / 8,0 % | 22,0 / 36,8 % | 86,5 / 89,5 % |
+| La caja no alcanza, eval 1 contrato | 0,4 / 2,2 % | 6,8 / 15,7 % | 63,2 / 72,1 % |
+| Neto mediano a 12 meses (USD), eval 2 contratos | 9.510 / 7.511 | 4.451 / 2.341 | −979 / −979 |
+| Neto mediano a 12 meses (USD), eval 1 contrato | 8.767 / 7.149 | 4.750 / 3.796 | −979 / −979 |
+
+- **Veredicto:** en 2023-26 con −35 % de edge la caja no alcanza 36,8 % de las veces (tope: 25 %) y el neto mediano baja 38 %. No se adopta; queda la eval a 1 contrato. Los lotes de winrate alto ×8 no mejoran nada.
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.

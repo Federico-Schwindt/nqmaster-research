@@ -15,3 +15,10 @@ Dos experimentos con la regla escrita antes de calcular (`docs/PLAN_2026-12-12_e
 - **Resultado:** la elegida en 2020-22 (hasta 5 plazas, abrir con $500 por plaza) sube el neto mediano a 12 meses con edge −35 % de $4.750 a $14.902 en 2020-22 y de $3.796 a $6.800 en 2023-26, pero en 2023-26 se queda sin caja el 35,9 % de las veces (tope fijado: 25 %). Regla: **sin cambio**. Informe: `docs/experimentos/14_escalera_cuentas.md`.
 - **Lo que deja la tabla (observación, no validado):** las políticas que abren la segunda plaza solo con ganancias (caja ≥ $3.000) tuvieron el mismo riesgo de quedarse sin caja que una sola plaza en los dos períodos. No fue la elegida por la regla, así que no cuenta como confirmada. Con edge cero todas las políticas pierden la caja.
 - **Límite que sigue en pie:** varias cuentas sobre la misma estrategia ganan y pierden juntas. La escalera multiplica, no diversifica.
+
+## Eval de la Lucid Flex 25K a 2 contratos (experimento 15, 12-dic)
+
+- Adelanta el primer cobro (día mediano 33 en vez de 45; cobro en 44 días 54,0 / 48,4 % contra 45,9 / 44,7 % con −35 % de edge).
+- Con una caja de $1.000 quema evals: 20,5 / 27,2 por año contra 12,7 / 16,0, y la caja no alcanza 22,0 / 36,8 % de las veces (tope 25 %).
+- Lotes de winrate alto ×8 en la eval de 25K: igual o peor que 1 contrato en todo.
+- Informe: `docs/experimentos/15_eval_flex25k.md`. ❌ Queda la eval a 1 contrato.
