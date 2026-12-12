@@ -171,3 +171,51 @@ def test_metrics_basic():
     z = np.zeros(400)
     m = metrics(SimResult(86_400_000 * np.arange(400, dtype="int64"), r, r, z, z, z, z + 1, z, z + 1))
     assert m["total"] == pytest.approx(np.prod(1 + r) - 1) and m["maxdd"] < 0 and m["sharpe"] > 0
+
+
+# ---------------------------------------------------------------- anexo H: NQMaster por módulo con costos de Binance
+def _nq_frame():
+    import pandas as pd
+    days = [int(d.strftime("%Y%m%d")) for d in list(pd.bdate_range("2021-01-04", periods=40)) + list(pd.bdate_range("2024-01-02", periods=40))]
+    rows = []
+    for k, day in enumerate(days):                          # GOOD: bruto +0,50 % o -0,10 % alternados; BAD: bruto 0,05 % siempre
+        rows.append({"date": day, "mod": "GOOD", "tin": 600, "tout": 660, "u": 0.0, "w": 1.0, "entry": 10000.0, "gross": 0.005 if k % 2 == 0 else -0.001})
+        rows.append({"date": day, "mod": "BAD", "tin": 630, "tout": 700, "u": 0.0, "w": 2.0, "entry": 10000.0, "gross": 0.0005})
+    X = pd.DataFrame(rows)
+    X["u"] = X.gross * 2.0 * X.entry - 2.90
+    return X
+
+
+def test_nq_modules_select_uses_only_the_in_sample_rows(monkeypatch):
+    from helix.research import nq_modules as M
+    monkeypatch.setattr(M, "SELECT", {"min_trades": 30, "pf": 1.30, "pf_stress": 1.10})
+    X = _nq_frame()
+    table = M.module_table(X)
+    assert table["GOOD"]["IS"]["n"] == 40 and table["GOOD"]["OOS"]["n"] == 40
+    assert M.select(table, "T05") == ["GOOD"]               # BAD gana 0,05 % bruto y paga 0,11 %: no entra
+    assert table["BAD"]["IS"]["MNQ"]["win_rate"] == 1.0 and table["BAD"]["IS"]["T05"]["win_rate"] == 0.0   # el costo da vuelta el winrate
+    worse = X.copy()
+    worse.loc[(worse["mod"] == "GOOD") & (worse.date >= M.OOS_FROM), "gross"] = -0.01                        # arruinar el OOS no cambia la elección
+    assert M.select(M.module_table(worse), "T05") == ["GOOD"]
+    monkeypatch.setattr(M, "SELECT", {"min_trades": 60, "pf": 1.30, "pf_stress": 1.10})
+    assert M.select(table, "T05") == []                     # con menos trades que el mínimo no se elige nada
+
+
+def test_nq_modules_set_metrics_three_cases_and_simultaneous_weight():
+    import numpy as np
+    from helix.research import nq_modules as M
+    X = _nq_frame()
+    P = X[X.date >= M.OOS_FROM]
+    c = M.COSTS["T05"]
+    m = M.set_metrics(P, c)
+    net, yrs = ((P.gross - c) * P.w).sum(), M._years(P)
+    assert np.isclose(m["anual_sobre_nocional_pct"], net / yrs * 100)
+    cases = m["tres_casos_anual_pct"]
+    assert cases["completo"] > cases["menos_35"] > cases["cero"] and cases["cero"] < 0
+    assert np.isclose(cases["cero"], -(c * P.w).sum() / yrs * 100)
+    assert m["peso_maximo_simultaneo"] == 3.0               # GOOD 600-660 (peso 1) se pisa con BAD 630-700 (peso 2)
+    assert set(m["por_anio_pct"]) == {2024}
+    u = M.mnq_usd(P)
+    assert np.isclose(u["usd_por_anio"], (P.u * P.w).sum() / yrs)
+    assert np.isclose(u["tres_casos_usd_por_anio"]["cero"], -(2.90 * P.w).sum() / yrs)
+    assert M.set_metrics(P.iloc[:0], c) == {"n": 0}

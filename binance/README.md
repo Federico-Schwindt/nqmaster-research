@@ -20,7 +20,7 @@ Protocolo fijado antes de mirar resultados ([`research/PROTOCOLO.md`](research/P
 - De 64 configuraciones, 19 pasan el filtro de IS y 7 también pasan OOS. Seis de esas siete son cash-and-carry.
 - La manga B compra los perpetuos que más subieron en 14 días y vende los que menos, entre los 20 más líquidos, con peso inverso a la volatilidad.
 - El cash-and-carry pasa la regla pero hoy rinde como una letra del Tesoro, necesita spot y transferencias, y no está automatizado.
-- **NQMaster sobre el perpetuo del Nasdaq (QQQUSDT) no pasa**: profit factor 0,57 con comisión taker contra 1,58 en MNQ. La comisión de Binance es más de 15 veces el costo de MNQ.
+- **NQMaster sobre el perpetuo del Nasdaq (QQQUSDT) no pasa**: profit factor 0,57 con comisión taker contra 1,58 en MNQ. La comisión de Binance es más de 15 veces el costo de MNQ. Módulo por módulo tampoco (anexo H): eligiendo con 2020-23, ningún módulo paga la comisión taker.
 
 ## Probarlo en tu máquina
 
@@ -28,7 +28,7 @@ Protocolo fijado antes de mirar resultados ([`research/PROTOCOLO.md`](research/P
 cd binance
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest tests -q                    # 82 tests, no necesitan internet ni claves
+python -m pytest tests -q                    # 84 tests, no necesitan internet ni claves
 ```
 
 Para ver el panel con datos de demostración (sintéticos, marcados como DEMO):
@@ -151,7 +151,7 @@ Sobre la suscripción: el camino documentado por Anthropic para uso automatizado
 
 Probado acá:
 
-- 82 tests automáticos, también en un entorno virtual limpio instalado desde `requirements.txt`.
+- 84 tests automáticos, también en un entorno virtual limpio instalado desde `requirements.txt`.
 - El protocolo completo sobre datos reales de Binance (2019-2026).
 - El corredor de papel contra el motor de investigación sobre 1.064 días reales.
 - El bucle en vivo completo contra un Binance simulado que sirve archivos reales: un servidor nuevo arma la misma cartera que la investigación.

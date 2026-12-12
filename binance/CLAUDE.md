@@ -10,10 +10,11 @@ Sistema sistemático para perpetuos USDⓈ-M de Binance con capital propio. Vale
 ## Comandos
 
 ```bash
-python -m pytest tests -q            # 82 tests; no usan internet ni leen el .env real
+python -m pytest tests -q            # 84 tests; no usan internet ni leen el .env real
 python -m helix doctor               # entorno, datos, claves, permisos. No opera
 python -m helix research             # protocolo completo: reescribe research/results.json y RESULTADOS.md
 python -m helix.research.report --md # solo re-redacta RESULTADOS.md desde results.json
+python -m helix.research.nq_modules   # anexo H: NQMaster por módulo con costos de Binance (pide los datos de NQ restaurados)
 python -m helix replay --start 2024-01-01 --reset   # historia real por el corredor; después, reset --yes antes de run
 ```
 

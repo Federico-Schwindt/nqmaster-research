@@ -4,7 +4,7 @@ Todas las cifras salen de [`research/RESULTADOS.md`](research/RESULTADOS.md). So
 
 ## La respuesta corta
 
-- **NQMaster en Binance: no.** Sobre el perpetuo del Nasdaq (QQQUSDT) el movimiento es el mismo que en MNQ (correlación 0,996), pero la comisión es más de 15 veces mayor y se come el edge: profit factor 0,57 con taker, 1,10 con maker y taker, contra 1,58 en MNQ. Con capital propio, NQMaster va en MNQ con un broker de futuros.
+- **NQMaster en Binance: no.** Sobre el perpetuo del Nasdaq (QQQUSDT) el movimiento es el mismo que en MNQ (correlación 0,996), pero la comisión es más de 15 veces mayor y se come el edge: profit factor 0,57 con taker, 1,10 con maker y taker, contra 1,58 en MNQ. Módulo por módulo tampoco (anexo H, seis años de trades): eligiendo con 2020-23, ningún módulo paga la comisión taker; el edge bruto medio es de 8 a 11 puntos de NQ por trade y Binance cobra de 15 a 23. Con capital propio, NQMaster va en MNQ con un broker de futuros.
 - **Lo que sí pasó la validación es otra cosa:** una manga de momentum entre los 20 perpetuos cripto más líquidos. Es un edge modesto con una incertidumbre grande.
 - **De 13 estrategias direccionales que se veían bien en 2020-23, sobrevivió una** en 2024-26. Tendencia, carry de funding y machine learning quedaron rechazadas.
 - Un sistema que "rompa el mercado" no existe en estos datos. Lo que hay es un sistema ordenado, con riesgo acotado y con una forma de saber si deja de funcionar.
@@ -139,3 +139,5 @@ Ninguna está validada. Cada una se escribe en `research/PROTOCOLO.md` antes de 
 ## NQMaster
 
 No se tocó `NQMaster.cs` en este trabajo. Lo que queda para NinjaTrader es un dato: sobre los 3.271 trades de 2024-26, el edge bruto medio es 0,049 % del nocional por trade. A costo de MNQ (0,006 %) eso deja profit factor 1,58. A costo de Binance (0,045 % con maker y taker, 0,11 % con taker) queda un profit factor de 1,10 que no resiste el estrés, o directamente 0,57. Operar NQMaster con capital propio es abrir una cuenta de futuros y correr la misma estrategia en MNQ; siguen pendientes la paridad con Strategy Analyzer y la compilación con F5 en tu PC.
+
+El anexo H repitió la cuenta módulo por módulo sobre los seis años de trades (2020-10 a 2026-10), eligiendo solo con 2020-23. Con taker ningún módulo pasa. Suponiendo entrada con orden límite sin comisión pasan tres (MSEQ, ORB60, ORB90: profit factor 1,34 en 2024-26 y +9,8 % anual sobre el nocional base), pero una cuenta regular paga 0,02 % de maker y con ese costo el mismo conjunto queda en profit factor 1,09 y no resiste el estrés. La referencia en MNQ, por unidad base (hasta unos 10 contratos MNQ abiertos a la vez), está en `research/RESULTADOS.md`: tres casos de +34.700 / +21.100 / −4.200 USD por año sobre los futuros MNQ de 2024-26, con caída máxima de −3.800 en el backtest y −5.600 en la planificación de `docs/ESTADO.md`.

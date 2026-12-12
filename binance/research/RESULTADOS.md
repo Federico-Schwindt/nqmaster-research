@@ -389,3 +389,65 @@ Sin edge bruto, con estos costos el Sharpe esperado sería -0,58 y el error est�
 
 Seguimiento: los 592 trades que caen desde que existe QQQUSDT (2026-04-06), medidos con las velas de cada mercado, tienen correlación 0,9958; diferencia absoluta mediana 1,5 pb por trade.
 El perpetuo sigue al Nasdaq casi perfecto, pero la comisión de Binance es más de 15 veces el costo de MNQ y se come el edge de un sistema intradía de pocos puntos por trade. La fila maker+taker queda apenas arriba de 1 y no resiste el estrés. NQMaster con capital propio va en MNQ con un broker de futuros, no en Binance.
+
+## Anexo H · NQMaster por módulo sobre el perpetuo del Nasdaq
+
+7573 trades del set de seis años de NQMaster (2020-10-15 a 2026-10-08). Los módulos se eligen solo con los trades hasta 2023-12-29 y el conjunto elegido se comprueba desde 2024-01-02. Regla y umbrales: `PROTOCOLO.md`, anexo H, escritos antes de calcular.
+
+**Veredicto (taker 0,05 %): no pasa.** Ningún módulo cumple la elección en IS (al menos 60 trades, PF neto ≥ 1,30 y ≥ 1,10 con el costo × 1,5), así que no hay conjunto que comprobar en OOS.
+
+| En puntos de NQ por trade | IS | OOS |
+|---|---|---|
+| Edge bruto medio | 8,3 | 10,7 |
+| Costo en MNQ (comisión + 1 tick por lado) | 1,45 | 1,45 |
+| Costo en Binance, taker 0,05 % | 14,8 | 22,6 |
+| Costo en Binance, taker 0,04 % | 12,1 | 18,5 |
+| Costo en Binance, maker gratis + taker 0,04 % | 6,1 | 9,2 |
+
+| Elección | Cuenta como validación | Módulos elegidos en IS | Trades OOS | PF OOS | PF OOS estrés | Aciertos OOS | Anual s/ nocional base | Caída máx. | Pasa |
+|---|---|---|---|---|---|---|---|---|---|
+| taker 0,05 % | sí | ninguno | — | — | — | — | — | — | no |
+| taker 0,04 % | no | ninguno | — | — | — | — | — | — | no |
+| maker gratis + taker 0,04 % | no | MSEQ, ORB60, ORB90 | 415 | 1,34 | 1,15 | 61,4 % | 9,8 % | -8,8 % | sí |
+
+La fila maker supone que la orden límite se ejecuta siempre y que esa punta no paga comisión. Una cuenta regular paga 0,02 % de maker y 0,05 % de taker: con ese costo (0,075 % ida y vuelta) el mismo conjunto da en OOS PF 1,09, 0,84 con estrés y 2,9 % anual sobre el nocional base. Esta cuenta se hizo después de ver el resultado (ronda 2): es informativa.
+
+| Módulo | Trades IS | Bruto IS | PF MNQ IS | PF taker 0,05 % IS | Aciertos IS | Trades OOS | Bruto OOS | PF MNQ OOS | PF taker 0,05 % OOS | Aciertos OOS |
+|---|---|---|---|---|---|---|---|---|---|---|
+| MSEQS | 28 | 0,183 % | 2,09 | 1,37 | 53,6 % | 27 | 0,184 % | 1,75 | 1,26 | 51,9 % |
+| CPI09 | 37 | 0,149 % | 2,13 | 1,27 | 78,4 % | 27 | 0,147 % | 2,63 | 1,35 | 77,8 % |
+| ORB60 | 170 | 0,160 % | 1,98 | 1,25 | 72,9 % | 135 | 0,123 % | 2,16 | 1,19 | 66,7 % |
+| ORB90 | 145 | 0,132 % | 1,95 | 1,20 | 66,9 % | 112 | 0,084 % | 1,84 | 0,95 | 60,7 % |
+| CRT11 | 62 | 0,093 % | 1,50 | 0,99 | 43,5 % | 66 | 0,157 % | 2,67 | 1,47 | 54,5 % |
+| VOLB | 561 | 0,095 % | 1,38 | 0,94 | 38,9 % | 507 | 0,091 % | 1,50 | 0,92 | 34,1 % |
+| MSEQ | 177 | 0,086 % | 1,80 | 0,92 | 58,2 % | 168 | 0,037 % | 1,36 | 0,61 | 46,4 % |
+| NF05 | 94 | 0,091 % | 1,55 | 0,90 | 45,7 % | 111 | 0,076 % | 1,52 | 0,82 | 42,3 % |
+| MOM13 | 275 | 0,076 % | 1,52 | 0,83 | 53,5 % | 206 | 0,046 % | 1,48 | 0,64 | 48,1 % |
+| ORFAIL | 106 | 0,065 % | 1,28 | 0,82 | 46,2 % | 115 | 0,044 % | 1,26 | 0,66 | 53,9 % |
+| ICT | 72 | 0,067 % | 1,40 | 0,77 | 56,9 % | 59 | 0,032 % | 1,19 | 0,56 | 54,2 % |
+| CAM3 | 44 | 0,072 % | 1,68 | 0,75 | 29,5 % | 32 | -0,009 % | 0,87 | 0,44 | 15,6 % |
+| RV11 | 42 | 0,065 % | 1,48 | 0,71 | 57,1 % | 31 | 0,084 % | 1,60 | 0,85 | 58,1 % |
+| LON | 253 | 0,036 % | 1,15 | 0,68 | 37,5 % | 188 | 0,065 % | 1,46 | 0,76 | 39,9 % |
+| LATE15 | 138 | 0,062 % | 1,53 | 0,66 | 52,9 % | 103 | 0,033 % | 1,25 | 0,49 | 50,5 % |
+| LF0430 | 90 | 0,046 % | 1,28 | 0,62 | 50,0 % | 93 | 0,043 % | 1,27 | 0,62 | 55,9 % |
+| SO04 | 58 | 0,033 % | 1,17 | 0,56 | 55,2 % | 70 | 0,056 % | 1,48 | 0,62 | 58,6 % |
+| LF06 | 86 | 0,043 % | 1,31 | 0,50 | 68,6 % | 75 | 0,041 % | 1,39 | 0,40 | 73,3 % |
+| ON07 | 329 | 0,029 % | 1,30 | 0,35 | 25,5 % | 284 | 0,022 % | 1,26 | 0,28 | 25,0 % |
+| VW13 | 310 | 0,039 % | 1,38 | 0,31 | 50,3 % | 228 | 0,023 % | 1,23 | 0,16 | 39,9 % |
+| MOM11 | 594 | 0,025 % | 1,15 | 0,29 | 61,4 % | 536 | 0,026 % | 1,22 | 0,22 | 53,2 % |
+| MOM1030 | 164 | 0,044 % | 1,54 | 0,26 | 47,0 % | 107 | 0,041 % | 1,61 | 0,18 | 36,4 % |
+| REV06 | 233 | 0,029 % | 1,25 | 0,19 | 44,6 % | 225 | 0,010 % | 1,03 | 0,07 | 27,1 % |
+
+Aciertos = porcentaje de trades con resultado neto positivo después del costo de Binance. El costo convierte ganadores chicos en perdedores: el conjunto entero pasa de 65 % de aciertos en MNQ a menos de 50 % con taker 0,05 %.
+
+### Referencia: los mismos trades en MNQ, por unidad base
+
+Una unidad base opera cada módulo con su peso (1, 2 o 4 contratos MNQ) y llega a tener abiertos unos 10 contratos a la vez. Dólares netos de comisión y deslizamiento. Son cifras de backtest; la planificación de `docs/ESTADO.md` les aplica un recorte.
+
+| Tramo | Trades | PF | Aciertos | Edge completo (USD/año) | Edge −35 % | Edge cero | Caída máx. | Peor mes | Meses positivos |
+|---|---|---|---|---|---|---|---|---|---|
+| NQ real 2020-23 | 4068 | 1,46 | 65,4 % | +22.706 | +13.185 | -4.498 | -4.565 | -1.162 | 82,1 % |
+| NQ real 2024-26 | 3505 | 1,50 | 64,8 % | +31.719 | +19.079 | -4.393 | -3.547 | -2.191 | 91,2 % |
+| MNQ real 2024-26 | 3271 | 1,58 | 65,5 % | +34.710 | +21.088 | -4.209 | -3.832 | -2.126 | 93,9 % |
+
+Límites: QQQUSDT existe desde 2026-04-06, no se modelan el funding ni los horarios del perpetuo, y los módulos se diseñaron conociendo 2020-26 (el OOS no es limpio para los módulos; lo que se eligió sin mirarlo es solo qué módulos pagan el costo).

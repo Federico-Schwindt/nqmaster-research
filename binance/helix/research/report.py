@@ -400,7 +400,77 @@ def write_md(res: dict) -> str:
               f"tienen correlación {_f(sg['correlacion'], 4)}; diferencia absoluta mediana {_f(sg['dif_abs_mediana_pb'], 1)} pb por trade.")
         A("El perpetuo sigue al Nasdaq casi perfecto, pero la comisión de Binance es más de 15 veces el costo de MNQ y se come el edge de un sistema intradía de pocos puntos por trade. "
           "La fila maker+taker queda apenas arriba de 1 y no resiste el estrés. NQMaster con capital propio va en MNQ con un broker de futuros, no en Binance.\n")
+    nm = RESULTS_DIR / "nq_modules.json"
+    if nm.exists():
+        L.extend(_anexo_h(json.loads(nm.read_text())))
     return "\n".join(L)
+
+
+def _anexo_h(j: dict) -> list[str]:
+    """Anexo H: NQMaster por módulo con costos de Binance (helix/research/nq_modules.py)."""
+    L: list[str] = []
+    A = L.append
+    d8 = lambda v: f"{str(v)[:4]}-{str(v)[4:6]}-{str(v)[6:8]}"
+    usd = lambda v: f"{v:+,.0f}".replace(",", ".")
+    wr = lambda v: f"{v * 100:.1f} %".replace(".", ",")
+    el, pts = j["elecciones"], j.get("puntos_nq", {})
+    A("## Anexo H · NQMaster por módulo sobre el perpetuo del Nasdaq\n")
+    A(f"{j['trades']} trades del set de seis años de NQMaster ({d8(j['desde'])} a {d8(j['hasta'])}). Los módulos se eligen solo con los trades hasta {d8(j['is_hasta'])} "
+      f"y el conjunto elegido se comprueba desde {d8(j['oos_desde'])}. Regla y umbrales: `PROTOCOLO.md`, anexo H, escritos antes de calcular.\n")
+    t5 = el["T05"]
+    if t5["modulos"]:
+        A(f"**Veredicto (taker 0,05 %): {'pasa' if t5['pasa'] else 'no pasa'}.** Elegidos en IS: {', '.join(t5['modulos'])}.\n")
+    else:
+        A("**Veredicto (taker 0,05 %): no pasa.** Ningún módulo cumple la elección en IS (al menos 60 trades, PF neto ≥ 1,30 y ≥ 1,10 con el costo × 1,5), "
+          "así que no hay conjunto que comprobar en OOS.\n")
+    if pts:
+        A("| En puntos de NQ por trade | IS | OOS |")
+        A("|---|---|---|")
+        A(f"| Edge bruto medio | {_f(pts['IS']['bruto_medio'], 1)} | {_f(pts['OOS']['bruto_medio'], 1)} |")
+        A(f"| Costo en MNQ (comisión + 1 tick por lado) | {_f(pts['IS']['costo_MNQ'], 2)} | {_f(pts['OOS']['costo_MNQ'], 2)} |")
+        for k, lab in (("T05", "Costo en Binance, taker 0,05 %"), ("T04", "Costo en Binance, taker 0,04 %"), ("M0T4", "Costo en Binance, maker gratis + taker 0,04 %")):
+            A(f"| {lab} | {_f(pts['IS'][k], 1)} | {_f(pts['OOS'][k], 1)} |")
+        A("")
+    A("| Elección | Cuenta como validación | Módulos elegidos en IS | Trades OOS | PF OOS | PF OOS estrés | Aciertos OOS | Anual s/ nocional base | Caída máx. | Pasa |")
+    A("|---|---|---|---|---|---|---|---|---|---|")
+    for k, lab in (("T05", "taker 0,05 %"), ("T04", "taker 0,04 %"), ("M0T4", "maker gratis + taker 0,04 %")):
+        e, o = el[k], el[k]["OOS"]
+        if e["modulos"]:
+            A(f"| {lab} | {'sí' if e['cuenta_como_validacion'] else 'no'} | {', '.join(e['modulos'])} | {o['n']} | {_f(o['pf'])} | {_f(o['pf_estres'])} | {wr(o['win_rate'])} | "
+              f"{_f(o['anual_sobre_nocional_pct'], 1)} % | {_f(o['maxdd_sobre_nocional_pct'], 1)} % | {'sí' if e['pasa'] else 'no'} |")
+        else:
+            A(f"| {lab} | {'sí' if e['cuenta_como_validacion'] else 'no'} | ninguno | — | — | — | — | — | — | no |")
+    A("")
+    r2 = j.get("ronda2_cuenta_regular")
+    if r2:
+        o = r2["OOS"]
+        A(f"La fila maker supone que la orden límite se ejecuta siempre y que esa punta no paga comisión. Una cuenta regular paga 0,02 % de maker y 0,05 % de taker: "
+          f"con ese costo ({_f(r2['costo_rt_pct'], 3)} % ida y vuelta) el mismo conjunto da en OOS PF {_f(o['pf'])}, {_f(o['pf_estres'])} con estrés y "
+          f"{_f(o['anual_sobre_nocional_pct'], 1)} % anual sobre el nocional base. Esta cuenta se hizo después de ver el resultado (ronda 2): es informativa.\n")
+    A("| Módulo | Trades IS | Bruto IS | PF MNQ IS | PF taker 0,05 % IS | Aciertos IS | Trades OOS | Bruto OOS | PF MNQ OOS | PF taker 0,05 % OOS | Aciertos OOS |")
+    A("|---|---|---|---|---|---|---|---|---|---|---|")
+    for m, r in sorted(j["por_modulo"].items(), key=lambda kv: -kv[1]["IS"]["T05"]["pf"]):
+        i, o = r["IS"], r["OOS"]
+        A(f"| {m} | {i['n']} | {_f(i['bruto_pct'], 3)} % | {_f(i['MNQ']['pf'])} | {_f(i['T05']['pf'])} | {wr(i['T05']['win_rate'])} | "
+          f"{o['n']} | {_f(o['bruto_pct'], 3)} % | {_f(o['MNQ']['pf'])} | {_f(o['T05']['pf'])} | {wr(o['T05']['win_rate'])} |")
+    A("")
+    A("Aciertos = porcentaje de trades con resultado neto positivo después del costo de Binance. El costo convierte ganadores chicos en perdedores: "
+      "el conjunto entero pasa de 65 % de aciertos en MNQ a menos de 50 % con taker 0,05 %.\n")
+    A("### Referencia: los mismos trades en MNQ, por unidad base\n")
+    A("Una unidad base opera cada módulo con su peso (1, 2 o 4 contratos MNQ) y llega a tener abiertos unos 10 contratos a la vez. "
+      "Dólares netos de comisión y deslizamiento. Son cifras de backtest; la planificación de `docs/ESTADO.md` les aplica un recorte.\n")
+    A("| Tramo | Trades | PF | Aciertos | Edge completo (USD/año) | Edge −35 % | Edge cero | Caída máx. | Peor mes | Meses positivos |")
+    A("|---|---|---|---|---|---|---|---|---|---|")
+    rows = [("NQ real 2020-23", j["mnq_usd_por_contrato_base"]["IS"]), ("NQ real 2024-26", j["mnq_usd_por_contrato_base"]["OOS"])]
+    if (j.get("mnq_real_2024_26") or {}).get("n"):
+        rows.append(("MNQ real 2024-26", j["mnq_real_2024_26"]))
+    for lab, u in rows:
+        c = u["tres_casos_usd_por_anio"]
+        A(f"| {lab} | {u['n']} | {_f(u['pf'])} | {wr(u['win_rate'])} | {usd(c['completo'])} | {usd(c['menos_35'])} | {usd(c['cero'])} | {usd(u['maxdd_usd'])} | {usd(u['peor_mes_usd'])} | {wr(u['meses_positivos'])} |")
+    A("")
+    A("Límites: QQQUSDT existe desde 2026-04-06, no se modelan el funding ni los horarios del perpetuo, y los módulos se diseñaron conociendo 2020-26 "
+      "(el OOS no es limpio para los módulos; lo que se eligió sin mirarlo es solo qué módulos pagan el costo).\n")
+    return L
 
 
 def main(argv=None) -> int:
