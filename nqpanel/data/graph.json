@@ -734,7 +734,7 @@
    "weight": 1.6,
    "data": {
     "firma": "Lucid Flex 25K",
-    "reglas en NQMaster.cs": "Drawdown 1.000, objetivo 1.250, consistencia 50 %. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia.",
+    "reglas en NQMaster.cs": "Drawdown 1.000, objetivo 1.250, consistencia 40 %, corte del día de la eval en 450. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia.",
     "guía": "docs/guia/reglas-prop.md"
    }
   },
@@ -1010,6 +1010,16 @@
    }
   },
   {
+   "id": "experimento:12b_sensibilidad_reglas",
+   "kind": "experiment",
+   "label": "Experimento 12b: cuánto dependen los números de la Lucid 25K de las reglas sin confirmar — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/12b_sensibilidad_reglas.md",
+    "resumen": "Script: research/mine/exp12sens.py. Configuración elegida en el experimento 12 (Lucid Flex 25K | eval 1c | fondeada 1c | retiro 1000), caja de $1.000, 1000 caminos por período y edge, las mismas semillas. Cada fila cambia una regla. Cada celda es arranques 2020-22 / 2023-26. No elige nada: muestra qué confirmar antes de pagar."
+   }
+  },
+  {
    "id": "experimento:13_router_contexto",
    "kind": "experiment",
    "label": "Experimento 13: router de contexto con un modelo congelado — 2026-12-12",
@@ -1027,6 +1037,46 @@
    "data": {
     "archivo": "docs/experimentos/14_escalera_cuentas.md",
     "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp1314.md (commit b03b4d1). Script: research/mine/exp14ladder.py. Caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge, todas las plazas de una política sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:15_eval_flex25k",
+   "kind": "experiment",
+   "label": "Experimento 15: tamaño de la eval en la Lucid Flex 25K con una caja de $1.000 — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/15_eval_flex25k.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp15.md. Script: research/mine/exp15eval25k.py. Mismo motor y mismos 1000 caminos por período y edge que el experimento 12; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:16_eval_segun_caja",
+   "kind": "experiment",
+   "label": "Experimento 16: tamaño de la eval según la caja que queda (Lucid Flex 25K) — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/16_eval_segun_caja.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp16.md. Script: research/mine/exp16evalcash.py. Mismos 1000 caminos por período y edge que los experimentos 12 y 15; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:17_nfp",
+   "kind": "experiment",
+   "label": "Experimento 17: ¿hay un módulo de día de NFP? — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/17_nfp.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp17nfp.md (commit 452fab4, antes de calcular). Script: research/mine/exp17nfp.py → research/mine/exp17nfp.json. Cifras por 1 MNQ equivalente ($2 por punto), $1,90 de comisión + 1 tick por lado; estrés = 1 + 4 ticks por lado. No hay cifras de cuentas en este experimento."
+   }
+  },
+  {
+   "id": "experimento:18_reglas_nuevas",
+   "kind": "experiment",
+   "label": "Experimento 18: qué cuenta cobra antes con las reglas de hoy — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/18_reglas_nuevas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp18.md (commit 93957a2, antes de calcular). Script: research/mine/exp18newrules.py → research/mine/exp18newrules.json. Reglas y precios: research/mine/propfirms2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. Los precios de Lucid …"
    }
   },
   {
@@ -1170,6 +1220,16 @@
    }
   },
   {
+   "id": "descartado:Modulo de dia de NFP (12-dic)",
+   "kind": "discarded",
+   "label": "Modulo de dia de NFP (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Modulo de dia de NFP (12-dic).md",
+    "resumen": "Experimento 17. Regla escrita antes de calcular: docs/PLAN2026-12-12exp17nfp.md (commit 452fab4). Informe: docs/experimentos/17nfp.md. Script: research/mine/exp17nfp.py."
+   }
+  },
+  {
    "id": "descartado:NexGenAlgo System 1 trend-pullback (16-oct)",
    "kind": "discarded",
    "label": "NexGenAlgo System 1 trend-pullback (16-oct)",
@@ -1252,25 +1312,25 @@
   {
    "id": "decision:plaza",
    "kind": "decision",
-   "label": "Plaza elegida: Lucid Flex 25K",
+   "label": "Plaza elegida: Lucid Flex 25K (c) $97 sin límite, 40 %",
    "weight": 2.0,
    "data": {
-    "configuración": "Lucid Flex 25K | eval 1c | fondeada 1c | retiro 1000",
+    "configuración": "Lucid Flex 25K (c) $97 sin límite, 40 % | eval 1c | corte 450",
     "confirmada en T2": true,
     "edge −35 %, T1": {
-     "p22": 18.8,
-     "p44": 45.9,
-     "p66": 65.6,
-     "P_cobra_12m": 93.8,
-     "dias_med": 45.0,
-     "primer_cobro_med": 843.6,
-     "P_ruina": 6.8,
-     "neto_med": 4749.9,
-     "neto_p10": 60.3,
-     "P_anio_neg": 9.6,
-     "evals_anio": 12.7
+     "p22": 16.5,
+     "p44": 42.3,
+     "p66": 61.0,
+     "P_cobra_12m": 90.9,
+     "dias_med": 48.0,
+     "primer_cobro_med": 853.1,
+     "P_ruina": 10.2,
+     "neto_med": 4335.6,
+     "neto_p10": -935.0,
+     "P_anio_neg": 14.0,
+     "evals_anio": 12.6
     },
-    "fuente": "research/mine/exp12_fast_payout.py · regla pre-registrada en docs/PLAN_2026-12-12_exp12.md · informe en docs/experimentos/12_cobro_rapido.md"
+    "fuente": "research/mine/exp18_new_rules.py · regla pre-registrada en docs/PLAN_2026-12-12_exp18.md · informe en docs/experimentos/18_reglas_nuevas.md"
    }
   }
  ],
@@ -2453,6 +2513,18 @@
   },
   {
    "src": "regla:pre_registro",
+   "dst": "experimento:12b_sensibilidad_reglas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12b_sensibilidad_reglas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
    "dst": "experimento:13_router_contexto",
    "kind": "rige",
    "weight": 1.0
@@ -2616,6 +2688,78 @@
   {
    "src": "experimento:14_escalera_cuentas",
    "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:15_eval_flex25k",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:15_eval_flex25k",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:16_eval_segun_caja",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:16_eval_segun_caja",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:17_nfp",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:17_nfp",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:17_nfp",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:18_reglas_nuevas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:FundedNext25K",
    "kind": "trata de",
    "weight": 1.0
   },
@@ -2933,6 +3077,18 @@
   },
   {
    "src": "regla:validacion",
+   "dst": "descartado:Modulo de dia de NFP (12-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Modulo de dia de NFP (12-dic)",
+   "dst": "modulo:CPI09",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
    "dst": "descartado:NexGenAlgo System 1 trend-pullback (16-oct)",
    "kind": "rechazó",
    "weight": 1.0
@@ -3100,7 +3256,7 @@
    "weight": 1.0
   },
   {
-   "src": "experimento:12_cobro_rapido",
+   "src": "experimento:18_reglas_nuevas",
    "dst": "decision:plaza",
    "kind": "decidió",
    "weight": 1.0

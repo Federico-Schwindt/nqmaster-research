@@ -229,7 +229,7 @@ Carpeta `binance/`, independiente de `NQMaster.cs`. Detalle en `binance/README.m
 
 Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `research/mine/bankroll_seat.py`; corrida: `research/mine/exp12_fast_payout.py`.
 
-- **Elegida en T1 y confirmada en T2: Lucid Flex 25K, eval a 1 contrato, fondeada a 1 contrato, retiro a $1.000** (eval $89). El preset `Lucid25K` de `NQMaster.cs` pide el retiro a 1.000 (antes 1.500).
+- **Elegida en T1 y confirmada en T2: Lucid Flex 25K, eval a 1 contrato, fondeada a 1 contrato, retiro a $1.000** (eval $89). El preset `Lucid25K` de `NQMaster.cs` pide el retiro a 1.000 (antes 1.500). **Las reglas y el precio de esa cuenta cambiaron: las cifras vigentes son las del experimento 18.**
 - Tres casos, T1 / T2:
 
 | | Edge completo | −35 % | Edge cero |
@@ -315,6 +315,29 @@ Informe: `docs/experimentos/17_nfp.md`. Pre-registro: `docs/PLAN_2026-12-12_exp1
 - **Resultado (1 MNQ, $1,90 + 1 tick por lado):** PF 2,62 en IS; **1,14 en C24 y 1,04 en REAL** (pedía 1,2); 1,14 en 2010-14 y 0,93 en 2015-19. Winrate 36-43 % fuera de IS.
 - **Veredicto:** descartado. El resultado es 2021-23 solamente; 2010-19 neto −21 USD en 82 operaciones. `NQMaster.cs` sin cambios.
 - **Sin probar:** la familia de las 09:00 (necesita su propio pre-registro; C24 y REAL ya se miraron para ella).
+
+## Experimento 18 (2026-12-12, nube): qué cuenta cobra antes con las reglas de hoy — sin cambio de firma, cambia el preset
+
+Informe: `docs/experimentos/18_reglas_nuevas.md`. Pre-registro: `docs/PLAN_2026-12-12_exp18.md`. Código: `research/mine/exp18_new_rules.py`. Reglas y precios: `research/mine/propfirms_2026-12-12.md`.
+
+- **Por qué:** la Lucid Flex 25K del experimento 12 ($89, consistencia 50 %) ya no se vende así. Hoy son cuatro variantes: con o sin límite diario de $600, consistencia de 40 % (3 días mínimo) o de 50 % como adicional pago.
+- **Qué se midió:** 44 configuraciones de Lucid Flex 25K, FundedNext Rapid Pro 25K, MFFU Rapid EOD 25K y MFFU Builder 25K, más FTMO Growth 50K como condicional. Caja $1.000, una plaza, 1.000 caminos por período y por edge, los mismos del experimento 12.
+
+| Con −35 % de edge, 2020-22 / 2023-26 | Cobra ≤ 44 días | La caja se agota | Neto mediano 12 m |
+|---|---|---|---|
+| Reglas viejas ($89, 50 %), referencia | 45,9 / 44,7 % | 6,8 / 15,7 % | 4.750 / 3.796 |
+| **Lucid (c) $97 sin límite, 40 %, corte 450 (preset nuevo)** | **42,3 / 42,3 %** | 10,2 / 20,6 % | 4.336 / 3.288 |
+| Lucid (c) $97, corte 560 (base) | 41,4 / 40,6 % | 10,9 / 22,2 % | 4.085 / 3.140 |
+| Lucid (a) $76 con límite diario, 40 % | 29,9 / 33,4 % | 12,8 / 13,7 % | 3.208 / 2.370 |
+| FundedNext Rapid Pro 25K, eval 2c | 55,4 / 46,8 % | 6,1 / 16,8 % | 2.187 / 1.318 |
+
+Los tres casos del preset nuevo (2020-22 / 2023-26): edge completo 66,9 / 60,2 % y neto 8.395 / 6.929; −35 % los de la tabla; edge cero 14,9 / 19,5 % y neto −970 / −970 (se pierde la caja).
+
+- **Veredicto: sin cambio de firma.** FundedNext cobra antes pero deja menos de la mitad de neto: queda fuera del margen pre-registrado (90 % del neto de la base) y no confirma. MFFU Rapid EOD 25K y Builder 25K no cumplen las restricciones.
+- **Cambia el preset `Lucid25K`:** `ConsistencyPct` 50 → 40, `EvalProfitStop` 560 → 450, precio 89 → 97, en `NQMaster.cs` y en `research/mine/propcycle.py` (`tools/propcycle_test/run_test.py`: 900 casos, 0 diferencias). **Comprar la variante sin límite diario**: la que lo trae es más barata y rinde peor (corta el día en la peor parte: entre 10 % y 35 % del resultado medio diario).
+- **El cambio de reglas de Lucid cuesta** entre 2 y 4 puntos de probabilidad de cobrar en 44 días y entre $400 y $500 de neto mediano contra el experimento 12 (con −35 % de edge). Con el cupón de 30 % ($67,90) la caja se agota 4,0 / 7,1 % en vez de 10,2 / 20,6 %.
+- **Observaciones que la regla no decide** (leídas después de ver los dos períodos, no confirmadas): la variante con el adicional de 50 % ($104) cobra en 44 días 45,9 / 44,4 %; FTMO Growth 50K con eval a 2 contratos da 63,4 / 60,4 % y neto 8.187 / 6.263, pero su mapeo de reglas por tamaño es inferido y hay que verificarlo en su configurador antes de considerarla.
+- **Sin medir:** MFFU Rapid 100K y 150K (la fondeada sigue el drawdown intradía y el motor de la fondeada es diario).
 
 ## Panel local y telemetría (2026-12-12, nube)
 

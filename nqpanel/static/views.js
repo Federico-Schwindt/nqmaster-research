@@ -483,6 +483,7 @@ export function campanaView(root, app) {
   ];
   const EDGES = [['completo', 'Edge completo'], ['menos_35', 'Edge −35 %'], ['cero', 'Edge cero']];
   const KIND = { eval: 'eval', activacion: 'activación', reset: 'reset', cobro: 'cobro', otro: 'otro' };
+  const fee = (v) => usd(v, Number.isInteger(Number(v)) ? 0 : 2);     // hay precios con centavos
 
   function drawSeat(d) {
     clear(seatCard.body);
@@ -499,11 +500,13 @@ export function campanaView(root, app) {
     seatCard.body.append(stack(12,
       h('div', { class: 'lead' }, h('b', { text: sx.id.replace(/ \| /g, ' · ') })),
       h('div', { class: 'chips' },
-        isChosen ? h('span', { class: `chip ${d.confirmed ? 'ok' : 'warn'}`, text: d.confirmed ? '✓ Elegida y confirmada (experimento 12)' : '▲ Elegida, sin confirmar' }) : h('span', { class: 'chip', text: 'Configuración que elegiste ver' }),
-        h('span', { class: 'chip', text: `Eval ${usd(sx.fee, 0)}` }), h('span', { class: 'chip', text: `Caja simulada ${usd(d.bankroll, 0)}` }),
+        isChosen ? h('span', { class: `chip ${d.confirmed ? 'ok' : 'warn'}`, text: d.confirmed ? `✓ Elegida y confirmada (experimento ${d.experiment || 12})` : '▲ Elegida, sin confirmar' }) : h('span', { class: 'chip', text: 'Configuración que elegiste ver' }),
+        sx.tag ? h('span', { class: 'chip warn', text: sx.tag === 'condicional' ? '▲ Condicional: reglas sin confirmar' : `▲ ${sx.tag}` }) : null,
+        h('span', { class: 'chip', text: `Eval ${fee(sx.fee)}` }), h('span', { class: 'chip', text: `Caja simulada ${usd(d.bankroll, 0)}` }),
         !isChosen ? h('button', { class: 'chip', type: 'button', text: '↺ Volver a la elegida', onclick: () => setSeat('') }) : null),
       table(cols, rows),
       note(`T1 = ${(d.periods || {}).T1 || ''}; T2 = ${(d.periods || {}).T2 || ''}. ${num(d.paths, 0)} caminos por caso, ${d.horizon_days} días hábiles. Los tres casos son el mismo sistema con el promedio por operación completo, recortado 35 % y en cero.`),
+      (d.notes || []).length ? h('ul', { class: 'bul' }, d.notes.map((t) => h('li', { text: t }))) : null,
       note(String(d.source || ''))));
   }
   async function setSeat(id) {
@@ -545,7 +548,7 @@ export function campanaView(root, app) {
     caja.body.append(stack(14,
       kv([['Caja hoy', usd(L.cash, 0), L.cash < (sx ? sx.fee : 0) ? 'down' : ''], ['Caja inicial', usd(L.start, 0)], ['Gastado', usd(L.spent, 0)], ['Cobrado', usd(L.paid, 0)],
         ['Neto', usdSigned(L.net, 0), signClass(L.net)], ['Evals compradas', String(L.evals)], ['Cobros', String(L.payouts)]]),
-      sx ? note(`Con ${usd(L.cash, 0)} alcanzan ${Math.max(0, Math.floor(L.cash / sx.fee))} evals más de ${sx.plaza} a ${usd(sx.fee, 0)}. La caja inicial se cambia en Ajustes.`) : null,
+      sx ? note(`Con ${usd(L.cash, 0)} alcanzan ${Math.max(0, Math.floor(L.cash / sx.fee))} evals más de ${sx.plaza} a ${fee(sx.fee)}. La caja inicial se cambia en Ajustes.`) : null,
       form,
       rows.length ? table([{ label: 'Fecha' }, { label: 'Tipo' }, { label: 'Importe', cls: 'r' }, { label: 'Caja', cls: 'r' }, { label: '' }],
         rows.map((r) => [{ node: h('span', { title: r.note || r.account || null, text: fmtDate(r.date) }) }, KIND[r.kind] || r.kind, { text: usdSigned(r.amount, 2), cls: signClass(r.amount) }, usd(r.cash, 0),
@@ -564,11 +567,12 @@ export function campanaView(root, app) {
         { label: 'Cobra ≤ 44 d · T2', cls: 'r brk', title: 'Ídem, arranques 2023-26' }, { label: 'Agota caja · T2', cls: 'r brk', title: 'La caja se agota, edge −35 %, arranques 2023-26' }, { label: 'Neto 12 m · T2', cls: 'r brk', hide: true, title: 'Neto a 12 meses, mediana, edge −35 %' },
         { label: 'Agota · edge 0', cls: 'r brk', hide: true, title: 'La caja se agota con edge cero, arranques 2023-26' }],
       rows.map((c) => [{ node: h('span', null, h('button', { class: 'lnk', type: 'button', title: 'Ver sus tres casos arriba', text: c.id.replace(/ \| /g, ' · '), onclick: () => { setSeat(c.id === d.chosen ? '' : c.id); window.scrollTo(0, 0); } }),
-        c.id === d.chosen ? h('span', { class: 'chip ok', style: { marginLeft: '8px' }, text: 'elegida' }) : c.id === d.base ? h('span', { class: 'chip', style: { marginLeft: '8px' }, text: 'base' }) : null) },
-        usd(c.fee, 0), pc(g(c, 'menos_35 | T1', 'p44')), pc(g(c, 'menos_35 | T2', 'p44')), pc(g(c, 'menos_35 | T2', 'P_ruina')),
+        c.id === d.chosen ? h('span', { class: 'chip ok', style: { marginLeft: '8px' }, text: 'elegida' }) : c.id === d.base ? h('span', { class: 'chip', style: { marginLeft: '8px' }, text: 'base' }) : null,
+        c.tag ? h('span', { class: 'chip warn', style: { marginLeft: '8px' }, text: c.tag }) : null) },
+        fee(c.fee), pc(g(c, 'menos_35 | T1', 'p44')), pc(g(c, 'menos_35 | T2', 'p44')), pc(g(c, 'menos_35 | T2', 'P_ruina')),
         usdSigned(g(c, 'menos_35 | T2', 'neto_med'), 0), pc(g(c, 'cero | T2', 'P_ruina'))]),
       { max: 520, rowCls: (i) => (rows[i].id === d.chosen ? 'pick' : rows[i].id === d.base ? 'base' : null) }),
-      note('Ordenadas por la medida primaria del experimento 12: probabilidad de cobrar dentro de 44 días hábiles con el edge recortado 35 %. La regla de elección exige además, con arranques 2020-22, que la caja se agote en no más del 25 % de los caminos con −35 % (10 % con el edge completo) y que el neto mediano a 12 meses sea positivo con −35 %: por eso quedan afuera las que figuran arriba de la elegida. Tocá una para ver sus tres casos.')));
+      note(`Ordenadas por la medida primaria del experimento ${d.experiment || 12}: probabilidad de cobrar dentro de 44 días hábiles con el edge recortado 35 %. La regla de elección exige además, con arranques 2020-22, que la caja se agote en no más del 25 % de los caminos con −35 % (10 % con el edge completo) y que el neto mediano a 12 meses sea positivo con −35 %, y que la elegida confirme con arranques 2023-26 sin dejar menos del 90 % del neto de la base: por eso hay filas arriba de la elegida que no se eligen. Tocá una para ver sus tres casos.`)));
   }
   function drawLim(d) {
     clear(lim.body);

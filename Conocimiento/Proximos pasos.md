@@ -8,8 +8,9 @@ Actualizado el 12-dic-2026. La lista larga y el porqué de cada paso están en `
 - [ ] **Instalar el panel local**: `tools\instalar_panel.ps1` (`docs/guia/panel-local.md`).
 - [ ] **Una sesión completa en Sim101** con el panel abierto: tiene que aparecer la cuenta, el *Plan del día* y las operaciones.
 - [ ] **Simulacros del runbook** antes de comprar cuentas (desconexión, dos cuentas, deshabilitar con posición abierta).
-- [ ] **Confirmar con Lucid antes de pagar**: precio de la eval Flex 25K (el plan supone $89; a $119 o más la caja de $1.000 se agota mucho más seguido, experimento 12b), mínimo del día que califica y varias cuentas con la misma estrategia automática.
-- [ ] **Primera eval**: Lucid Flex 25K, preset `Lucid25K`, 1 contrato.
+- [ ] **Confirmar con Lucid antes de pagar**: que la Flex 25K **sin límite diario** cueste $97 (o $67,90 con el cupón de 30 %) y tenga consistencia de 40 % con 3 días mínimo; que el día que califica en la fondeada sea de $100; y que permita varias cuentas con la misma estrategia automática. La variante con límite diario ($76) es más barata y rinde peor (experimento 18).
+- [ ] **Primera eval**: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día en 450), 1 contrato. Si se compra el adicional de 50 %: `ConsistencyPct` 50 y `EvalProfitStop` 560 a mano.
+- [ ] **Verificar FTMO Growth 50K** en su configurador (detrás del login): objetivo, drawdown, días que califican, mínimo y tope de retiro, cuota mensual. En el experimento 18 sale muy por encima, pero con reglas inferidas.
 
 ## Ya no vale (notas viejas)
 - ~~Eval de Topstep 50K~~: Topstep exige su plataforma para cuentas nuevas. Apex prohíbe la automatización.

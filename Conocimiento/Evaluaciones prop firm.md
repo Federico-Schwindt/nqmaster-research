@@ -1,7 +1,19 @@
 # Evaluaciones de prop firm (simulación con datos reales 2024–26)
 
-> **Nota del 12-dic-2026:** esta tabla es de septiembre (Topstep y cuentas tipo Apex, que ya no se usan). Lo vigente: Lucid y MFFU, `docs/ESTADO.md` y los experimentos 12 a 16 en `docs/experimentos/`.
+> **Nota del 12-dic-2026:** esta tabla es de septiembre (Topstep y cuentas tipo Apex, que ya no se usan). Lo vigente: `docs/ESTADO.md` y los experimentos 12 a 18 en `docs/experimentos/`; el resumen del 18 está acá abajo.
 Volver a [[00 - MAPA]] · Reglas: [[Objetivo y reglas]]
+
+## Qué cuenta comprar con las reglas de diciembre de 2026 (experimento 18)
+
+Informe: `docs/experimentos/18_reglas_nuevas.md`. Caja de $1.000, una plaza. Cifras con −35 % de edge, arranques 2020-22 / 2023-26.
+
+- **Sigue siendo Lucid Flex 25K, la variante sin límite diario ($97, consistencia 40 %).** Cobra en 44 días hábiles o menos 42,3 / 42,3 %; la caja se agota 10,2 / 20,6 %; neto mediano a 12 meses 4.336 / 3.288. Con edge completo 66,9 / 60,2 % y 8.395 / 6.929; con edge cero se pierde la caja (−970).
+- El preset `Lucid25K` quedó con consistencia 40 % y corte del día de la eval en 450 (antes 50 % y 560).
+- **La variante con límite diario ($76) no conviene:** cobra 29,9 / 33,4 %. El límite corta el día en la peor parte y esos días recuperan en promedio entre $137 y $239 antes del cierre.
+- **FundedNext Rapid Pro 25K es plata por tiempo:** cobra antes (55,4 / 46,8 %) pero deja 2.187 / 1.318 de neto. No se adopta.
+- **MFFU Rapid EOD 25K y Builder 25K:** no cumplen (la caja se agota en más del 25 % de los caminos).
+- **FTMO Growth 50K** (cuota mensual de $119): pista fuerte (63,4 / 60,4 % y neto 8.187 / 6.263 con eval a 2 contratos) pero con las reglas por tamaño inferidas. Verificar en su configurador antes de considerarla.
+- El cupón de 30 % de Lucid baja mucho el riesgo de quedarse sin caja: 4,0 / 7,1 %.
 
 | Cuenta | Tamaño | Aprobación en ≤20 días | Aprobación sin límite | Quema | Días medianos |
 |---|---|---|---|---|---|

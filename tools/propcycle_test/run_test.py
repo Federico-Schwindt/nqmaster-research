@@ -18,6 +18,7 @@ assert m, "PropCycle markers not found in NQMaster.cs"
 harness = open(os.path.join(HERE, "Harness.cs")).read().replace("//PROPCYCLE//", m.group(0))
 FIRMS = {  # mode, T, D, cons, mind, Q, cap1, cap2, X, npmax
     "LucidFlex25K": [("eval", 1250, 1000, 0.5, 1, 0, 0, 0, 0, 0), ("flex", 0, 1000, 0, 1, 100, 1000, 1000, 1500, 5)],
+    "LucidFlex25K40": [("eval", 1250, 1000, 0.4, 3, 0, 0, 0, 0, 0), ("flex", 0, 1000, 0, 1, 100, 1000, 1000, 1000, 5)],   # reglas de 2026-10: 40 %, 3 días; retiro a 1.000
     "LucidFlex50K": [("eval", 3000, 2000, 0.5, 1, 0, 0, 0, 0, 0), ("flex", 0, 2000, 0, 1, 150, 2000, 2000, 4000, 5)],
     "LucidFlex150K": [("eval", 9000, 4500, 0.5, 1, 0, 0, 0, 0, 0), ("flex", 0, 4500, 0, 1, 250, 3000, 3000, 6000, 5)],
     "LucidPro25K": [("eval", 1250, 1000, 0.0, 1, 0, 0, 0, 0, 0), ("pro", 0, 1000, 0, 1, 0, 1000, 1500, 1000, 5)],

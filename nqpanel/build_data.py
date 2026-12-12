@@ -4,7 +4,7 @@
 
 - reference.json: por módulo, lo que hizo en la investigación (set de campaña `ultra_d4` sobre NQ 2020-26 y `ultra_d4_mnq`
   sobre MNQ real 2024-26), en USD por operación y por contrato MNQ, con los costos del proyecto ($1,90 + 1 tick por lado);
-- campaign.json: el experimento 12 (qué plaza cobra antes con caja de $1.000), los tres casos por configuración;
+- campaign.json: el experimento 18 (qué cuenta cobra antes con caja de $1.000 y las reglas de hoy), los tres casos por configuración;
 - graph.json: el mapa de conocimiento armado con los documentos del repo (módulos, perfiles, firmas, experimentos, descartes);
 - dayplan.json: lo que necesita el plan del día: por módulo, su ventana horaria, frecuencia, dirección y lotes en el set de campaña,
   la distribución del resultado diario y el calendario (FOMC, CPI, noticias) leído de `NQMaster.cs`.
@@ -88,24 +88,51 @@ def reference() -> dict:
     return out
 
 
+def _es(v, d: int = 0) -> str:
+    """Número con formato de acá: 1.318 y 46,8."""
+    return "—" if v is None else f"{float(v):,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def campaign() -> dict:
-    j = json.load(open(MINE / "exp12_fast_payout.json"))
+    """La campaña con las reglas y los precios de hoy: experimento 18 (el 12 usó los de antes de octubre de 2026)."""
+    j = json.load(open(MINE / "exp18_new_rules.json"))
     keep = ("p22", "p44", "p66", "P_cobra_12m", "dias_med", "primer_cobro_med", "P_ruina", "neto_med", "neto_p10", "P_anio_neg", "evals_anio")
+    C, V = j["candidatos"], j["veredicto"]
+    lc = V.get("lucid_corte") or {}
+    if V.get("texto") != "sin cambio":                       # la regla aprobó cambiar de firma
+        chosen, confirmed = V["elegido"], bool((V.get("robustez_T2") or {}).get("confirma"))
+    elif lc.get("cambia"):                                   # misma firma, otro corte de ganancia de la eval
+        chosen, confirmed = lc["mejor_T1"], bool(lc.get("cumple_T2"))
+    else:
+        chosen, confirmed = V["base"], bool(V.get("base_cumple_T2"))
+    tags = {"ftmo": "condicional", "ref": "reglas viejas"}
     cands = {}
-    for k, c in j["candidatos"].items():
-        if c["grupo"] != 1:
+    for k, c in C.items():
+        if c["grupo"] == "fnext_adv":                        # la lectura adversa de FundedNext es una prueba de robustez, no una cuenta para elegir
             continue
-        cands[k] = {"plaza": c["plaza"], "preset": c["preset"], "fee": c["fee"],
-                    "r": {cell: {m: (None if v.get(m) is None else round(float(v[m]), 1)) for m in keep} for cell, v in c["r"].items()}}
-    v = j["veredicto"]["grupo1"]
-    return {"generated": date.today().isoformat(), "bankroll": j["B"], "paths": j["NB"], "horizon_days": 252,
-            "source": "research/mine/exp12_fast_payout.py · regla pre-registrada en docs/PLAN_2026-12-12_exp12.md · informe en docs/experimentos/12_cobro_rapido.md",
+        pr = [float(x) for x in c["precios"]["principal"]]
+        cands[k] = {"plaza": c["plaza"], "preset": k == chosen, "fee": pr[0], "price": pr, "tag": tags.get(c["grupo"]),
+                    "r": {cell: {m: (None if v.get(m) is None else round(float(v[m]), 1)) for m in keep} for cell, v in c["r"]["principal"].items()}}
+    cf = V.get("confirmacion_T2") or {}
+    notes = []
+    if V.get("texto") == "sin cambio" and V.get("elegido") and V["elegido"] != V["base"]:
+        notes.append(f"La que más rápido cobra con arranques 2020-22 es {V['elegido'].replace(' | ', ' · ')}; en 2023-26 cobra antes que la base "
+                     f"({_es(cf.get('primaria'), 1)} % contra {_es(cf.get('primaria_base'), 1)} %) pero deja {_es(cf.get('neto'))} de neto mediano contra {_es(cf.get('neto_base'))}: "
+                     "queda fuera del margen fijado de antemano y no se cambia de firma.")
+    if lc.get("cambia"):
+        notes.append(f"Dentro de Lucid Flex 25K, cortar el día de la eval al ganar el importe de la configuración elegida rinde igual o mejor que el corte anterior en los dos períodos "
+                     f"({_es(lc['primaria_T1'], 1)} / {_es(lc['primaria_T2'], 1)} % contra {_es(lc['base_T1'], 1)} / {_es(lc['base_T2'], 1)} %): el preset Lucid25K usa ese corte.")
+    notes.append("Las filas marcadas \"condicional\" son de una firma cuyas reglas por tamaño no están confirmadas: no se pueden elegir hasta verificarlas. "
+                 "La fila \"reglas viejas\" es la cuenta como se vendía antes de octubre de 2026, para comparar.")
+    return {"generated": date.today().isoformat(), "bankroll": j["B"], "paths": j["NB"], "horizon_days": 252, "experiment": 18, "experiment_node": "experimento:18_reglas_nuevas",
+            "source": "research/mine/exp18_new_rules.py · regla pre-registrada en docs/PLAN_2026-12-12_exp18.md · informe en docs/experimentos/18_reglas_nuevas.md",
             "periods": {"T1": "arranques 2020-22 (elige)", "T2": "arranques 2023-26 (confirma)"},
             "edges": {"completo": "Edge completo", "menos_35": "Edge −35 %", "cero": "Edge cero"},
-            "chosen": v.get("elegido"), "base": v.get("base"), "confirmed": bool(v.get("confirma")), "candidates": cands,
+            "chosen": chosen, "base": V["base"], "confirmed": confirmed, "verdict": V.get("texto"), "notes": notes, "candidates": cands,
             "limits": ["Simulación, no resultados reales. La estrategia se diseñó conociendo 2020-26.",
-                       "Precio de lista, una plaza, una eval a la vez. No incluye el VPS ni costos de plataforma.",
+                       "Precios relevados en diciembre de 2026, varios de páginas de terceros. Una plaza, una eval a la vez. No incluye el VPS ni costos de plataforma.",
                        "El tope de 10 micros de la 25K fondeada no está modelado: las 25K quedan levemente optimistas.",
+                       "Las cuentas de 50K y las Pro del experimento 12 se midieron con los precios anteriores: están en docs/experimentos/12_cobro_rapido.md.",
                        "Confirmar precio y reglas en la firma antes de pagar."]}
 
 

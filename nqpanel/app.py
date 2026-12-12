@@ -179,8 +179,9 @@ def campaign_view(store: Store) -> dict:
             progress = {"since": led["first_fee"], "bdays": _bdays(led["first_fee"], end), "paid": bool(led.get("first_payout")), "first_payout": led.get("first_payout")}
         except ValueError:
             progress = None
-    rows = [{"id": k, "plaza": v.get("plaza"), "preset": v.get("preset"), "fee": v.get("fee"), "r": v.get("r")} for k, v in cands.items()]
+    rows = [{"id": k, "plaza": v.get("plaza"), "preset": v.get("preset"), "fee": v.get("fee"), "tag": v.get("tag"), "r": v.get("r")} for k, v in cands.items()]
     return {"seat": seat, "chosen": CAMPAIGN.get("chosen"), "base": CAMPAIGN.get("base"), "confirmed": CAMPAIGN.get("confirmed"), "candidates": rows,
+            "experiment": CAMPAIGN.get("experiment"), "verdict": CAMPAIGN.get("verdict"), "notes": CAMPAIGN.get("notes") or [],
             "periods": CAMPAIGN.get("periods"), "edges": CAMPAIGN.get("edges"), "limits": CAMPAIGN.get("limits"), "source": CAMPAIGN.get("source"),
             "bankroll": CAMPAIGN.get("bankroll"), "paths": CAMPAIGN.get("paths"), "horizon_days": CAMPAIGN.get("horizon_days"),
             "generated": CAMPAIGN.get("generated"), "ledger": led, "progress": progress}

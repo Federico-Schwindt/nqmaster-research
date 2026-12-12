@@ -20,7 +20,7 @@ Lo único que el panel escribe en la carpeta de NinjaTrader es `pause_trading.tx
 
 Requisitos: Windows con NinjaTrader 8, el repo clonado (lo hace `tools\instalar_en_pc.ps1`) y **Python 3.11 o más nuevo** (<https://www.python.org/downloads/>, marcando *Add python.exe to PATH*).
 
-1. **Compilá el `NQMaster.cs` nuevo.** Trae la telemetría (commit `b6a3388`) y el preset Lucid25K con retiro a $1.000.
+1. **Compilá el `NQMaster.cs` nuevo.** Trae la telemetría y el preset Lucid25K con las reglas de hoy (consistencia 40 %, corte del día en 450, retiro a $1.000).
    - `powershell -ExecutionPolicy Bypass -File "<repo>\tools\instalar_en_pc.ps1"` copia el archivo (deja copia de seguridad del anterior).
    - En NinjaTrader: *New → NinjaScript Editor → F5*. No tiene que aparecer ningún error.
 2. **Instalá el panel:**
@@ -58,7 +58,7 @@ nqpanel/.venv/bin/python -m nqpanel open
 | **Resumen** | Avisos, saldo cerrado y resultado abierto, colchón y P&L del día **contando lo abierto**, posición de la cuenta contra posición de la estrategia, tamaño con el que entra hoy, avance hacia el objetivo de la eval o el retiro, calendario y últimas operaciones |
 | **Plan del día** | Qué setups están armados hoy, a qué hora suele entrar cada uno, con qué regla, cuántos contratos y qué fiabilidad midió la historia (IS, C24 y REAL). Marca FOMC, CPI, noticias con hora, pausa y cualquier operación fuera del plan. Detalle más abajo |
 | **Módulos** | Cada módulo: operaciones, winrate y P&L por operación contra la referencia (REAL 2024-26, C24, IS). Con menos de 20 operaciones dice "pocas operaciones" y no opina |
-| **Campaña** | La configuración que cobra antes con caja de $1.000 (experimento 12) con sus **tres casos** (edge completo, −35 %, cero), tus días hábiles desde la primera eval y la caja |
+| **Campaña** | La configuración que cobra antes con caja de $1.000 y las reglas de hoy (experimento 18) con sus **tres casos** (edge completo, −35 %, cero), tus días hábiles desde la primera eval y la caja |
 | **Mapa** | Grafo del sistema: perfiles, módulos, presets, reglas, experimentos y lo descartado |
 | **Supervisor** | La revisión escrita de Claude, sus alertas y verificaciones, y el historial |
 | **Bitácora** | Todo lo que NQMaster escribió y lo que hiciste desde el panel. Importar un CSV de operaciones |
@@ -120,7 +120,7 @@ El supervisor no predice el mercado y no tiene ventaja demostrada: sirve para de
 | Avisos de NQMaster | Eventos `warn` y `log`; si un día no tiene telemetría, `nqmaster_logs\*.txt` |
 | Pausa, monitor de borde, posiciones entre cuentas | `pause_trading.txt`, `nqmaster_edge_*.txt`, `nqmaster_positions\*` |
 | Referencia por módulo | `nqpanel/data/reference.json`: `ultra_d4_mnq`, 1 contrato MNQ, $1,90 + 1 tick por lado, IS / C24 / REAL |
-| Campaña | `nqpanel/data/campaign.json`: experimento 12 (`docs/PLAN_2026-12-12_exp12.md`) |
+| Campaña | `nqpanel/data/campaign.json`: experimento 18 (`docs/PLAN_2026-12-12_exp18.md`) |
 | Plan del día | `nqpanel/data/dayplan.json`: ventanas, frecuencia y tamaño por setup del set `ultra_d4_mnq`, resultado por día (IS / C24 / REAL) y el calendario de FOMC, CPI y noticias leído de `NQMaster.cs`. Perfil, modo y contratos: evento `state` |
 
 `python -m nqpanel.build_data` regenera la referencia, la campaña, el mapa y el plan del día desde la investigación (hace falta `research/data/`). **Si cambiás el calendario (`BuiltinFomc`, `BuiltinCpi`, `BuiltinNews`) en `NQMaster.cs`, corrélo:** el test `DayPlan.test_data_matches_the_strategy_and_the_docs` falla si el plan quedó con un calendario distinto al de la estrategia.

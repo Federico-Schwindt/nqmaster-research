@@ -123,7 +123,7 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
         (nt / TELE_DIR / f"{name}_{day_key}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (nt / f"nqmaster_prop_{acct}.txt").write_text(f"{peak:.2f};{today:%Y%m%d};{eq:.2f};{best:.2f};0;{eq:.2f}", encoding="utf-8")
     first = sessions[0].isoformat()
-    (DEMO_DIR / "ledger.json").write_text(json.dumps([{"date": first, "kind": "eval", "amount": -89.0, "account": ACCT_EVAL, "note": "DEMO: compra de la eval"}]),
+    (DEMO_DIR / "ledger.json").write_text(json.dumps([{"date": first, "kind": "eval", "amount": -97.0, "account": ACCT_EVAL, "note": "DEMO: compra de la eval"}]),
                                           encoding="utf-8")
     return nt
 

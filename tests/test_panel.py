@@ -600,6 +600,21 @@ class Metrics(PanelCase):
         self.store.set("seat", "no existe")
         self.assertEqual(OV.seat_of(self.store)["id"], seat["id"])     # un ajuste roto vuelve a la configuración elegida
 
+    def test_campaign_follows_todays_rules_and_the_preset(self):
+        c = OV.CAMPAIGN
+        self.assertIn(c["chosen"], c["candidates"]); self.assertIn(c["base"], c["candidates"])
+        self.assertEqual([k for k, v in c["candidates"].items() if v["preset"]], [c["chosen"]])
+        cond = [k for k, v in c["candidates"].items() if v.get("tag") == "condicional"]
+        self.assertTrue(cond); self.assertNotIn(c["chosen"], cond)      # una cuenta con reglas sin confirmar no puede ser la elegida
+        self.assertTrue(all(v["fee"] > 0 and len(v["price"]) == 4 for v in c["candidates"].values()))
+        # la configuración elegida es la que arma el preset de la estrategia: mismo corte de ganancia, misma consistencia, mismo precio
+        m = re.search(r"\(c\) \$(\d+) sin límite, (\d+) % \| eval 1c \| corte (\d+)$", c["chosen"])
+        self.assertIsNotNone(m, c["chosen"])
+        src = (Path(_ROOT) / "NQMaster.cs").read_text(encoding="utf-8-sig")
+        blk = src[src.index("case NQMasterPropPreset.Lucid25K:\n"):]; blk = blk[:blk.index("break;")]
+        self.assertIn(f"ConsistencyPct = {m.group(2)};", blk); self.assertIn(f"EvalProfitStop = {m.group(3)};", blk)
+        self.assertRegex(src, r'case NQMasterPropPreset\.Lucid25K: p\.Firm = "Lucid Flex 25K";[^\n]*p\.Fee = ' + m.group(1) + ";")
+
 
 # ---------------------------------------------------------------------------- ajustes
 class DayPlan(PanelCase):

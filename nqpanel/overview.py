@@ -10,7 +10,7 @@ CAMPAIGN = M.load_json("campaign.json")
 
 
 def seat_of(store: Store) -> dict | None:
-    """La configuración de campaña que se muestra: la del ajuste `seat` o la elegida por el experimento 12."""
+    """La configuración de campaña que se muestra: la del ajuste `seat` o la elegida por el experimento de campaña vigente."""
     cands = CAMPAIGN.get("candidates") or {}
     key = store.get("seat", "") or CAMPAIGN.get("chosen")
     if key not in cands:

@@ -9,7 +9,7 @@ Archivo: `NQMaster.cs` (fuente única; se compila con F5 en NinjaTrader 8). Esta
 | MNQ 1 min (ETH) | **Ultra** (el default) | Elegir el preset de la cuenta en *Prop preset* y la fase (Eval / Funded): el preset completa objetivo, drawdown, topes y contratos. *No operar los días de FOMC* encendido |
 
 - Solo NQ/MNQ. El oro (GoldMaster, perfil Gold) está retirado: `archive/legacy/`.
-- Primera cuenta con una caja de $1.000: preset `Lucid25K`, 1 contrato en eval y en fondeada, retiro a $1.000 (experimentos 12, 12b, 15 y 16).
+- Primera cuenta con una caja de $1.000: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día de la eval en 450), 1 contrato en eval y en fondeada, retiro a $1.000 (experimentos 12, 12b, 15, 16 y 18).
 - Plan de ingreso: 5 × Lucid Flex 150K (`Lucid150K`) + 3 × MFFU Rapid 50K (`Mffu50K`).
 
 ## Perfiles

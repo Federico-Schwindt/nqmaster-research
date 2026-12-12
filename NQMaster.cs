@@ -299,8 +299,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 			switch (PropPreset)
 			{
 				case NQMasterPropPreset.Lucid25K:
-					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 50;
-					if (ev) { EvalTarget = 1250; EvalProfitStop = 560; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
+					// Flex 25K as sold since 2026-10: 40 % consistency by default (the 50 % one is a paid add-on) -> profit stop 450, below the 500 a day may weigh.
+					// docs/experimentos/18_reglas_nuevas.md. With the 50 % add-on set ConsistencyPct 50 and EvalProfitStop 560 by hand.
+					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 40;
+					if (ev) { EvalTarget = 1250; EvalProfitStop = 450; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
 					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1000; MaxOpenContracts = 10; FundedProfitStop = 0; }	// payout at 1,000 (was 1,500): docs/experimentos/12_cobro_rapido.md, first payout sooner with a $1,000 bankroll
 					payoutHint = string.Format("ganancia >= ${0:0} y 5 d\u00edas >= $100 en el ciclo -> pedir min($1.000, 50% de la ganancia)", FundedPayoutAt);
 					break;
@@ -2875,7 +2877,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			PropCycle p = new PropCycle();
 			switch (PropPreset)
 			{
-				case NQMasterPropPreset.Lucid25K: p.Firm = "Lucid Flex 25K"; p.Model = 0; p.Q = 100; p.Cap1 = p.Cap2 = 1000; p.Fee = 89; break;
+				case NQMasterPropPreset.Lucid25K: p.Firm = "Lucid Flex 25K"; p.Model = 0; p.Q = 100; p.Cap1 = p.Cap2 = 1000; p.Fee = 97; break;	// no daily loss limit, 40 % consistency (list price 2026-12)
 				case NQMasterPropPreset.Lucid50K: p.Firm = "Lucid Flex 50K"; p.Model = 0; p.Q = 150; p.Cap1 = p.Cap2 = 2000; p.Fee = 146; break;
 				case NQMasterPropPreset.Lucid150K: p.Firm = "Lucid Flex 150K"; p.Model = 0; p.Q = 250; p.Cap1 = p.Cap2 = 3000; p.Fee = 285; break;
 				case NQMasterPropPreset.LucidPro25K: p.Firm = "Lucid Pro 25K"; p.Model = 1; p.Cap1 = 1000; p.Cap2 = 1500; p.Fee = 123; break;

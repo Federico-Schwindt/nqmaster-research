@@ -18,7 +18,7 @@ PROFILES = {
 }
 WR70_OFF = {"LON", "ON07", "MOM13", "MOM1030"}
 PRESETS = {
-    "Lucid25K": ("Lucid Flex 25K", "Drawdown 1.000, objetivo 1.250, consistencia 50 %. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia."),
+    "Lucid25K": ("Lucid Flex 25K", "Drawdown 1.000, objetivo 1.250, consistencia 40 %, corte del día de la eval en 450. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia."),
     "Lucid50K": ("Lucid Flex 50K", "Drawdown 2.000, objetivo 3.000, consistencia 50 %. Fondeada: tope $300 bajo colchón de $1.000, retiro a 4.000."),
     "Lucid150K": ("Lucid Flex 150K", "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000."),
     "LucidPro25K": ("Lucid Pro 25K", "Sin consistencia en la eval. Eval a 2 contratos, fondeada a 1."),
@@ -136,7 +136,7 @@ def build(reference: dict | None = None, campaign: dict | None = None, repo: Pat
         node("decision:plaza", "decision", "Plaza elegida: " + ch.split(" | ")[0], 2.0,
              {"configuración": ch, "confirmada en T2": campaign.get("confirmed"), "edge −35 %, T1": (c.get("r") or {}).get("menos_35 | T1"),
               "fuente": campaign.get("source")})
-        edge("experimento:12_cobro_rapido", "decision:plaza", "decidió")
+        edge(campaign.get("experiment_node") or "experimento:12_cobro_rapido", "decision:plaza", "decidió")
         edge("decision:plaza", "preset:Lucid25K" if "Flex 25K" in ch else "sistema:NQMaster", "usa")
         edge("regla:tres_casos", "decision:plaza", "rige")
     return {"nodes": list(nodes.values()), "edges": list(edges.values())}
