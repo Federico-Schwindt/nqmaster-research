@@ -13,6 +13,7 @@ bash tools/nt8_stub/check.sh NQMaster.cs        # chequeo de sintaxis C# 5 contr
 bash tools/run_tests.sh                         # tests (unittest): NQMaster.cs estático + mono, cadena de datos, motores; --rapido sin el SHA de los datos
 python3 tools/propcycle_test/run_test.py        # tras tocar PropCycle: tiene que dar 0 diferencias
 python tools/compress_data.py                   # antes de commitear cualquier archivo > 40 MB
+python3 -m nqpanel demo                         # panel local con datos de demostración (http://127.0.0.1:8766); `python3 -m nqpanel` lee la carpeta real de NinjaTrader
 ```
 
 - Los scripts de `research/mine/` se corren desde su carpeta, los de `research/` desde `research/`. `core.Data("nq_1m.npz")` carga desde `research/data/`.
@@ -47,5 +48,6 @@ NinjaTrader rechaza palabras contextuales como nombre de parámetro (`when`, `va
 - `research/`: motor de backtest (numpy + numba). `research/data/`: precios en 1 minuto. `research/mine/`: minería, auditorías, simulación de cuentas.
 - `archive/legacy/`: estrategias viejas y sus guías. `archive/backups/`: copias `*_backup_pre_*.cs`. `archive/patches/`: los `patch_*.py` históricos (README con la última cadena). No se editan.
 - `tests/`: tests con unittest (`bash tools/run_tests.sh`). Huellas de la cadena de datos en `tests/fixtures/`; se regraban solo a propósito (`python3 -m tests.test_data_chain --record`).
+- `nqpanel/`: panel local para la PC de NinjaTrader (FastAPI + SQLite, solo lectura salvo el archivo de pausa). Lee la telemetría que escribe `NQMaster.cs`. Guía: `docs/guia/panel-local.md`. Si cambiás una clave de la telemetría, `tests/test_panel.py` (clase `Contract`) tiene que seguir pasando.
 - `binance/`: HELIX, sistema aparte para perpetuos de Binance con capital propio (no es NQMaster). Tiene su `CLAUDE.md`, `README.md` y `PLAN.md`; tests con `cd binance && python -m pytest tests -q`.
 - `claude/global-CLAUDE.md`: instrucciones globales de Federico.

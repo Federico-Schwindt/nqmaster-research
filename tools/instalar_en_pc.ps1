@@ -53,3 +53,4 @@ Write-Host ""
 Write-Host "LISTO. Falta un paso en NinjaTrader:" -ForegroundColor Green
 Write-Host "  Control Center > New > NinjaScript Editor > presionar F5 (compila). Abajo no debe aparecer ningun error."
 Write-Host "  Guia de uso: $Destino\OPERAR_5x150K.md"
+Write-Host "  Panel local (opcional): powershell -ExecutionPolicy Bypass -File `"$Destino\tools\instalar_panel.ps1`"   (guia: docs\guia\panel-local.md)"

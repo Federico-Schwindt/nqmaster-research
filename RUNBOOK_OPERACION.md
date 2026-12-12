@@ -53,6 +53,7 @@ Plan base: **5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K**. Todas las cuentas con P
 
 - Mirá el panel del gráfico: estado, colchón, lotes por módulo y tope de riesgo, stops del día (si la fase los tiene: la eval sí, las fondeadas de Lucid 150K y MFFU 50K no), objetivo (en la eval, con la consistencia), monitor de borde (% de la alarma) y alertas. Si dice "DETENIDO hasta la próxima sesión", saltó un stop del día: no hay nada que hacer hasta las 18:00 ET, salvo que haya alertas de aplanado (`could not get flat`, `FLATTEN FAILED`).
 - No hace falta tocar nada. **No apagues módulos a mano por un mal día o una mala semana**: está probado que empeora.
+- **Panel local (opcional, desde el 12-dic):** el acceso directo *Panel NQMaster* muestra lo mismo para todas las cuentas juntas (colchón, meta, avisos, lo operado por módulo contra la referencia) y lleva la caja de evals y cobros. No reemplaza el panel del gráfico ni estas reglas, y no envía órdenes: su único control es el archivo de pausa. Instalación y límites: `docs/guia/panel-local.md`.
 
 ## Qué hacer ante cada alerta
 

@@ -1,0 +1,142 @@
+"""Estado del panel en SQLite: lo ingerido de NinjaTrader, la caja, las revisiones del supervisor y el mapa."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterable
+
+from .config import state_dir
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER, updated_by TEXT);
+CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, offset INTEGER, size INTEGER, mtime REAL, kind TEXT);
+CREATE TABLE IF NOT EXISTS accounts (account TEXT PRIMARY KEY, instrument TEXT, profile TEXT, mode TEXT, preset TEXT, start REAL, dd REAL,
+                                     target REAL, payout_at REAL, contracts INTEGER, sim INTEGER, first_ts INTEGER, last_ts INTEGER, source TEXT);
+CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, account TEXT, ev TEXT, level TEXT, message TEXT,
+                                   data TEXT, src TEXT, pos INTEGER, UNIQUE (src, pos));
+CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT, sig TEXT, dir INTEGER, qty INTEGER, in_px REAL,
+                                   out_px REAL, pnl REAL, comm REAL, in_et TEXT, out_et TEXT, day TEXT, exit_name TEXT, source TEXT,
+                                   UNIQUE (account, sig, in_et, out_et, qty, in_px, out_px));
+CREATE TABLE IF NOT EXISTS state (account TEXT, ts INTEGER, eq REAL, un REAL, start REAL, thr REAL, peak REAL, day0 REAL, best REAL,
+                                  mode TEXT, preset TEXT, profile TEXT, pos INTEGER, paused INTEGER, status TEXT, target REAL,
+                                  payout_at REAL, dd REAL, contracts INTEGER, sim INTEGER, PRIMARY KEY (account, ts));
+CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, kind TEXT, amount REAL, account TEXT, note TEXT,
+                                   created_at INTEGER);
+CREATE TABLE IF NOT EXISTS decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, actor TEXT, action TEXT, params TEXT,
+                                      rationale TEXT, applied INTEGER, backend TEXT, usage TEXT);
+CREATE TABLE IF NOT EXISTS kg_nodes (id TEXT PRIMARY KEY, kind TEXT, label TEXT, weight REAL, data TEXT, updated_at INTEGER);
+CREATE TABLE IF NOT EXISTS kg_edges (src TEXT, dst TEXT, kind TEXT, weight REAL, PRIMARY KEY (src, dst, kind));
+CREATE TABLE IF NOT EXISTS heartbeat (component TEXT PRIMARY KEY, ts INTEGER, info TEXT);
+CREATE INDEX IF NOT EXISTS ix_events_ts ON events (ts);
+CREATE INDEX IF NOT EXISTS ix_trades_day ON trades (day);
+CREATE INDEX IF NOT EXISTS ix_state_ts ON state (ts);
+"""
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+class Store:
+    def __init__(self, path: str | Path | None = None):
+        self.path = Path(path) if path else state_dir() / "nqpanel.sqlite"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._defer = 0
+        self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
+        self._db.row_factory = sqlite3.Row
+        with self._lock:
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute("PRAGMA synchronous=NORMAL")
+            self._db.executescript(SCHEMA)
+            self._db.commit()
+
+    def q(self, sql: str, args: Iterable = ()) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self._db.execute(sql, tuple(args)).fetchall()]
+
+    def x(self, sql: str, args: Iterable = ()) -> int:
+        """Ejecuta y confirma. Devuelve las filas afectadas en UPDATE / DELETE y el id nuevo en INSERT."""
+        with self._lock:
+            cur = self._db.execute(sql, tuple(args))
+            if not self._defer:
+                self._db.commit()
+            return cur.rowcount if sql.lstrip()[:6].upper() in ("UPDATE", "DELETE") else (cur.lastrowid or 0)
+
+    def ins(self, sql: str, args: Iterable = ()) -> bool:
+        """INSERT OR IGNORE: True si la fila entró (no estaba)."""
+        with self._lock:
+            cur = self._db.execute(sql, tuple(args))
+            if not self._defer:
+                self._db.commit()
+            return cur.rowcount > 0
+
+    @contextmanager
+    def batch(self):
+        """Muchas escrituras en una sola transacción (la ingesta de un archivo largo)."""
+        with self._lock:
+            self._defer += 1
+            try:
+                yield self
+            finally:
+                self._defer -= 1
+                if not self._defer:
+                    self._db.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    # ---- ajustes
+    def get(self, key: str, default: Any = None) -> Any:
+        r = self.q("SELECT value FROM settings WHERE key=?", (key,))
+        return json.loads(r[0]["value"]) if r else default
+
+    def set(self, key: str, value: Any, by: str = "system") -> None:
+        self.x("INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?,?,?,?) "
+               "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at, updated_by=excluded.updated_by",
+               (key, json.dumps(value), now_ms(), by))
+
+    def all_settings(self) -> dict:
+        return {r["key"]: json.loads(r["value"]) for r in self.q("SELECT key, value FROM settings")}
+
+    # ---- auditoría
+    def event(self, level: str, ev: str, message: str, data: Any = None, account: str = "", ts: int | None = None) -> None:
+        """Evento propio del panel (no viene de un archivo de NinjaTrader): src queda vacío."""
+        self.x("INSERT INTO events (ts, account, ev, level, message, data, src, pos) VALUES (?,?,?,?,?,?,NULL,NULL)",
+               (ts or now_ms(), account, ev, level, message, json.dumps(data) if data is not None else None))
+
+    def decision(self, actor: str, action: str, params: Any, rationale: str, applied: bool, backend: str = "", usage: Any = None,
+                 ts: int | None = None) -> int:
+        return self.x("INSERT INTO decisions (ts, actor, action, params, rationale, applied, backend, usage) VALUES (?,?,?,?,?,?,?,?)",
+                      (ts or now_ms(), actor, action, json.dumps(params), rationale, int(applied), backend,
+                       json.dumps(usage) if usage is not None else None))
+
+    def beat(self, component: str, info: Any = None) -> None:
+        self.x("INSERT INTO heartbeat (component, ts, info) VALUES (?,?,?) ON CONFLICT(component) DO UPDATE SET ts=excluded.ts, info=excluded.info",
+               (component, now_ms(), json.dumps(info) if info is not None else None))
+
+    # ---- mapa de conocimiento
+    def set_graph(self, nodes: list[dict], edges: list[dict]) -> None:
+        with self._lock:
+            self._db.execute("DELETE FROM kg_nodes")
+            self._db.execute("DELETE FROM kg_edges")
+            t = now_ms()
+            self._db.executemany("INSERT OR REPLACE INTO kg_nodes (id, kind, label, weight, data, updated_at) VALUES (?,?,?,?,?,?)",
+                                 [(n["id"], n["kind"], n["label"], float(n.get("weight", 1.0)),
+                                   json.dumps(n.get("data"), ensure_ascii=False) if n.get("data") is not None else None, t) for n in nodes])
+            self._db.executemany("INSERT OR REPLACE INTO kg_edges (src, dst, kind, weight) VALUES (?,?,?,?)",
+                                 [(e["src"], e["dst"], e.get("kind", ""), float(e.get("weight", 1.0))) for e in edges])
+            self._db.commit()
+
+    def graph(self) -> dict:
+        nodes = self.q("SELECT id, kind, label, weight, data, updated_at FROM kg_nodes")
+        ids = {n["id"] for n in nodes}
+        edges = [e for e in self.q("SELECT src, dst, kind, weight FROM kg_edges") if e["src"] in ids and e["dst"] in ids]
+        for n in nodes:
+            n["data"] = json.loads(n["data"]) if n["data"] else None
+        return {"nodes": nodes, "edges": edges}

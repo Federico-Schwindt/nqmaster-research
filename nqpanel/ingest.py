@@ -1,0 +1,386 @@
+"""Ingesta: lee lo que NQMaster escribe en la carpeta de NinjaTrader y lo guarda en la base. Sobre esa carpeta es solo lectura.
+
+Fuentes, en orden de preferencia:
+1. `nqmaster_telemetry/<cuenta>_<fecha>.jsonl` (NQMaster.cs desde 2026-12-12): eventos estructurados con P&L por operación;
+2. `nqmaster_logs/<cuenta>_<fecha>.txt` (texto libre): solo cuando ese día no tiene telemetría; da eventos y avisos, sin P&L;
+3. un CSV exportado de NinjaTrader (Strategy Analyzer o Account Performance, pestaña Trades): se importa a mano desde el panel;
+4. archivos de estado (`nqmaster_prop_*`, `nqmaster_edge_*`, `nqmaster_positions/*`, el archivo de pausa): se leen en el momento.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from .config import PAUSE_FILE
+from .guard import _usd
+from .store import Store, now_ms
+
+TELE_DIR, LOG_DIR, POS_DIR = "nqmaster_telemetry", "nqmaster_logs", "nqmaster_positions"
+MAX_CHUNK = 8 * 1024 * 1024               # por archivo y por pasada: un archivo enorme se lee en varias
+WARN_RE = re.compile(r"WARNING|ATENCI|OVERFILL|reject|refuses|halt|flatten|ROLL DATE|desync|alarm", re.I)
+FILL_RE = re.compile(r"^(\w+) filled @ ([\d.,]+)")
+EXIT_RE = re.compile(r"^(\w+) exit fill: (.+?) x(\d+) @ ([\d.,]+)")
+LIVE_RE = re.compile(r"^LIVE on (.+?) \| profile (\w+) \| contracts (\d+) \| prop (\w+)")
+
+
+# ---------------------------------------------------------------------------- utilidades
+def parse_utc(s: str) -> int:
+    """'2026-12-12T15:04:05Z' -> ms. Lanza ValueError si no es esa forma."""
+    return int(datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def trade_day(et: str) -> str:
+    """Día de trading de una hora ET: desde las 18:00 cuenta para el día siguiente (sesión de futuros)."""
+    dt = datetime.strptime(et[:19], "%Y-%m-%d %H:%M:%S")
+    if dt.hour >= 18:
+        dt += timedelta(days=1)
+    return dt.strftime("%Y-%m-%d")
+
+
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and abs(f) != float("inf") else None
+
+
+def _tail(store: Store, path: Path, src: str) -> tuple[list[tuple[int, str]], int]:
+    """Líneas completas nuevas de un archivo que crece: [(posición en bytes, texto)], nuevo offset."""
+    size = path.stat().st_size
+    row = store.q("SELECT offset FROM files WHERE path=?", (str(path),))
+    off = int(row[0]["offset"]) if row else 0
+    if off > size:                           # el archivo se achicó (lo borraron o lo reemplazaron): se relee entero
+        off = 0
+        store.x("DELETE FROM events WHERE src=?", (src,))      # sus eventos viejos ocupan las mismas posiciones y taparían a los nuevos
+        store.x("UPDATE files SET offset=0 WHERE path=?", (str(path),))
+    if off == size:
+        return [], off
+    with open(path, "rb") as f:
+        f.seek(off)
+        buf = f.read(MAX_CHUNK)
+    end = buf.rfind(b"\n")
+    if end < 0:                              # la línea todavía no terminó de escribirse
+        return [], off
+    out, pos = [], off
+    for raw in buf[:end].split(b"\n"):
+        out.append((pos, raw.decode("utf-8", "replace").rstrip("\r")))
+        pos += len(raw) + 1
+    return out, off + end + 1
+
+
+def _mark(store: Store, path: Path, off: int, kind: str) -> None:
+    st = path.stat()
+    store.x("INSERT INTO files (path, offset, size, mtime, kind) VALUES (?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET "
+            "offset=excluded.offset, size=excluded.size, mtime=excluded.mtime", (str(path), off, st.st_size, st.st_mtime, kind))
+
+
+def _account(store: Store, acct: str, ts: int, source: str, **f) -> None:
+    cur = store.q("SELECT * FROM accounts WHERE account=?", (acct,))
+    if not cur:
+        store.x("INSERT INTO accounts (account, first_ts, last_ts, source) VALUES (?,?,?,?)", (acct, ts, ts, source))
+    keep = {k: v for k, v in f.items() if v is not None}
+    sets = ", ".join(f"{k}=?" for k in keep)
+    store.x(f"UPDATE accounts SET last_ts=MAX(COALESCE(last_ts,0),?), first_ts=MIN(COALESCE(first_ts,?),?){', ' + sets if sets else ''} WHERE account=?",
+            (ts, ts, ts, *keep.values(), acct))
+
+
+def _insert_trade(store: Store, t: dict) -> bool:
+    return store.ins("INSERT OR IGNORE INTO trades (account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source) "
+                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (t["account"], t["sig"], t["dir"], t["qty"], t["in_px"], t["out_px"], t["pnl"], t["comm"], t["in_et"], t["out_et"],
+                      trade_day(t["out_et"]), t.get("exit_name") or "", t["source"]))
+
+
+# ---------------------------------------------------------------------------- telemetría (JSONL)
+def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None:
+    try:
+        o = json.loads(line)
+        ts = parse_utc(o["t"])
+        ev = str(o["ev"])
+    except (ValueError, KeyError, TypeError):
+        stats["bad"] += 1
+        return
+    acct = str(o.get("acct") or "acct")
+    if ev == "state":
+        store.x("INSERT OR REPLACE INTO state (account, ts, eq, un, start, thr, peak, day0, best, mode, preset, profile, pos, paused, status, "
+                "target, payout_at, dd, contracts, sim) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (acct, ts, _num(o.get("eq")), _num(o.get("un")), _num(o.get("start")), _num(o.get("thr")), _num(o.get("peak")),
+                 _num(o.get("day0")), _num(o.get("best")), o.get("mode"), o.get("preset"), o.get("profile"), int(o.get("pos") or 0),
+                 int(bool(o.get("paused"))), str(o.get("status") or ""), _num(o.get("target")), _num(o.get("payout_at")),
+                 _num(o.get("dd")), int(o.get("contracts") or 0), int(bool(o.get("sim")))))
+        _account(store, acct, ts, "telemetry", profile=o.get("profile"), mode=o.get("mode"), preset=o.get("preset"), start=_num(o.get("start")),
+                 dd=_num(o.get("dd")), target=_num(o.get("target")), payout_at=_num(o.get("payout_at")),
+                 contracts=int(o.get("contracts") or 0) or None, sim=int(bool(o.get("sim"))))
+        stats["state"] += 1
+        return
+    level, msg = "info", str(o.get("msg") or "")
+    if ev == "start":
+        _account(store, acct, ts, "telemetry", instrument=o.get("instrument"), profile=o.get("profile"), mode=o.get("mode"), preset=o.get("preset"),
+                 start=_num(o.get("start")), dd=_num(o.get("dd")), target=_num(o.get("target")), payout_at=_num(o.get("payout_at")),
+                 contracts=int(o.get("contracts") or 0) or None, sim=int(bool(o.get("sim"))))
+        msg = f"En vivo en {o.get('instrument')} · perfil {o.get('profile')} · {o.get('mode')} · preset {o.get('preset')} · {o.get('contracts')} contrato(s)"
+    elif ev == "fill":
+        msg = f"{o.get('sig')} entrada {'larga' if int(o.get('dir') or 0) > 0 else 'corta'} x{o.get('qty')} @ {o.get('px')}"
+    elif ev == "exit":
+        msg = f"{o.get('sig')} salida ({o.get('name')}) x{o.get('qty')} @ {o.get('px')}"
+    elif ev == "trade":
+        try:
+            t = dict(account=acct, sig=str(o["sig"]), dir=int(o["dir"]), qty=int(o["qty"]), in_px=float(o["in_px"]), out_px=float(o["out_px"]),
+                     pnl=float(o["pnl"]), comm=float(o.get("comm") or 0.0), in_et=str(o["in_et"]), out_et=str(o["out_et"]),
+                     exit_name=str(o.get("exit") or ""), source="telemetry")
+            trade_day(t["out_et"])
+        except (KeyError, TypeError, ValueError):
+            stats["bad"] += 1
+            return
+        if _insert_trade(store, t):
+            stats["trades"] += 1
+        msg = f"{t['sig']} cerrada: {'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} ({t['qty']} contrato(s), salida {t['exit_name'] or '—'})"
+        _account(store, acct, ts, "telemetry")
+    elif ev == "warn":
+        level = "warn"
+    elif ev == "log":
+        if msg.startswith("health "):          # el informe de salud por módulo son decenas de líneas: no va a la bitácora
+            return
+        if WARN_RE.search(msg):
+            level = "warn"
+    else:
+        msg = msg or json.dumps(o, ensure_ascii=False)[:300]
+    data = {k: v for k, v in o.items() if k not in ("t", "ev", "acct", "msg")}
+    store.x("INSERT OR IGNORE INTO events (ts, account, ev, level, message, data, src, pos) VALUES (?,?,?,?,?,?,?,?)",
+            (ts, acct, ev, level, msg[:600], json.dumps(data, ensure_ascii=False), src, pos))
+    stats["events"] += 1
+
+
+# ---------------------------------------------------------------------------- log de texto (respaldo)
+def _log_line(store: Store, src: str, pos: int, line: str, acct: str, day: str, stats: dict) -> None:
+    m = re.match(r"^(\d{2}:\d{2}:\d{2}) (.*)$", line)
+    if not m:
+        return
+    try:
+        ts = int(time.mktime(time.strptime(f"{day} {m.group(1)}", "%Y%m%d %H:%M:%S")) * 1000)      # hora local de esta PC
+    except (ValueError, OverflowError):
+        return
+    body = m.group(2)
+    mm = re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2} \| NQM \| (.*)$", body)
+    msg = mm.group(1) if mm else body
+    if msg.startswith("health "):
+        return
+    ev, level = "log", "warn" if (not mm or WARN_RE.search(msg)) else "info"
+    if not mm:
+        ev = "warn"
+    live = LIVE_RE.match(msg)
+    if live:
+        ev = "start"
+        _account(store, acct, ts, "log", instrument=live.group(1), profile=live.group(2), contracts=int(live.group(3)), mode=live.group(4))
+    elif FILL_RE.match(msg):
+        ev = "fill"
+    elif EXIT_RE.match(msg):
+        ev = "exit"
+    _account(store, acct, ts, "log")
+    store.x("INSERT OR IGNORE INTO events (ts, account, ev, level, message, data, src, pos) VALUES (?,?,?,?,?,?,?,?)",
+            (ts, acct, ev, level, msg[:600], None, src, pos))
+    stats["events"] += 1
+
+
+def scan(store: Store, nt: Path) -> dict:
+    """Una pasada sobre la carpeta de NinjaTrader. Idempotente: repetirla no duplica nada."""
+    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "nt_dir": str(nt), "ok": nt.is_dir()}
+    if not nt.is_dir():
+        store.beat("ingest", stats)
+        return stats
+    tele = nt / TELE_DIR
+    stems = set()
+    if tele.is_dir():
+        for p in sorted(tele.glob("*.jsonl")):
+            stems.add(p.stem)
+            try:
+                lines, off = _tail(store, p, f"t:{p.name}")
+                with store.batch():           # las filas y el offset del archivo se confirman juntos
+                    for pos, line in lines:
+                        if line.strip():
+                            _tele_line(store, f"t:{p.name}", pos, line, stats)
+                    if lines:
+                        _mark(store, p, off, "telemetry")
+                        stats["files"] += 1
+            except OSError:
+                continue
+    logs = nt / LOG_DIR
+    if logs.is_dir():
+        for p in sorted(logs.glob("*.txt")):
+            if p.stem in stems or "_" not in p.stem:
+                continue                     # ese día ya tiene telemetría: el log de texto repetiría los mismos eventos
+            acct, day = p.stem.rsplit("_", 1)
+            if not re.fullmatch(r"\d{8}", day):
+                continue
+            try:
+                lines, off = _tail(store, p, f"l:{p.name}")
+                with store.batch():
+                    for pos, line in lines:
+                        _log_line(store, f"l:{p.name}", pos, line, acct, day, stats)
+                    if lines:
+                        _mark(store, p, off, "log")
+                        stats["files"] += 1
+            except OSError:
+                continue
+    store.beat("ingest", stats)
+    return stats
+
+
+# ---------------------------------------------------------------------------- archivos de estado (se leen en el momento)
+def _read(p: Path) -> str | None:
+    try:
+        return p.read_text(encoding="utf-8-sig", errors="replace").strip()
+    except OSError:
+        return None
+
+
+def read_live(nt: Path, pause_file: str = PAUSE_FILE) -> dict:
+    """Estado que NQMaster guarda en archivos chicos: pausa, pico del drawdown por cuenta, monitor de borde, posiciones entre cuentas."""
+    out = {"nt_dir": str(nt), "nt_ok": nt.is_dir(), "paused": False, "pause_file": str(nt / pause_file), "prop": {}, "edge": {}, "positions": []}
+    if not nt.is_dir():
+        return out
+    pf = nt / pause_file
+    out["paused"] = pf.exists()
+    if out["paused"]:
+        out["pause_note"] = (_read(pf) or "")[:400]
+        try:
+            out["pause_since"] = int(pf.stat().st_mtime * 1000)
+        except OSError:
+            pass
+    for p in nt.glob("nqmaster_prop_*.txt"):
+        a = (_read(p) or "").split(";")
+        if len(a) >= 4:
+            out["prop"][p.stem[len("nqmaster_prop_"):]] = {"peak": _num(a[0]), "trade_day": a[1], "day_start": _num(a[2]), "best_day": _num(a[3]),
+                                                           "peak_override": _num(a[4]) if len(a) > 4 else None,
+                                                           "balance_seen": _num(a[5]) if len(a) > 5 else None, "mtime": int(p.stat().st_mtime * 1000)}
+    for p in nt.glob("nqmaster_edge_*.txt"):
+        a = (_read(p) or "").split(";")
+        if len(a) >= 9:
+            out["edge"][p.stem[len("nqmaster_edge_"):]] = {"profile": a[0], "last_date": a[1], "s": _num(a[2]), "days": _num(a[3]), "alarm": a[4] == "1",
+                                                           "fallback_days_left": _num(a[5]), "modules_off": a[6].split() if a[6] else [],
+                                                           "start": a[8], "mtime": int(p.stat().st_mtime * 1000)}
+    pd_ = nt / POS_DIR
+    if pd_.is_dir():
+        for p in sorted(pd_.glob("*_NQ.txt")):
+            a = (_read(p) or "").split(";")
+            if len(a) >= 3:
+                name = p.stem[:-3]
+                group, _, acct = name.partition("_")
+                out["positions"].append({"group": group, "account": acct or name, "pos": int(_num(a[0]) or 0), "long": a[1] == "1", "short": a[2] == "1",
+                                         "mtime": int(p.stat().st_mtime * 1000)})
+    return out
+
+
+def set_pause(nt: Path, on: bool, who: str, reason: str = "", pause_file: str = PAUSE_FILE) -> bool:
+    """Crea o borra el archivo de pausa. Es la única escritura del panel en la carpeta de NinjaTrader."""
+    if not nt.is_dir():
+        raise FileNotFoundError(f"no existe la carpeta de NinjaTrader: {nt}")
+    p = nt / pause_file
+    if on:
+        if not p.exists():
+            p.write_text(f"pausa pedida por {who} el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n{reason}\n", encoding="utf-8")
+        return True
+    if p.exists():
+        p.unlink()
+    return False
+
+
+# ---------------------------------------------------------------------------- CSV exportado de NinjaTrader
+def _money(s: str, dot: bool) -> float:
+    s = (s or "").replace("$", "").replace("\xa0", "").replace(" ", "").strip()
+    neg = s.startswith("(") and s.endswith(")")
+    s = s.strip("()")
+    s = s.replace(",", "") if dot else s.replace(".", "").replace(",", ".")
+    v = float(s)
+    return -v if neg else v
+
+
+_DATE_RE = re.compile(r"^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b")
+
+
+def _date_order(values: list[str], dot: bool) -> tuple[str, bool]:
+    """('dmy' | 'mdy', ambiguo). NinjaTrader exporta con el formato regional de Windows: día/mes o mes/día."""
+    first = second = False
+    for v in values:
+        m = _DATE_RE.match(v or "")
+        if m:
+            first = first or int(m.group(1)) > 12
+            second = second or int(m.group(2)) > 12
+    if first != second:
+        return ("dmy" if first else "mdy"), False
+    return ("mdy" if dot else "dmy"), True       # ningún día mayor a 12: se decide por el separador decimal (punto = formato de EE. UU.)
+
+
+def _when(s: str, order: str = "dmy") -> datetime:
+    s = (s or "").strip().replace("a. m.", "AM").replace("p. m.", "PM").replace("a m", "AM").replace("p m", "PM").replace("a.m.", "AM").replace("p.m.", "PM")
+    s = re.sub(r"\s+", " ", s.replace("\xa0", " "))
+    d = "%d/%m/%Y" if order == "dmy" else "%m/%d/%Y"
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", f"{d} %H:%M:%S", f"{d} %I:%M:%S %p", f"{d} %H:%M", f"{d} %I:%M %p",
+                f"{d.replace('/', '.')} %H:%M:%S", f"{d.replace('/', '-')} %H:%M:%S"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+    raise ValueError(f"fecha no reconocida: {s!r}")
+
+
+def _to_et(dt: datetime, tz: str) -> datetime:
+    """Hora del CSV (hora de la PC, o la zona IANA indicada) -> hora de Nueva York."""
+    from .guard import et_from_utc
+    if tz in ("", "local"):
+        return et_from_utc(dt.astimezone())                 # sin base de zonas: usa la zona de Windows y la regla de EE. UU.
+    try:
+        from zoneinfo import ZoneInfo
+        return et_from_utc(dt.replace(tzinfo=ZoneInfo(tz)))
+    except Exception as e:                                  # en Windows hace falta el paquete tzdata para los nombres IANA
+        raise ValueError(f"zona horaria no disponible: {tz} ({e}). Usá 'local' o instalá tzdata (pip install tzdata).") from None
+
+
+def import_csv(store: Store, text: str, account: str = "", tz: str = "local") -> dict:
+    """Importa la grilla Trades exportada de NinjaTrader. `tz`: zona horaria de las horas del CSV (nombre IANA) o 'local' (la de esta PC)."""
+    text = text.lstrip("﻿")
+    head = text.split("\n", 1)[0]
+    sep = ";" if head.count(";") > head.count(",") else ","
+    rows = [r for r in csv.DictReader(io.StringIO(text), delimiter=sep) if (r.get("Trade number") or r.get("Trade-#") or "").strip()]
+    if not rows:
+        raise ValueError("el CSV no tiene la columna 'Trade number' o no trae filas: exportá la pestaña Trades de NinjaTrader")
+    need = ("Entry name", "Profit", "Entry time", "Exit time", "Qty")
+    miss = [c for c in need if c not in rows[0]]
+    if miss:
+        raise ValueError("faltan columnas en el CSV: " + ", ".join(miss))
+    prof = [(r["Profit"] or "").replace("$", "").strip().strip("()") for r in rows]
+    dot = all(re.search(r"\.\d{1,2}$", p) or re.fullmatch(r"-?\d+", p) for p in prof if p)
+    _to_et(datetime(2026, 1, 5, 12, 0, 0), tz)        # una zona horaria inválida se rechaza entera, no fila por fila
+    order, ambiguous = _date_order([r["Entry time"] for r in rows] + [r["Exit time"] for r in rows], dot)
+    new = bad = 0
+    accts = set()
+    with store.batch():                      # una sola transacción para todo el archivo
+        for r in rows:
+            try:
+                acct = (account or r.get("Account") or "importado").strip()
+                pos = (r.get("Market pos.") or "").strip().lower()
+                tin, tout = _to_et(_when(r["Entry time"], order), tz), _to_et(_when(r["Exit time"], order), tz)
+                if tout < tin:
+                    raise ValueError("la salida es anterior a la entrada")
+                t = dict(account=acct, sig=r["Entry name"].strip(), dir=1 if pos.startswith(("long", "larg")) else -1, qty=int(float(r["Qty"])),
+                         in_px=_money(r.get("Entry price") or "0", dot), out_px=_money(r.get("Exit price") or "0", dot), pnl=_money(r["Profit"], dot),
+                         comm=_money(r.get("Commission") or "0", dot) if (r.get("Commission") or "").strip() else 0.0,
+                         in_et=tin.strftime("%Y-%m-%d %H:%M:%S"), out_et=tout.strftime("%Y-%m-%d %H:%M:%S"),
+                         exit_name=(r.get("Exit name") or "").strip(), source="csv")
+            except (ValueError, KeyError):
+                bad += 1
+                continue
+            accts.add(acct)
+            _account(store, acct, now_ms(), "csv", instrument=(r.get("Instrument") or "").strip() or None)
+            if _insert_trade(store, t):
+                new += 1
+    store.event("info", "import", f"CSV importado: {new} operaciones nuevas de {len(rows)} filas" + (f", {bad} filas ilegibles" if bad else ""),
+                {"cuentas": sorted(accts), "tz": tz})
+    return {"rows": len(rows), "new": new, "bad": bad, "accounts": sorted(accts), "date_order": "día/mes" if order == "dmy" else "mes/día",
+            "date_ambiguous": ambiguous}

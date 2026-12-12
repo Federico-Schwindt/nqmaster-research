@@ -225,8 +225,38 @@ Carpeta `binance/`, independiente de `NQMaster.cs`. Detalle en `binance/README.m
 - **No probado:** ninguna llamada real a la API de trading de Binance (desde la nube responde 451), el supervisor por API, y los servicios de systemd corriendo. Las fases de papel y testnet de `binance/PLAN.md` son la primera prueba real.
 - **Pendiente de Federico:** revocar la clave de Anthropic pegada en el chat y regenerar la de Binance subida como archivo; elegir un servidor en una región que Binance atienda (el VPS de NinjaTrader en EE. UU. no sirve para esto).
 
+## Experimento 12 (2026-12-12, nube): qué cuenta cobra antes con una caja de $1.000
+
+Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `research/mine/bankroll_seat.py`; corrida: `research/mine/exp12_fast_payout.py`.
+
+- **Elegida en T1 y confirmada en T2: Lucid Flex 25K, eval a 1 contrato, fondeada a 1 contrato, retiro a $1.000** (eval $89). El preset `Lucid25K` de `NQMaster.cs` pide el retiro a 1.000 (antes 1.500).
+- Tres casos, T1 / T2:
+
+| | Edge completo | −35 % | Edge cero |
+|---|---|---|---|
+| P(primer cobro en 44 días hábiles) | 71,2 / 62,6 % | 45,9 / 44,7 % | 18,4 / 20,2 % |
+| Día hábil mediano del primer cobro | 31 / 35 | 45 / 44 | 56 / 48 |
+| P(la caja no alcanza, 12 meses) | 0,4 / 2,2 % | 6,8 / 15,7 % | 63,2 / 72,1 % |
+| Neto mediano a 12 meses (USD) | 8.767 / 7.149 | 4.750 / 3.796 | −979 / −979 |
+
+- La base (`Lucid50K`, retiro a 4.000) con −35 %: 14,6 / 13,9 % en 44 días y día mediano 87 / 81.
+- Responde a "cobrar antes con poca caja". No reemplaza el plan de ingreso (5 × Lucid 150K): una 25K rinde menos por plaza.
+- **Pendiente:** F5 en la PC; confirmar con Lucid el mínimo de un día que califica en la Flex 25K (el código usa $100, `docs/guia/reglas-prop.md` cita $150) y el precio de la eval.
+
+## Panel local y telemetría (2026-12-12, nube)
+
+Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.
+
+- **Telemetría en `NQMaster.cs`** (grupo *07. Panel*, encendida por defecto, solo en tiempo real): escribe `nqmaster_telemetry\<cuenta>_<fecha>.jsonl` con el estado de la cuenta, entradas, salidas y cada operación cerrada con su P&L. Es solo salida: no lee archivos ni toca órdenes (test `tests/test_telemetry.py`).
+- **Panel** en `http://127.0.0.1:8765`: resumen por cuenta (saldo, límite, colchón, meta), módulos contra la referencia, campaña con tres casos, mapa, supervisor, bitácora y ajustes. Lo único que escribe en la carpeta de NinjaTrader es el archivo de pausa.
+- **Supervisor sobre Claude** (apagado por defecto): revisión escrita con la suscripción de Claude Code o con la API. Sin herramientas. Con permiso explícito puede crear el archivo de pausa; nunca lo borra.
+- **Instalación:** `tools\instalar_panel.ps1` y el acceso directo *Panel NQMaster*. Demo sin NinjaTrader: `python -m nqpanel demo`.
+- **Tests:** `tests/test_panel.py` y `tests/test_panel_api.py` (ingesta, contrato con `NQMaster.cs`, permisos del supervisor, API).
+- **No probado:** el F5 de la telemetría, los scripts de Windows y una exportación real de NinjaTrader. El supervisor corrió de verdad solo con el motor `claude_code` sobre datos de demostración.
+
 ## Dónde mirar
 
 - Datos y comandos: `CLAUDE.md`. Protocolo de validación: `.claude/skills/validacion/SKILL.md`.
 - Ideas descartadas: `Conocimiento/Descartado/` y `docs/historia/ifvg-sniper-nt8-project.md`.
 - Versiones anteriores del código: `archive/backups/` y `archive/legacy/`.
+- Panel local: `docs/guia/panel-local.md`. HELIX (Binance): `binance/README.md`.

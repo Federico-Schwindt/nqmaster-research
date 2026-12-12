@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07090b">
+<meta name="referrer" content="no-referrer">
+<title>NQMaster · panel local</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1114'/%3E%3Cpath d='M6 22l6-9 5 5 9-12' fill='none' stroke='%2353c556' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<!-- pantalla de token -->
+<section id="gate" class="gate" hidden>
+  <form id="gate-form" class="card gate-card" autocomplete="off">
+    <div class="brand big">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23l7-10 5 5 10-13" stroke-linejoin="round"/></svg>
+      <span>NQMASTER</span>
+    </div>
+    <p class="gate-lead">Panel local. Pegá el token de acceso para entrar.</p>
+    <label class="field">
+      <span class="label">Token de acceso</span>
+      <input id="gate-token" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+    </label>
+    <p id="gate-error" class="error" role="alert" hidden></p>
+    <button class="btn primary" type="submit">Entrar</button>
+    <p class="hint">El enlace con el token aparece en la ventana negra donde arrancó el panel. También lo muestra <code>python -m nqpanel token</code> y queda guardado en <code>nqpanel/state/panel_token</code>.</p>
+  </form>
+</section>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23l7-10 5 5 10-13" stroke-linejoin="round"/></svg>
+      <span>NQMASTER</span>
+    </div>
+    <div id="strip" class="strip" aria-live="polite"></div>
+    <button id="logout" class="btn ghost small" type="button" title="Olvidar el token en este navegador">Salir</button>
+  </header>
+
+  <nav class="rail" aria-label="Secciones">
+    <a href="#/resumen" data-view="resumen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Resumen</span>
+    </a>
+    <a href="#/modulos" data-view="modulos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Módulos</span>
+    </a>
+    <a href="#/campana" data-view="campana">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Campaña</span>
+    </a>
+    <a href="#/mapa" data-view="mapa">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Mapa</span>
+    </a>
+    <a href="#/supervisor" data-view="supervisor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Supervisor</span>
+    </a>
+    <a href="#/bitacora" data-view="bitacora">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Bitácora</span>
+    </a>
+    <a href="#/ajustes" data-view="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span>
+    </a>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <div id="notices" class="notices"></div>
+    <section id="view-resumen" class="view" hidden aria-label="Resumen"></section>
+    <section id="view-modulos" class="view" hidden aria-label="Módulos"></section>
+    <section id="view-campana" class="view" hidden aria-label="Campaña"></section>
+    <section id="view-mapa" class="view" hidden aria-label="Mapa de conocimiento"></section>
+    <section id="view-supervisor" class="view" hidden aria-label="Supervisor"></section>
+    <section id="view-bitacora" class="view" hidden aria-label="Bitácora"></section>
+    <section id="view-ajustes" class="view" hidden aria-label="Ajustes"></section>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:24px;color:#e9eef1;font-family:system-ui">El panel necesita JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

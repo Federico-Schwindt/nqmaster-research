@@ -50,3 +50,7 @@ research/tmp/
 /research/mine/trades_db_old.pkl
 /research/mine/trades_goldlongnorm.pkl
 # <<< big originals
+# panel local: base, token y demo (se generan en cada PC)
+/nqpanel/state/
+/nqpanel/state_demo/
+/nqpanel/.venv/

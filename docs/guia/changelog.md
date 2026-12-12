@@ -2,6 +2,21 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-12: cuenta que cobra antes, telemetría y panel local
+
+> Sección agregada el 2026-12-12 (posterior a la partición del 26-oct).
+
+### Qué cambió
+- **Experimento 12** (`docs/PLAN_2026-12-12_exp12.md`): con una caja de $1.000, la configuración que cobra antes es **Lucid Flex 25K, 1 contrato en eval y en fondeada, retiro a $1.000**. P(primer cobro en 44 días hábiles) con −35 % de edge: 45,9 % en T1 y 44,7 % en T2, contra 14,6 / 13,9 % de la base. Con edge completo 71,2 / 62,6 %; con edge cero 18,4 / 20,2 %.
+- **Preset `Lucid25K`:** `FundedPayoutAt` pasa de 1.500 a 1.000 en `NQMaster.cs` y en `research/mine/propcycle.py` (`tools/propcycle_test/run_test.py`: 0 diferencias).
+- **Telemetría** (`PanelTelemetry`, grupo *07. Panel*, no es parámetro del Strategy Analyzer): `nqmaster_telemetry\<cuenta>_<fecha>.jsonl` con los eventos `start`, `state`, `fill`, `exit`, `trade`, `warn` y `log`. Solo en tiempo real y solo salida.
+- **Panel local `nqpanel/`** (`docs/guia/panel-local.md`): FastAPI + SQLite en `127.0.0.1:8765`, siete pantallas, supervisor sobre Claude sin herramientas, instalador para Windows.
+
+### Qué falta
+- F5 en la PC y una sesión en Sim para ver los archivos reales de telemetría.
+- Primera corrida de `tools\instalar_panel.ps1` en Windows.
+- Confirmar con Lucid el día que califica de la Flex 25K ($100 en el código, $150 en `reglas-prop.md`).
+
 ## ★★★★★★★★★★★★★★★★★★ 2026-10-21: panel nuevo, simulación del ciclo de cuenta y configuración limpia
 
 ### Qué cambió

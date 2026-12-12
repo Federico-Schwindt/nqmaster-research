@@ -1,0 +1,817 @@
+"""Panel local de NQMaster (nqpanel/): ingesta, cuentas, guardia, ajustes, supervisor y demo. No necesita FastAPI.
+
+Lo que estos tests fijan:
+- la ingesta es idempotente, sobrevive a líneas rotas, a líneas a medio escribir y a archivos reemplazados, y entiende CRLF;
+- el contrato con NQMaster.cs: cada clave que la estrategia escribe en la telemetría llega a la base, y el panel no lee claves que la estrategia no escribe;
+- el supervisor solo puede crear el archivo de pausa (con permiso), nunca borrarlo, nunca cambiar ajustes, y sus fallos no se propagan;
+- la llamada a Claude Code va sin herramientas, sin la clave de API ni el token del panel en el entorno, y con el estado por la entrada estándar.
+"""
+import json, os, re, shutil, stat, subprocess, sys, tempfile, types, unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+from tests._util import ROOT as _ROOT, read
+
+from nqpanel import demo as DEMO, guard as G, ingest as I, metrics as M, overview as OV, settings as ST, supervisor as SUP
+from nqpanel.store import Store
+
+STATE = dict(eq=25300.5, un=0, start=25000, thr=24400, peak=25400, day0=25100, best=250, mode="Eval", preset="Lucid25K", profile="Ultra", pos=0,
+             paused=False, status="ok", target=1250, payout_at=0, dd=1000, contracts=1, sim=True)
+TRADE = dict(sig="ORB60", dir=1, qty=1, in_px=21500.25, out_px=21520.25, pnl=38.1, comm=1.9, in_et="2026-12-09 10:05:00",
+             out_et="2026-12-09 10:40:00", exit="Profit target")
+START = dict(instrument="MNQ 03-27", profile="Ultra", contracts=1, mode="Eval", preset="Lucid25K", start=25000, dd=1000, target=1250, payout_at=0, sim=True)
+ROOT = Path(_ROOT)
+WED_10ET = I.parse_utc("2026-12-09T15:00:00Z")          # miércoles 10:00 de Nueva York: mercado abierto
+
+
+def line(t, ev, acct="SIM-1", **body):
+    return json.dumps({"t": t, "ev": ev, "acct": acct, "bar": "2026-12-09 10:00", **body}, separators=(",", ":"))
+
+
+class PanelCase(unittest.TestCase):
+    """Carpeta de NinjaTrader y base temporales; las rutas del panel apuntan ahí."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="nqpanel_test_"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.nt = self.tmp / "NinjaTrader 8"
+        (self.nt / I.TELE_DIR).mkdir(parents=True)
+        env = mock.patch.dict(os.environ, {"NQPANEL_STATE_DIR": str(self.tmp / "state"), "NQPANEL_NT_DIR": str(self.nt)})
+        env.start(); self.addCleanup(env.stop)
+        for k in ("NQPANEL_TOKEN", "NQPANEL_HOST", "NQPANEL_PORT", "NQPANEL_ALLOWED_HOSTS"):
+            os.environ.pop(k, None)
+        self.store = Store(self.tmp / "state" / "db.sqlite")
+        self.addCleanup(self.store.close)
+
+    def tele(self, name="SIM-1_20261209.jsonl"):
+        return self.nt / I.TELE_DIR / name
+
+    def write(self, lines, name="SIM-1_20261209.jsonl", mode="w", nl="\n"):
+        with open(self.tele(name), mode, encoding="utf-8", newline="") as f:
+            f.write("".join(l + nl for l in lines))
+
+    def day(self):
+        self.write([line("2026-12-09T07:30:00Z", "start", **START), line("2026-12-09T07:30:01Z", "state", **STATE),
+                    line("2026-12-09T15:05:00Z", "fill", sig="ORB60", dir=1, qty=1, px=21500.25),
+                    line("2026-12-09T15:40:00Z", "exit", sig="ORB60", name="Profit target", qty=1, px=21520.25),
+                    line("2026-12-09T15:40:01Z", "trade", **TRADE), line("2026-12-09T15:40:02Z", "state", **{**STATE, "eq": 25338.6}),
+                    line("2026-12-09T15:41:00Z", "warn", id="orden", msg="Order rejected by broker"),
+                    line("2026-12-09T15:42:00Z", "log", msg="health ORB60 n=12"), line("2026-12-09T15:43:00Z", "log", msg="heartbeat")])
+
+
+# ---------------------------------------------------------------------------- ingesta
+class Ingest(PanelCase):
+    def test_reads_everything_once(self):
+        self.day()
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["files"], st["trades"], st["state"], st["bad"]), (1, 1, 2, 0))
+        self.assertEqual(st["events"], 6)                               # start, fill, exit, trade, warn, log (el informe health no entra)
+        again = I.scan(self.store, self.nt)
+        self.assertEqual((again["files"], again["events"], again["trades"], again["state"]), (0, 0, 0, 0))
+        t = self.store.q("SELECT * FROM trades")[0]
+        self.assertEqual((t["account"], t["sig"], t["dir"], t["qty"], t["pnl"], t["comm"], t["day"], t["exit_name"], t["source"]),
+                         ("SIM-1", "ORB60", 1, 1, 38.1, 1.9, "2026-12-09", "Profit target", "telemetry"))
+        a = self.store.q("SELECT * FROM accounts")[0]
+        self.assertEqual((a["instrument"], a["profile"], a["mode"], a["preset"], a["start"], a["dd"], a["target"], a["contracts"], a["sim"]),
+                         ("MNQ 03-27", "Ultra", "Eval", "Lucid25K", 25000.0, 1000.0, 1250.0, 1, 1))
+        lv = {r["ev"]: r["level"] for r in self.store.q("SELECT ev, level FROM events")}
+        self.assertEqual(lv["warn"], "warn"); self.assertEqual(lv["trade"], "info")
+
+    def test_windows_line_endings(self):
+        self.write([line("2026-12-09T07:30:01Z", "state", **STATE), line("2026-12-09T15:40:01Z", "trade", **TRADE)], nl="\r\n")
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], st["state"], st["bad"]), (1, 1, 0))
+        self.assertEqual(self.store.q("SELECT exit_name FROM trades")[0]["exit_name"], "Profit target")
+
+    def test_append_and_half_written_line(self):
+        self.write([line("2026-12-09T07:30:01Z", "state", **STATE)])
+        self.assertEqual(I.scan(self.store, self.nt)["state"], 1)
+        half = line("2026-12-09T15:40:01Z", "trade", **TRADE)
+        with open(self.tele(), "a", encoding="utf-8", newline="") as f:
+            f.write(half[:40])                                          # NinjaTrader todavía está escribiendo la línea
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], st["bad"]), (0, 0))
+        with open(self.tele(), "a", encoding="utf-8", newline="") as f:
+            f.write(half[40:] + "\n")
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], st["bad"]), (1, 0))
+
+    def test_broken_lines_do_not_stop_the_rest(self):
+        self.write(["{no es json", "", line("2026-12-09T07:30:01Z", "state", **STATE), '{"t":"ayer","ev":"state"}', "[1,2]",
+                    line("2026-12-09T15:40:01Z", "trade", **{**TRADE, "pnl": "mucho"}), line("2026-12-09T15:40:01Z", "trade", **TRADE),
+                    line("2026-12-09T15:44:00Z", "nuevo_evento", x=1)])
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], st["state"], st["bad"]), (1, 1, 4))
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM events WHERE ev='nuevo_evento'")[0]["n"], 1)      # un evento futuro se guarda igual
+
+    def test_non_finite_numbers_become_null(self):
+        self.write([line("2026-12-09T07:30:01Z", "state", **{**STATE, "thr": None, "peak": "x"})])
+        I.scan(self.store, self.nt)
+        s = self.store.q("SELECT thr, peak, eq FROM state")[0]
+        self.assertEqual((s["thr"], s["peak"], s["eq"]), (None, None, 25300.5))
+
+    def test_replaced_file_is_read_again(self):
+        self.day()
+        I.scan(self.store, self.nt)
+        self.write([line("2026-12-09T16:00:00Z", "warn", id="x", msg="archivo nuevo")])        # más corto que el anterior
+        st = I.scan(self.store, self.nt)
+        self.assertEqual(st["events"], 1)
+        msgs = [r["message"] for r in self.store.q("SELECT message FROM events WHERE src='t:SIM-1_20261209.jsonl'")]
+        self.assertEqual(msgs, ["archivo nuevo"])
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 1)           # las operaciones ya guardadas no se pierden
+
+    def test_same_trade_from_two_sources_is_one(self):
+        self.day()
+        self.write([line("2026-12-09T15:40:01Z", "trade", **TRADE)], name="SIM-1_20261210.jsonl")
+        st = I.scan(self.store, self.nt)
+        self.assertEqual(st["trades"], 1)
+
+    def test_text_log_is_fallback_only(self):
+        logs = self.nt / I.LOG_DIR; logs.mkdir()
+        body = ("07:30:00 2026-12-09 02:30 | NQM | LIVE on MNQ 03-27 | profile Ultra | contracts 2 | prop Funded | max open contracts 4\r\n"
+                "10:05:01 2026-12-09 10:05 | NQM | ORB60 filled @ 21500.25\r\n10:40:00 2026-12-09 10:40 | NQM | ORB60 exit fill: Profit target x1 @ 21520.25\r\n"
+                "10:41:00 2026-12-09 10:41 | NQM | health ORB60 n=3\r\n10:42:00 2026-12-09 10:42 | NQM | WARNING order rejected\r\nlínea suelta sin hora\r\n")
+        (logs / "LOG-1_20261209.txt").write_text(body, encoding="utf-8", newline="")
+        (logs / "SIM-1_20261209.txt").write_text(body, encoding="utf-8", newline="")
+        (logs / "sinfecha.txt").write_text(body, encoding="utf-8", newline="")
+        self.day()
+        I.scan(self.store, self.nt)
+        ev = self.store.q("SELECT ev, level FROM events WHERE account='LOG-1' ORDER BY id")
+        self.assertEqual([e["ev"] for e in ev], ["start", "fill", "exit", "log"])
+        self.assertEqual(ev[-1]["level"], "warn")
+        a = self.store.q("SELECT * FROM accounts WHERE account='LOG-1'")[0]
+        self.assertEqual((a["instrument"], a["profile"], a["contracts"], a["mode"], a["source"]), ("MNQ 03-27", "Ultra", 2, "Funded", "log"))
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM events WHERE src LIKE 'l:SIM-1%'")[0]["n"], 0)    # ese día ya tiene telemetría
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM events WHERE src LIKE 'l:sinfecha%'")[0]["n"], 0)
+
+    def test_missing_folder(self):
+        st = I.scan(self.store, self.tmp / "no existe")
+        self.assertFalse(st["ok"])
+        self.assertFalse(I.read_live(self.tmp / "no existe")["nt_ok"])
+
+    def test_trade_day_rolls_at_18_et(self):
+        self.assertEqual(I.trade_day("2026-12-09 17:59:59"), "2026-12-09")
+        self.assertEqual(I.trade_day("2026-12-09 18:00:00"), "2026-12-10")
+        self.assertEqual(I.trade_day("2026-12-31 20:00:00"), "2027-01-01")
+
+    def test_read_live_files(self):
+        (self.nt / "nqmaster_prop_SIM-1.txt").write_text("25400.00;20261209;25100.00;250.00;0;25300.50", encoding="utf-8")
+        (self.nt / "nqmaster_edge_SIM-1.txt").write_text("Ultra;20261209;-1.5;12;1;3;LON ON07;x;20261101", encoding="utf-8")
+        (self.nt / I.POS_DIR).mkdir(); (self.nt / I.POS_DIR / "G1_SIM-1_NQ.txt").write_text("-2;0;1", encoding="utf-8")
+        (self.nt / "nqmaster_prop_ROTO.txt").write_text("basura", encoding="utf-8")
+        lv = I.read_live(self.nt)
+        self.assertEqual(lv["prop"]["SIM-1"]["peak"], 25400.0)
+        self.assertNotIn("ROTO", lv["prop"])
+        e = lv["edge"]["SIM-1"]
+        self.assertEqual((e["alarm"], e["modules_off"], e["start"]), (True, ["LON", "ON07"], "20261101"))
+        self.assertEqual((lv["positions"][0]["group"], lv["positions"][0]["account"], lv["positions"][0]["pos"], lv["positions"][0]["short"]), ("G1", "SIM-1", -2, True))
+        self.assertFalse(lv["paused"])
+
+    def test_pause_file(self):
+        self.assertTrue(I.set_pause(self.nt, True, "test", "motivo uno"))
+        p = self.nt / "pause_trading.txt"
+        self.assertIn("motivo uno", p.read_text(encoding="utf-8"))
+        I.set_pause(self.nt, True, "otro", "motivo dos")                 # ya estaba: no pisa la nota original
+        self.assertIn("motivo uno", p.read_text(encoding="utf-8"))
+        lv = I.read_live(self.nt)
+        self.assertTrue(lv["paused"]); self.assertIn("motivo uno", lv["pause_note"])
+        self.assertFalse(I.set_pause(self.nt, False, "test"))
+        self.assertFalse(p.exists())
+        I.set_pause(self.nt, False, "test")                              # borrar dos veces no falla
+        with self.assertRaises(FileNotFoundError):
+            I.set_pause(self.tmp / "no existe", True, "test")
+        self.assertEqual(sorted(x.name for x in self.nt.iterdir()), [I.TELE_DIR])          # no dejó nada más en la carpeta
+
+
+CSV_US = ('Trade number,Instrument,Account,Strategy,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time,Entry name,Exit name,Profit,Cum. net profit,Commission\n'
+          '1,MNQ 03-27,Sim101,NQMaster,Long,1,21500.25,21520.25,12/10/2026 10:05:00 AM,12/10/2026 10:40:00 AM,ORB60,Profit target,$38.10,$38.10,$1.90\n'
+          '2,MNQ 03-27,Sim101,NQMaster,Short,2,21510.00,21525.00,12/10/2026 1:05:00 PM,12/10/2026 1:20:00 PM,VW13,Stop loss,($63.80),($25.70),$3.80\n'
+          '3,MNQ 03-27,Sim101,NQMaster,Long,1,21500.00,21700.00,12/11/2026 7:05:00 PM,12/11/2026 7:20:00 PM,LATE15,Profit target,"$1,234.50","$1,208.80",$1.90\n')
+CSV_AR = ('Trade number;Instrument;Account;Market pos.;Qty;Entry price;Exit price;Entry time;Exit time;Entry name;Exit name;Profit;Commission\n'
+          '1;MNQ 03-27;Sim101;Long;1;21500,25;21520,25;13/12/2026 10:05:00;13/12/2026 10:40:00;ORB60;Profit target;$ 38,10;$ 1,90\n'
+          '2;MNQ 03-27;Sim101;Short;2;21510,00;21525,00;14/12/2026 1:05:00 p. m.;14/12/2026 1:20:00 p. m.;VW13;Stop loss;($ 63,80);$ 3,80\n'
+          '3;MNQ 03-27;Sim101;Long;1;21500,00;21700,00;14/12/2026 15:05:00;14/12/2026 15:20:00;LATE15;Profit target;$ 1.234,50;$ 1,90\n')
+
+
+class ImportCsv(PanelCase):
+    def test_us_format(self):
+        r = I.import_csv(self.store, CSV_US, tz="America/New_York")
+        self.assertEqual((r["rows"], r["new"], r["bad"], r["accounts"]), (3, 3, 0, ["Sim101"]))
+        t = self.store.q("SELECT * FROM trades ORDER BY in_et")
+        self.assertEqual([x["pnl"] for x in t], [38.1, -63.8, 1234.5])
+        self.assertEqual([x["dir"] for x in t], [1, -1, 1])
+        self.assertEqual([x["qty"] for x in t], [1, 2, 1])
+        self.assertEqual((t[0]["in_et"], t[1]["in_et"]), ("2026-12-10 10:05:00", "2026-12-10 13:05:00"))      # mes/día: 10 de diciembre
+        self.assertEqual(t[2]["day"], "2026-12-12")                     # cerró después de las 18:00 ET: cuenta para el día siguiente
+        self.assertEqual(t[0]["in_px"], 21500.25)
+        self.assertEqual((r["date_order"], r["date_ambiguous"]), ("mes/día", True))
+
+    def test_argentine_format(self):
+        r = I.import_csv(self.store, "\ufeff" + CSV_AR, account="Mi cuenta", tz="America/New_York")
+        self.assertEqual((r["rows"], r["new"], r["bad"], r["accounts"]), (3, 3, 0, ["Mi cuenta"]))
+        t = self.store.q("SELECT * FROM trades ORDER BY in_et")
+        self.assertEqual([x["pnl"] for x in t], [38.1, -63.8, 1234.5])
+        self.assertEqual([x["in_et"] for x in t], ["2026-12-13 10:05:00", "2026-12-14 13:05:00", "2026-12-14 15:05:00"])
+        self.assertEqual((t[0]["in_px"], t[0]["comm"]), (21500.25, 1.9))
+        self.assertEqual((r["date_order"], r["date_ambiguous"]), ("día/mes", False))
+
+    def test_time_zone_conversion(self):
+        I.import_csv(self.store, CSV_AR, tz="UTC")
+        t = self.store.q("SELECT in_et FROM trades ORDER BY in_et")
+        self.assertEqual(t[0]["in_et"], "2026-12-13 05:05:00")          # diciembre: Nueva York = UTC − 5
+
+    def test_importing_twice_adds_nothing(self):
+        I.import_csv(self.store, CSV_US, tz="America/New_York")
+        r = I.import_csv(self.store, CSV_US, tz="America/New_York")
+        self.assertEqual(r["new"], 0)
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 3)
+
+    def test_bad_files_are_rejected_with_a_reason(self):
+        with self.assertRaisesRegex(ValueError, "Trade number"):
+            I.import_csv(self.store, "a,b\n1,2\n")
+        with self.assertRaisesRegex(ValueError, "faltan columnas.*Profit"):
+            I.import_csv(self.store, "Trade number,Entry name,Entry time,Exit time,Qty\n1,X,a,b,1\n")
+        with self.assertRaisesRegex(ValueError, "zona horaria"):
+            I.import_csv(self.store, CSV_US, tz="Marte/Olimpo")
+
+    def test_bad_rows_are_counted_not_fatal(self):
+        rows = CSV_US.split("\n")
+        rows[2] = rows[2].replace("12/10/2026 1:05:00 PM", "nunca")
+        rows[3] = rows[3].replace("12/11/2026 7:20:00 PM", "12/11/2026 6:20:00 PM")         # sale antes de entrar
+        r = I.import_csv(self.store, "\n".join(rows), tz="America/New_York")
+        self.assertEqual((r["new"], r["bad"]), (1, 2))
+
+    def test_date_order(self):
+        self.assertEqual(I._date_order(["13/10/2026 01:00:00"], True), ("dmy", False))
+        self.assertEqual(I._date_order(["10/13/2026 01:00:00"], False), ("mdy", False))
+        self.assertEqual(I._date_order(["10/12/2026 01:00:00"], True), ("mdy", True))
+        self.assertEqual(I._date_order(["10/12/2026 01:00:00"], False), ("dmy", True))
+        self.assertEqual(I._date_order(["2026-12-10 01:00:00"], False), ("dmy", True))
+
+
+# ---------------------------------------------------------------------------- contrato con NQMaster.cs
+SAMPLE = {"eq": 25300.5, "un": -12.5, "start": 25000, "thr": 24400, "peak": 25400, "day0": 25100, "best": 250, "mode": "Eval", "preset": "Lucid25K",
+          "profile": "Ultra", "pos": -1, "paused": True, "status": "ok", "target": 1250, "payout_at": 1000, "dd": 1000, "contracts": 2, "sim": True,
+          "sig": "ORB60", "dir": -1, "qty": 2, "in_px": 21500.25, "out_px": 21480.25, "pnl": 76.2, "comm": 3.8, "in_et": "2026-12-09 10:05:00",
+          "out_et": "2026-12-09 10:40:00", "exit": "Profit target", "instrument": "MNQ 03-27", "px": 21500.25, "name": "Stop loss"}
+ENVELOPE = {"t", "ev", "acct", "bar"}
+
+
+def cs_templates():
+    src = read("NQMaster.cs")
+    return {ev: t.replace('\\"', '"') for ev, t in
+            re.findall(r'Tele\("(\w+)", string\.Format\(CultureInfo\.InvariantCulture, "((?:[^"\\]|\\.)*)"', src)}
+
+
+class Contract(PanelCase):
+    """NQMaster.cs escribe, nqpanel lee: si uno cambia una clave y el otro no, falla acá y no en la PC de Federico."""
+
+    def lines(self):
+        out = {}
+        for ev, body in cs_templates().items():
+            keys = re.findall(r'"(\w+)":"?\{\d+\}"?', body)
+            self.assertEqual(len(keys), len(re.findall(r"\{\d+\}", body)), ev)
+            for k in keys:
+                self.assertIn(k, SAMPLE, f"NQMaster.cs escribe la clave nueva '{k}' en el evento {ev}: enseñale al panel qué hacer con ella")
+            txt = re.sub(r'"(\w+)":"?\{\d+\}"?', lambda m: f'"{m.group(1)}":{json.dumps(SAMPLE[m.group(1)])}', body)
+            out[ev] = (keys, '{"t":"2026-12-09T15:40:01Z","ev":"%s","acct":"SIM-1","bar":"2026-12-09 10:40",%s}' % (ev, txt))
+        return out
+
+    def test_envelope(self):
+        tele = read("NQMaster.cs"); a = tele.index("private void Tele(string ev, string body)")
+        env = set(re.findall(r'\\"(\w+)\\":', tele[a:tele.index("private void TeleState()", a)]))
+        self.assertEqual(env, ENVELOPE)
+
+    def test_every_key_the_strategy_writes_lands_in_the_store(self):
+        L = self.lines()
+        self.assertEqual(set(L), {"start", "state", "fill", "exit", "trade"})
+        self.write([L[ev][1] for ev in ("start", "state", "fill", "exit", "trade")])
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["bad"], st["state"], st["trades"]), (0, 1, 1))
+        s = self.store.q("SELECT * FROM state")[0]
+        for k in L["state"][0]:
+            self.assertEqual(s[k], SAMPLE[k] if not isinstance(SAMPLE[k], bool) else int(SAMPLE[k]), "state." + k)
+        t = self.store.q("SELECT * FROM trades")[0]
+        col = {"exit": "exit_name"}
+        for k in L["trade"][0]:
+            self.assertEqual(t[col.get(k, k)], SAMPLE[k], "trade." + k)
+        a = self.store.q("SELECT * FROM accounts")[0]
+        for k in L["start"][0]:
+            self.assertEqual(a[k], SAMPLE[k] if not isinstance(SAMPLE[k], bool) else int(SAMPLE[k]), "start." + k)
+        msg = {r["ev"]: r["message"] for r in self.store.q("SELECT ev, message FROM events")}
+        self.assertIn("ORB60 entrada corta x2 @ 21500.25", msg["fill"])
+        self.assertIn("ORB60 salida (Stop loss) x2 @ 21500.25", msg["exit"])
+
+    def test_panel_reads_no_key_the_strategy_does_not_write(self):
+        written = ENVELOPE | {"id", "msg"}
+        for keys, _ in self.lines().values():
+            written |= set(keys)
+        src = (ROOT / "nqpanel" / "ingest.py").read_text(encoding="utf-8")
+        body = src[src.index("def _tele_line("):src.index("# ---------------------------------------------------------------------------- log de texto")]
+        used = set(re.findall(r'o\.get\("(\w+)"\)', body)) | set(re.findall(r'o\["(\w+)"\]', body))
+        self.assertTrue(used, "no encontré lecturas en _tele_line")
+        self.assertEqual(used - written, set())
+
+    def test_demo_generator_writes_the_same_events(self):
+        src = (ROOT / "nqpanel" / "demo.py").read_text(encoding="utf-8")
+        tpl = {ev: set(k) for ev, (k, _) in self.lines().items()}
+        for ev, keys in tpl.items():
+            m = re.search(r'emit\(\w+, "%s", ' % ev, src)
+            self.assertIsNotNone(m, ev)
+            i, depth = m.end(), 1
+            while depth:                                                # hasta el paréntesis que cierra la llamada
+                depth += {"(": 1, ")": -1}.get(src[i], 0); i += 1
+            self.assertEqual(set(re.findall(r"(\w+)=(?!=)", src[m.end():i - 1])), keys, "demo: evento " + ev)
+
+
+# ---------------------------------------------------------------------------- horario
+class Guard(PanelCase):
+    def test_new_york_time_matches_the_us_rule(self):
+        u = lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        f = lambda s: G.et_from_utc(u(s)).strftime("%Y-%m-%d %H:%M:%S")
+        self.assertEqual(f("2026-03-08 06:59:59"), "2026-03-08 01:59:59")       # todavía invierno
+        self.assertEqual(f("2026-03-08 07:00:00"), "2026-03-08 03:00:00")       # empieza el horario de verano
+        self.assertEqual(f("2026-11-01 05:59:59"), "2026-11-01 01:59:59")
+        self.assertEqual(f("2026-11-01 06:00:00"), "2026-11-01 01:00:00")       # vuelve el de invierno
+        self.assertEqual(f("2027-03-14 07:00:00"), "2027-03-14 03:00:00")
+        try:
+            from zoneinfo import ZoneInfo
+            ny = ZoneInfo("America/New_York")
+        except Exception:
+            self.skipTest("sin base de zonas horarias")
+        for ms in range(I.parse_utc("2024-01-01T00:00:00Z"), I.parse_utc("2029-01-01T00:00:00Z"), 13 * 3600 * 1000 + 777_000):
+            d = datetime.fromtimestamp(ms / 1000, timezone.utc)
+            self.assertEqual(G.et_from_utc(d), d.astimezone(ny).replace(tzinfo=None))
+
+    def test_inverse(self):
+        for s in ("2026-12-09 10:05:00", "2026-07-01 09:30:00", "2026-03-08 03:00:00", "2026-11-01 00:30:00", "2026-11-01 02:00:00"):
+            ms = G.utc_ms_from_et(s)
+            self.assertEqual(G.et_from_utc(datetime.fromtimestamp(ms / 1000, timezone.utc)).strftime("%Y-%m-%d %H:%M:%S"), s)
+
+    def test_money_format(self):
+        self.assertEqual([G._usd(1234.4), G._usd(-650), G._usd(0), G._usd(-12.34, 1), G._usd(1234567.891, 2)], ["$1.234", "−$650", "$0", "−$12,3", "$1.234.567,89"])
+
+    def test_market_hours(self):
+        at = lambda et: G.market_open(G.utc_ms_from_et(et))
+        self.assertFalse(at("2026-12-12 12:00:00"))          # sábado
+        self.assertFalse(at("2026-12-13 17:59:00"))          # domingo antes de las 18
+        self.assertTrue(at("2026-12-13 18:00:00"))
+        self.assertTrue(at("2026-12-11 16:59:00"))           # viernes
+        self.assertFalse(at("2026-12-11 17:00:00"))
+        self.assertFalse(at("2026-12-09 17:30:00"))          # corte diario
+        self.assertTrue(at("2026-12-09 18:00:00"))
+        self.assertTrue(at("2026-12-09 03:00:00"))
+
+    def codes(self, now=WED_10ET, **settings):
+        ov = OV.build_overview(self.store, now)
+        return {(a["code"], a["level"]) for a in ov["alerts"]}
+
+    def test_alerts(self):
+        self.assertIn(("sin_datos", "info"), self.codes())
+        ok = dict(STATE, eq=25300, thr=24400, day0=25250)
+        self.write([line("2026-12-09T14:59:00Z", "state", **ok)])
+        I.scan(self.store, self.nt)
+        self.assertEqual(self.codes(), set())
+        self.assertIn(("sin_senal", "warn"), self.codes(now=WED_10ET + 30 * 60_000))                   # 31 min sin escribir, mercado abierto
+        self.assertNotIn("sin_senal", {c for c, _ in self.codes(now=G.utc_ms_from_et("2026-12-12 12:00:00"))})     # sábado: silencio normal
+        week = G.utc_ms_from_et("2026-12-16 10:00:00")
+        self.assertEqual(self.codes(now=week), set())                    # plana y muda hace una semana: cuenta inactiva, sin avisos
+        self.assertTrue(OV.build_overview(self.store, week)["accounts"][0]["inactive"])
+        self.write([line("2026-12-09T14:59:30Z", "state", **dict(ok, pos=1))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("sin_senal", "error"), self.codes(now=WED_10ET + 30 * 60_000))                  # con posición abierta es grave
+        self.assertIn(("sin_senal", "error"), self.codes(now=week))      # con posición abierta nunca pasa a inactiva
+        self.assertFalse(OV.build_overview(self.store, week)["accounts"][0]["inactive"])
+        self.write([line("2026-12-09T14:59:40Z", "state", **dict(ok, eq=24600))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("colchon", "warn"), self.codes())                                               # queda 20 % del drawdown
+        self.assertIn(("dia", "warn"), self.codes())                                                   # −650 en el día, más del 40 % del drawdown
+        self.write([line("2026-12-09T14:59:50Z", "state", **dict(ok, eq=24480))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("colchon", "error"), self.codes())
+        self.write([line("2026-12-09T14:59:55Z", "state", **dict(ok, eq=24400))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("limite", "error"), self.codes())
+        self.write([line("2026-12-09T14:59:58Z", "state", **dict(ok, eq=26250))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("objetivo", "info"), self.codes())
+        I.set_pause(self.nt, True, "test")
+        self.assertIn(("pausa", "warn"), self.codes())
+
+    def test_alert_folder_missing_and_cash(self):
+        with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
+            self.assertEqual(self.codes(), {("carpeta", "error")})
+        self.store.set("bankroll_start", 50.0)
+        self.store.x("INSERT INTO ledger (date, kind, amount, account, note, created_at) VALUES ('2026-12-01','eval',-10,'','',0)")
+        self.assertIn(("caja", "warn"), self.codes())                   # quedan 40 y la eval cuesta más
+
+
+# ---------------------------------------------------------------------------- cuentas
+class Metrics(PanelCase):
+    def test_kpis(self):
+        k = M.kpis([100.0, -50.0, 30.0, -80.0, 60.0])
+        self.assertEqual((k["n"], k["pnl"], k["wr"], k["max_dd"]), (5, 60.0, 0.6, 100.0))
+        self.assertAlmostEqual(k["pf"], 190 / 130); self.assertAlmostEqual(k["avg_win"], 190 / 3); self.assertAlmostEqual(k["avg_loss"], -65.0)
+        self.assertEqual(M.kpis([])["n"], 0)
+        self.assertIsNone(M.kpis([10.0])["pf"])                         # sin pérdidas no hay profit factor: no se inventa
+
+    def test_daily(self):
+        d = M.daily([{"day": "2026-12-09", "pnl": 10.0}, {"day": "2026-12-10", "pnl": -4.0}, {"day": "2026-12-09", "pnl": 5.0}])
+        self.assertEqual([(x["date"], x["pnl"], x["cum"], x["trades"], x["wins"]) for x in d], [("2026-12-09", 15.0, 15.0, 2, 2), ("2026-12-10", -4.0, 11.0, 1, 0)])
+
+    def test_modules_against_reference(self):
+        ref = {"modules": {"A": {"REAL": {"n": 400, "wr": 0.6, "avg": 10.0, "sd": 50.0, "pf": 1.4}}, "B": {"REAL": {"n": 5, "wr": 0.5, "avg": 1.0, "sd": 1.0, "pf": 1.0}}}}
+        tr = lambda sig, pnl, n, acct="mnq", qty=1: [{"sig": sig, "pnl": pnl, "qty": qty, "account": acct}] * n
+        rows = {r["sig"]: r for r in M.modules(tr("A", 10.0, 25) + tr("B", 1.0, 30) + tr("A", 5.0, 3, "x"), ref, {"mnq": 1.0})["rows"]}
+        self.assertEqual(rows["B"]["status"], "sin referencia")         # la referencia con menos de 20 operaciones no se usa
+        low = M.modules(tr("A", -20.0, 25), ref, {"mnq": 1.0})
+        self.assertEqual((low["rows"][0]["status"], low["rows"][0]["z"]), ("muy por debajo", -3.0))
+        self.assertEqual(low["total"]["status"], "pocas operaciones")   # menos de 60 en total: no concluye
+        self.assertEqual(M.modules(tr("A", -6.0, 25), ref, {"mnq": 1.0})["rows"][0]["status"], "por debajo")
+        self.assertEqual(M.modules(tr("A", 9.0, 25), ref, {"mnq": 1.0})["rows"][0]["status"], "en línea")
+        self.assertEqual(M.modules(tr("A", -500.0, 10), ref, {"mnq": 1.0})["rows"][0]["status"], "pocas operaciones")
+        nq = M.modules(tr("A", 200.0, 25, "nq", 2), ref, {"nq": 10.0})["rows"][0]        # 2 contratos NQ: 200 USD = 10 por contrato MNQ
+        self.assertAlmostEqual(nq["avg"], 10.0); self.assertEqual((nq["usd"], nq["expected"], nq["z"]), (5000.0, 5000.0, 0.0))
+        self.assertEqual(M.scale_of("NQ 03-27"), 10.0); self.assertEqual(M.scale_of("MNQ 03-27"), 1.0); self.assertEqual(M.scale_of(None), 1.0)
+
+    def test_ledger(self):
+        self.store.set("bankroll_start", 1000.0)
+        for d, k, a in (("2026-12-01", "eval", -89.0), ("2026-12-20", "eval", -89.0), ("2027-01-15", "cobro", 800.0), ("2027-01-16", "activacion", -50.0)):
+            self.store.x("INSERT INTO ledger (date, kind, amount, account, note, created_at) VALUES (?,?,?,'','',0)", (d, k, a))
+        v = M.ledger_view(self.store)
+        self.assertEqual((v["cash"], v["low"], v["spent"], v["paid"], v["net"], v["evals"], v["payouts"], v["first_fee"], v["first_payout"]),
+                         (1572.0, 822.0, 228.0, 800.0, 572.0, 2, 1, "2026-12-01", "2027-01-15"))
+        self.assertEqual(v["rows"][0]["cash"], 1572.0)                   # lo más nuevo primero, con el saldo corrido
+
+    def test_account_view(self):
+        self.day(); I.scan(self.store, self.nt)
+        ov = OV.build_overview(self.store, WED_10ET + 41 * 60_000)
+        a = ov["accounts"][0]
+        self.assertAlmostEqual(a["profit"], 338.6); self.assertAlmostEqual(a["cushion"], 938.6); self.assertAlmostEqual(a["cushion_frac"], 0.9386)
+        self.assertAlmostEqual(a["day_pnl"], 238.6)
+        self.assertEqual((a["goal"]["kind"], a["goal"]["at"]), ("objetivo de la evaluación", 1250.0)); self.assertAlmostEqual(a["goal"]["frac"], 338.6 / 1250)
+        self.assertEqual((a["trades"]["n"], a["trades"]["pnl"], a["days"], a["sim"]), (1, 38.1, 1, True))
+        self.write([line("2026-12-09T15:50:00Z", "state", **dict(STATE, mode="Funded", eq=25700, payout_at=1000, target=0))], mode="a"); I.scan(self.store, self.nt)
+        g = OV.build_overview(self.store, WED_10ET + 51 * 60_000)["accounts"][0]["goal"]
+        self.assertEqual((g["kind"], g["at"], g["frac"]), ("ganancia para pedir el retiro", 1000.0, 0.7))
+
+    def test_campaign_data_has_three_cases(self):
+        seat = OV.seat_of(self.store)
+        self.assertIsNotNone(seat, "falta nqpanel/data/campaign.json")
+        edges = {k.split(" | ")[0] for k in seat["r"]}
+        self.assertEqual(len(edges), 3, "la campaña se muestra siempre con tres casos de edge: " + str(sorted(seat["r"])))
+        self.assertEqual({k.split(" | ")[1] for k in seat["r"]}, {"T1", "T2"})
+        self.store.set("seat", "no existe")
+        self.assertEqual(OV.seat_of(self.store)["id"], seat["id"])     # un ajuste roto vuelve a la configuración elegida
+
+
+# ---------------------------------------------------------------------------- ajustes
+class Settings(PanelCase):
+    def test_validation(self):
+        ok = [("llm_backend", "api", "api"), ("llm_every_hours", "6", 6), ("llm_daily_budget_usd", 2, 2.0), ("llm_can_pause", True, True),
+              ("pause_file", " pausa.txt ", "pausa.txt"), ("llm_model", "claude-opus-5-5", "claude-opus-5-5"), ("llm_model", "", ""), ("stale_minutes", 30.0, 30)]
+        for k, v, want in ok:
+            got = ST.validate(k, v)
+            self.assertEqual((got, type(got)), (want, type(want)), k)
+        bad = [("llm_backend", "openai"), ("llm_every_hours", 25), ("llm_every_hours", "x"), ("llm_daily_budget_usd", -1), ("llm_daily_budget_usd", float("nan")),
+               ("llm_can_pause", "true"), ("llm_can_pause", 1), ("pause_file", "..\\otra\\x.txt"), ("pause_file", "/etc/passwd"), ("pause_file", "C:x.txt"),
+               ("pause_file", ".oculto"), ("pause_file", ""), ("stale_minutes", 1), ("llm_model", "x; rm -rf /"), ("llm_model", 'a"b'), ("llm_model", "m" * 81),
+               ("inventado", 1), ("supervisor_report", {})]
+        for k, v in bad:
+            with self.assertRaises(ST.SettingError, msg=f"{k}={v!r}"):
+                ST.validate(k, v)
+
+    def test_supervisor_cannot_change_any_setting(self):
+        self.assertEqual(ST.LLM_WRITABLE, ())
+        for k in ST.DEFAULTS:
+            with self.assertRaises(ST.SettingError):
+                ST.apply(self.store, k, ST.DEFAULTS[k], actor="llm")
+        self.assertEqual(self.store.all_settings(), {})
+        ST.apply(self.store, "llm_can_pause", True)
+        self.assertTrue(ST.load(self.store)["llm_can_pause"])
+        self.assertEqual(self.store.q("SELECT actor, action FROM decisions")[0], {"actor": "human", "action": "ajuste"})
+
+    def test_defaults_are_the_safe_side(self):
+        d = ST.DEFAULTS
+        self.assertEqual((d["llm_backend"], d["llm_can_pause"], d["llm_every_hours"]), ("off", False, 0))
+
+
+# ---------------------------------------------------------------------------- supervisor
+GOOD = {"assessment": "Todo en orden.", "status": "ok", "reason": "sin avisos", "alerts": [], "checks": [], "questions": []}
+FAKE_CLAUDE = r'''#!%s
+import json, os, sys
+rec = {"argv": sys.argv[1:], "stdin": sys.stdin.read(), "env": sorted(os.environ), "cwd": os.getcwd()}
+open(os.environ["FAKE_CLAUDE_REC"], "w").write(json.dumps(rec))
+mode = os.environ.get("FAKE_CLAUDE_MODE", "ok")
+if mode == "fail": sys.stderr.write("no autenticado"); sys.exit(3)
+if mode == "garbage": print("hola, no soy json"); sys.exit(0)
+if mode == "is_error": print(json.dumps({"is_error": True, "subtype": "error_max_turns", "result": "x"})); sys.exit(0)
+if mode == "no_struct": print(json.dumps({"is_error": False, "result": "texto libre"})); sys.exit(0)
+if mode == "result_json": print(json.dumps({"is_error": False, "result": os.environ["FAKE_CLAUDE_OUT"]})); sys.exit(0)
+print(json.dumps({"is_error": False, "structured_output": json.loads(os.environ["FAKE_CLAUDE_OUT"]), "total_cost_usd": 0.0123}))
+'''
+
+
+class Supervisor(PanelCase):
+    def setUp(self):
+        super().setUp()
+        self.day(); I.scan(self.store, self.nt)
+        self.pause = self.nt / "pause_trading.txt"
+
+    def fake_claude(self, out=GOOD, mode="ok"):
+        d = self.tmp / "bin"; d.mkdir(exist_ok=True)
+        exe = d / "claude"
+        exe.write_text(FAKE_CLAUDE % sys.executable, encoding="utf-8")
+        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+        self.rec = self.tmp / "claude_rec.json"
+        env = mock.patch.dict(os.environ, {"PATH": str(d) + os.pathsep + os.environ.get("PATH", ""), "FAKE_CLAUDE_REC": str(self.rec),
+                                           "FAKE_CLAUDE_OUT": json.dumps(out), "FAKE_CLAUDE_MODE": mode, "ANTHROPIC_API_KEY": "clave-de-prueba",
+                                           "ANTHROPIC_AUTH_TOKEN": "otra", "NQPANEL_TOKEN": "token-del-panel"})
+        env.start(); self.addCleanup(env.stop)
+
+    # ---- lo que puede y no puede hacer
+    def test_clean_bounds_the_output(self):
+        out = SUP._clean({"status": "comprar", "assessment": "x" * 5000, "reason": None, "alerts": [{"severity": "rojo", "title": "t" * 500, "detail": 1}, "basura"] + [{}] * 9,
+                          "checks": list(range(20)), "questions": ["a", "b", "c", "d"]})
+        self.assertEqual(out["status"], "atencion")
+        self.assertEqual((len(out["assessment"]), out["reason"], len(out["alerts"]), len(out["checks"]), len(out["questions"])), (900, "", 4, 5, 3))
+        self.assertEqual((out["alerts"][0]["severity"], len(out["alerts"][0]["title"]), out["alerts"][0]["detail"]), ("info", 120, "1"))
+        self.assertEqual(SUP._clean({})["alerts"], [])
+
+    def test_pause_needs_permission(self):
+        res = SUP.apply(self.store, dict(GOOD, status="pausar", reason="colchón agotado"), {"backend": "t"})
+        self.assertFalse(res["applied"]); self.assertFalse(self.pause.exists()); self.assertIn("permiso", res["note"])
+        ST.apply(self.store, "llm_can_pause", True)
+        res = SUP.apply(self.store, dict(GOOD, status="pausar", reason="colchón agotado"), {"backend": "t"})
+        self.assertTrue(res["applied"])
+        txt = self.pause.read_text(encoding="utf-8")
+        self.assertIn("el supervisor (Claude)", txt); self.assertIn("colchón agotado", txt)
+        res = SUP.apply(self.store, dict(GOOD, status="pausar", reason="otra vez"), {"backend": "t"})
+        self.assertFalse(res["applied"]); self.assertEqual(res["note"], "ya estaba en pausa"); self.assertEqual(self.pause.read_text(encoding="utf-8"), txt)
+        acts = [(d["action"], d["applied"]) for d in self.store.q("SELECT action, applied FROM decisions WHERE actor='llm' ORDER BY id")]
+        self.assertEqual(acts, [("review", 0), ("pausar", 0), ("review", 1), ("pausar", 1), ("review", 0), ("pausar", 0)])
+
+    def test_never_resumes(self):
+        ST.apply(self.store, "llm_can_pause", True)
+        I.set_pause(self.nt, True, "humano", "pausa manual")
+        for status in ("ok", "atencion", "pausar"):
+            SUP.apply(self.store, dict(GOOD, status=status), {"backend": "t"})
+            self.assertTrue(self.pause.exists(), status)
+        src = (ROOT / "nqpanel" / "supervisor.py").read_text(encoding="utf-8")
+        calls = [l.strip() for l in src.splitlines() if "set_pause(" in l]
+        self.assertEqual(len(calls), 1, calls)
+        self.assertTrue(calls[0].startswith('set_pause(nt, True, "el supervisor (Claude)"'), calls[0])     # una sola llamada, y es para pausar
+        for w in ("unlink", "os.remove", "rmtree", "ST.apply", "store.set(\"llm", "write_bytes", "requests", "urlopen", "socket"):
+            self.assertNotIn(w, src, w + " en supervisor.py")
+
+    def test_pause_with_missing_folder_is_reported_not_raised(self):
+        ST.apply(self.store, "llm_can_pause", True)
+        with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
+            res = SUP.apply(self.store, dict(GOOD, status="pausar"), {"backend": "t"})
+        self.assertFalse(res["applied"]); self.assertIn("no pude crear", res["note"])
+
+    def test_alerts_go_to_the_log(self):
+        SUP.apply(self.store, dict(GOOD, status="atencion", alerts=[{"severity": "critico", "title": "Colchón", "detail": "queda poco"}]), {"backend": "t"})
+        e = self.store.q("SELECT level, message FROM events WHERE ev='supervisor'")
+        self.assertEqual(e, [{"level": "error", "message": "Colchón: queda poco"}])
+        self.assertEqual(self.store.get("supervisor_report")["out"]["status"], "atencion")
+
+    # ---- el estado que se manda
+    def test_snapshot(self):
+        snap = SUP.snapshot(self.store, WED_10ET + 41 * 60_000)
+        txt = json.dumps(snap, ensure_ascii=False)
+        self.assertEqual(snap["cuentas"][0]["account"], "SIM-1"); self.assertAlmostEqual(snap["cuentas"][0]["colchon"], 938.6)
+        self.assertEqual(snap["permisos"], {"puede_pausar": False})
+        self.assertIs(snap["demo"], False); self.assertIs(snap["cuentas"][0]["inactiva"], False)
+        self.assertTrue(snap["mercado_abierto"]); self.assertEqual(snap["eventos"][0]["texto"], "Order rejected by broker")
+        self.assertEqual(len({k.split(" | ")[0] for k in snap["campania"]["casos"]}), 3)
+        for secret in ("token", "api_key", "ANTHROPIC", str(self.tmp)):
+            self.assertNotIn(secret, txt)
+        dry = SUP.run_once(self.store, dry=True)
+        self.assertEqual(set(dry), {"prompt", "schema", "system"})
+        self.assertIsNone(self.store.get("supervisor_last"))            # mirar lo que se mandaría no cuenta como revisión
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM decisions")[0]["n"], 0)
+
+    def test_schema_is_closed(self):
+        def walk(node):
+            if isinstance(node, dict):
+                if node.get("type") == "object":
+                    self.assertIs(node.get("additionalProperties"), False)
+                    self.assertEqual(sorted(node["required"]), sorted(node["properties"]))
+                for v in node.values():
+                    walk(v)
+        walk(SUP.SCHEMA)
+        self.assertEqual(SUP.SCHEMA["properties"]["status"]["enum"], ["ok", "atencion", "pausar"])
+
+    # ---- no se cae
+    def test_off_and_unknown_backend(self):
+        self.assertEqual(SUP.run_once(self.store), {"skipped": "supervisor apagado"})
+        res = SUP.run_once(self.store, backend="otro")
+        self.assertIn("motor desconocido", res["error"])
+        self.assertEqual(self.store.q("SELECT level FROM events WHERE ev='supervisor'")[0]["level"], "error")
+        self.assertIsNotNone(self.store.get("supervisor_last"))         # un fallo no se reintenta en bucle
+
+    def test_missing_claude_is_an_error_not_a_crash(self):
+        with mock.patch.object(SUP.shutil, "which", return_value=None):
+            res = SUP.run_once(self.store, backend="claude_code")
+        self.assertIn("no encuentro el programa", res["error"])
+
+    def test_cmd_wrapper_is_not_executed(self):
+        with mock.patch.object(SUP.shutil, "which", return_value=r"C:\Users\x\AppData\Roaming\npm\claude.cmd"), mock.patch.object(SUP.subprocess, "run") as run:
+            res = SUP.run_once(self.store, backend="claude_code")
+            run.assert_not_called()
+        self.assertIn("instalador nativo", res["error"])
+        npm = self.tmp / "npm"; js = npm / "node_modules" / "@anthropic-ai" / "claude-code" / "cli.js"
+        js.parent.mkdir(parents=True); js.write_text("//", encoding="utf-8")
+        with mock.patch.object(SUP.shutil, "which", side_effect=lambda n: str(npm / "claude.cmd") if n == "claude" else "/usr/bin/node"):
+            self.assertEqual(SUP._claude_cmd(), ["/usr/bin/node", str(js)])
+
+    def test_api_budget(self):
+        ST.apply(self.store, "llm_daily_budget_usd", 0.5)
+        calls = []
+        def fake(prompt, model=""):
+            calls.append(model)
+            return dict(GOOD), {"backend": "api", "cost_usd_est": 0.3}
+        with mock.patch.object(SUP, "call_api", fake):
+            now = WED_10ET
+            self.assertEqual(SUP.run_once(self.store, now, backend="api")["out"]["status"], "ok")
+            self.assertEqual(SUP.run_once(self.store, now + 1000, backend="api")["out"]["status"], "ok")      # 0,30 gastados: todavía entra
+            self.assertEqual(SUP.run_once(self.store, now + 2000, backend="api"), {"skipped": "presupuesto diario agotado"})
+            self.assertEqual(len(calls), 2)
+            self.assertAlmostEqual(SUP._spent_today(self.store, now), 0.6)
+            self.assertIn("out", SUP.run_once(self.store, now + SUP.DAY_MS, backend="api"))                   # al día siguiente vuelve
+
+    def test_api_call_shape(self):
+        seen = {}
+        class Err(Exception):
+            pass
+        class Messages:
+            def create(self, **kw):
+                seen.update(kw)
+                usage = types.SimpleNamespace(input_tokens=1000, output_tokens=500)
+                return types.SimpleNamespace(stop_reason=seen.get("_stop", "end_turn"), model=kw["model"], usage=usage,
+                                             content=[types.SimpleNamespace(type="thinking"), types.SimpleNamespace(type="text", text=json.dumps(GOOD))])
+        fake = types.ModuleType("anthropic")
+        fake.APIStatusError, fake.APIConnectionError = Err, Err
+        fake.Anthropic = lambda: types.SimpleNamespace(beta=types.SimpleNamespace(messages=Messages()))
+        with mock.patch.dict(sys.modules, {"anthropic": fake}):
+            out, usage = SUP.call_api("estado")
+            self.assertEqual(out, GOOD)
+            self.assertNotIn("tools", seen); self.assertNotIn("mcp_servers", seen); self.assertNotIn("api_key", seen)
+            self.assertEqual(seen["model"], SUP.API_DEFAULT_MODEL)
+            self.assertEqual(seen["output_config"]["format"], {"type": "json_schema", "schema": SUP.SCHEMA})
+            self.assertEqual(seen["messages"], [{"role": "user", "content": "estado"}])
+            self.assertEqual(usage["cost_usd_est"], round((1000 * 4.0 + 500 * 20.0) / 1e6, 4))
+            for stop, msg in (("refusal", "rechazó"), ("max_tokens", "cortada")):
+                seen["_stop"] = stop
+                with mock.patch.object(Messages, "create", lambda self, **kw: types.SimpleNamespace(stop_reason=stop, content=[], model="m", usage=None)):
+                    with self.assertRaisesRegex(SUP.SupervisorError, msg):
+                        SUP.call_api("estado")
+
+    # ---- la llamada a Claude Code
+    @unittest.skipIf(os.name == "nt", "el ejecutable falso es un script con #!")
+    def test_claude_code_call_is_tool_less_and_keyless(self):
+        self.fake_claude(dict(GOOD, status="atencion", reason="prueba"))
+        res = SUP.run_once(self.store, backend="claude_code")
+        self.assertEqual(res["out"]["status"], "atencion")
+        rec = json.loads(self.rec.read_text())
+        argv = rec["argv"]
+        self.assertEqual(argv[argv.index("--tools") + 1], "")           # ninguna herramienta
+        self.assertEqual(argv[argv.index("--disallowedTools") + 1], "mcp__*")
+        for flag in ("-p", "--strict-mcp-config", "--no-session-persistence"):
+            self.assertIn(flag, argv)
+        self.assertEqual(json.loads(argv[argv.index("--json-schema") + 1]), SUP.SCHEMA)
+        self.assertEqual(Path(argv[argv.index("--system-prompt-file") + 1]).read_text(encoding="utf-8"), SUP.SYSTEM)
+        self.assertTrue(rec["stdin"].startswith("Estado actual de NQMaster (JSON):"))
+        self.assertIn("Order rejected by broker", rec["stdin"])         # el texto del bróker viaja por la entrada estándar...
+        self.assertFalse(any("Order rejected" in a or "SIM-1" in a for a in argv))       # ...y no por la línea de comandos
+        for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "NQPANEL_TOKEN"):
+            self.assertNotIn(k, rec["env"])
+        cwd = Path(rec["cwd"]).resolve()
+        self.assertNotIn(ROOT.resolve(), [cwd, *cwd.parents])           # corre fuera del repo: no carga su CLAUDE.md
+        self.assertEqual([p.name for p in [cwd, *cwd.parents] if (p / "CLAUDE.md").exists()], [])
+        self.assertNotIn("--model", argv)
+        d = self.store.q("SELECT backend, usage FROM decisions WHERE action='review'")[0]
+        self.assertEqual((d["backend"], json.loads(d["usage"])["cost_usd_reported"]), ("claude_code", 0.0123))
+        ST.apply(self.store, "llm_model", "claude-sonnet-5-5")
+        SUP.run_once(self.store, backend="claude_code")
+        argv = json.loads(self.rec.read_text())["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5")
+
+    @unittest.skipIf(os.name == "nt", "el ejecutable falso es un script con #!")
+    def test_claude_code_failures(self):
+        for mode, msg in (("fail", "código 3"), ("garbage", "salida no JSON"), ("is_error", "devolvió error"), ("no_struct", "salida estructurada")):
+            self.fake_claude(mode=mode)
+            res = SUP.run_once(self.store, backend="claude_code")
+            self.assertIn(msg, res.get("error", ""), mode)
+        self.fake_claude(mode="result_json")                            # versiones que devuelven el JSON como texto en `result`
+        self.assertEqual(SUP.run_once(self.store, backend="claude_code")["out"]["status"], "ok")
+        self.fake_claude(dict(GOOD, status="pausar", reason="prueba"))  # pide pausar sin permiso: queda escrito, no se aplica
+        res = SUP.run_once(self.store, backend="claude_code")
+        self.assertFalse(res["applied"]); self.assertFalse(self.pause.exists())
+
+    def test_timeout_is_reported(self):
+        with mock.patch.object(SUP, "_claude_cmd", return_value=["claude"]), \
+             mock.patch.object(SUP.subprocess, "run", side_effect=subprocess.TimeoutExpired("claude", 300)):
+            self.assertIn("no respondió", SUP.run_once(self.store, backend="claude_code")["error"])
+
+
+# ---------------------------------------------------------------------------- demo
+class Demo(PanelCase):
+    def test_demo_is_valid_telemetry_and_repeatable(self):
+        now = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
+        with mock.patch.object(DEMO, "DEMO_DIR", self.tmp / "demo"):
+            nt = DEMO.generate(days=12, seed=3, now=now)
+            files = sorted((nt / I.TELE_DIR).glob("*.jsonl"))
+            first = [f.read_text(encoding="utf-8") for f in files]
+            for txt in first:
+                for l in txt.splitlines():
+                    o = json.loads(l)
+                    self.assertLessEqual(I.parse_utc(o["t"]), int(now.timestamp() * 1000))       # nada con fecha futura
+            st = I.scan(self.store, nt)
+            self.assertEqual(st["bad"], 0); self.assertGreater(st["trades"], 10); self.assertGreater(st["state"], 20)
+            DEMO.seed_store(self.store); DEMO.seed_store(self.store)
+            self.assertTrue(self.store.get("demo")); self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM ledger")[0]["n"], 1)
+            nt2 = DEMO.generate(days=12, seed=3, now=now)
+            self.assertEqual([f.read_text(encoding="utf-8") for f in sorted((nt2 / I.TELE_DIR).glob("*.jsonl"))], first)
+        accts = {a["account"]: a for a in self.store.q("SELECT account, sim, mode FROM accounts")}
+        self.assertIn(DEMO.ACCT_EVAL, accts)
+        self.assertTrue(all(k.startswith("DEMO") and a["sim"] == 1 for k, a in accts.items()), accts)      # nada de la demo parece una cuenta real
+        for k, a in accts.items():                                      # cada cuenta cierra sola: su P&L cerrado explica su saldo
+            st = self.store.q("SELECT eq, start FROM state WHERE account=? ORDER BY ts DESC LIMIT 1", (k,))[0]
+            pnl = self.store.q("SELECT COALESCE(SUM(pnl), 0) AS p FROM trades WHERE account=?", (k,))[0]["p"]
+            self.assertAlmostEqual(st["eq"] - st["start"], pnl, delta=0.02, msg=k)
+
+    def test_demo_passes_the_eval_into_a_second_account(self):
+        with mock.patch.object(DEMO, "DEMO_DIR", self.tmp / "demo"):
+            nt = DEMO.generate()                                        # la demo por defecto, la que ve Federico
+            I.scan(self.store, nt)
+        modes = {a["account"]: a["mode"] for a in self.store.q("SELECT account, mode FROM accounts")}
+        self.assertEqual(modes, {DEMO.ACCT_EVAL: "Eval", DEMO.ACCT_FUNDED: "Funded"})
+
+
+# ---------------------------------------------------------------------------- archivos estáticos y alcance del paquete
+class Static(unittest.TestCase):
+    STATIC = ROOT / "nqpanel" / "static"
+
+    def test_no_html_injection_sinks(self):
+        for p in self.STATIC.glob("*.js"):
+            src = p.read_text(encoding="utf-8")
+            for w in (".innerHTML", ".outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+                self.assertNotIn(w, src, f"{w} en {p.name}")
+
+    def test_only_local_assets(self):
+        html = (self.STATIC / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'(?:src|href)="(?:https?:)?//[^"]*"', html), [])
+        for p in list(self.STATIC.glob("*.js")) + list(self.STATIC.glob("*.css")):
+            self.assertEqual(re.findall(r"""(?:fetch\(|import\s+[^;]*from\s+|url\()\s*['"]?https?://""", p.read_text(encoding="utf-8")), [], p.name)
+
+    @unittest.skipUnless(shutil.which("node"), "sin node")
+    def test_javascript_parses(self):
+        for p in sorted(self.STATIC.glob("*.js")):
+            r = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, p.name + ": " + r.stderr[:300])
+
+    def test_windows_scripts(self):
+        ps = (ROOT / "tools" / "instalar_panel.ps1").read_bytes()
+        self.assertTrue(ps.startswith(b"\xef\xbb\xbf")); body = ps[3:].decode("ascii")            # ASCII puro: PowerShell 5.1 no adivina codificaciones
+        self.assertEqual(re.findall(r'"[^"\n]*\$[A-Za-z_]\w*:[^"\n]*"', body), [])              # "$var:" dentro de comillas rompe el script
+        self.assertEqual(body.count("{"), body.count("}")); self.assertEqual(body.count("("), body.count(")"))
+        for rel in ("tools/abrir_panel.bat", "nqpanel/requirements.txt", "docs/guia/panel-local.md", "tools/instalar_en_pc.ps1"):
+            self.assertTrue((ROOT / rel).is_file(), rel)
+            self.assertIn(rel.replace("/", "\\").split("\\", 1)[1] if rel.startswith("nqpanel") else rel.replace("/", "\\"), body, rel)
+        for flag in ("-m venv", "-m pip install", "-m nqpanel ingest", "-m nqpanel token", "config.json", "WScript.Shell"):
+            self.assertIn(flag, body)
+        bat = (ROOT / "tools" / "abrir_panel.bat").read_bytes()
+        bat.decode("ascii")
+        self.assertNotIn(b"\n", bat.replace(b"\r\n", b""))                                        # CRLF en todas las líneas: cmd.exe lo necesita para goto
+        text = bat.decode("ascii")
+        for label in re.findall(r"goto :(\w+)", text):
+            self.assertIn("\r\n:" + label + "\r\n", text, label)
+        for cmd in ("-m nqpanel %MODO%", "-m nqpanel demo --abrir", r"nqpanel\.venv\Scripts\python.exe"):
+            self.assertIn(cmd, text)
+        from nqpanel import __main__ as CLI
+        for word in ("open", "run", "demo", "ingest", "token"):
+            self.assertIn(f'"{word}"', (ROOT / "nqpanel" / "__main__.py").read_text(encoding="utf-8"), word)
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(CLI.main(["help"]), 0); self.assertEqual(CLI.main(["inventado"]), 2)
+        self.assertIn("comando desconocido: inventado", out.getvalue())
+
+    def test_package_never_sends_orders_or_touches_the_strategy(self):
+        """El panel escribe en la carpeta de NinjaTrader una sola cosa: el archivo de pausa (ingest.set_pause)."""
+        writers = {}
+        for p in sorted((ROOT / "nqpanel").glob("*.py")):
+            src = p.read_text(encoding="utf-8")
+            for w in ("NQMaster.cs", "AtmStrategy", "SubmitOrder", "EnterLong", "EnterShort"):
+                if p.name not in ("graph.py", "build_data.py"):          # esos dos arman el mapa leyendo la documentación del repo
+                    self.assertNotIn(w, src.replace("NQMaster.cs desde", "").replace("que NQMaster.cs", "").replace("de NQMaster.cs", "")
+                                     .replace("el NQMaster.cs", "").replace("con NQMaster.cs", ""), f"{w} en {p.name}")
+            n = len(re.findall(r"\.unlink\(|os\.remove\(|\.write_text\(|\.write_bytes\(|open\([^)]*[\"'][wa]", src))
+            if n:
+                writers[p.name] = n
+        self.assertEqual(set(writers), {"app.py", "build_data.py", "demo.py", "ingest.py", "supervisor.py"})
+        ing = (ROOT / "nqpanel" / "ingest.py").read_text(encoding="utf-8")
+        body = ing[ing.index("def set_pause("):ing.index("# ---------------------------------------------------------------------------- CSV")]
+        self.assertEqual(len(re.findall(r"\.unlink\(|\.write_text\(", ing)), len(re.findall(r"\.unlink\(|\.write_text\(", body)))
+        self.assertEqual(writers["supervisor.py"], 1)                    # su propio archivo de instrucciones, en la carpeta de estado del panel
+
+
+if __name__ == "__main__":
+    unittest.main()
