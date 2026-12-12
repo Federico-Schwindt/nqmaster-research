@@ -1,4 +1,6 @@
 # Evaluaciones de prop firm (simulación con datos reales 2024–26)
+
+> **Nota del 12-dic-2026:** esta tabla es de septiembre (Topstep y cuentas tipo Apex, que ya no se usan). Lo vigente: Lucid y MFFU, `docs/ESTADO.md` y los experimentos 12 a 16 en `docs/experimentos/`.
 Volver a [[00 - MAPA]] · Reglas: [[Objetivo y reglas]]
 
 | Cuenta | Tamaño | Aprobación en ≤20 días | Aprobación sin límite | Quema | Días medianos |

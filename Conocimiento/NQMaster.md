@@ -1,22 +1,29 @@
-# NQMaster: la estrategia final
+# NQMaster: la estrategia
 Volver a [[00 - MAPA]]
 
-Archivo: `NQMaster.cs` (compilado e instalado).
+Archivo: `NQMaster.cs` (fuente única; se compila con F5 en NinjaTrader 8). Estado al día: `docs/ESTADO.md`. Operación diaria: `RUNBOOK_OPERACION.md`.
 
-## Configuración
+## Configuración (actualizada el 12-dic-2026)
 | Gráfico | Profile | Parámetros |
 |---|---|---|
-| MNQ 1 min (ETH) | **MaxSharpe** (o WinRate70) | Contracts 1, Skip FOMC ✔, Eval target 3000 (eval), Max drawdown 2000, Buffer 250 |
-| MGC 1 min (ETH) | **Gold** | Contracts 1 |
+| MNQ 1 min (ETH) | **Ultra** (el default) | Elegir el preset de la cuenta en *Prop preset* y la fase (Eval / Funded): el preset completa objetivo, drawdown, topes y contratos. *No operar los días de FOMC* encendido |
+
+- Solo NQ/MNQ. El oro (GoldMaster, perfil Gold) está retirado: `archive/legacy/`.
+- Primera cuenta con una caja de $1.000: preset `Lucid25K`, 1 contrato en eval y en fondeada, retiro a $1.000 (experimentos 12, 12b, 15 y 16).
+- Plan de ingreso: 5 × Lucid Flex 150K (`Lucid150K`) + 3 × MFFU Rapid 50K (`Mffu50K`).
 
 ## Perfiles
-- **MaxSharpe**: [[ORB60 Pullback Day]] 0.6R + [[MSEQ Momentum Sequence]] + [[CRT11]] + [[MOM11]] + [[Modulos por horario]] + [[LON London FVG]] + [[ICT Open]].
-- **WinRate70**: sin LON, MOM13 ni oro; ORB60 a 0.75R → ~69–71% de win rate.
-- **Gold**: [[GOLD ORB30]].
+- **Ultra**: los 23 módulos. Cada uno entra solo si se da su condición en su ventana; en un día típico operan unos 5. Reglas: `docs/guia/modulos.md`. En el panel local, pantalla *Plan del día*.
+- **UltraQ**: Ultra sin ON07, LON, ICT, SO04, RV11, ORFAIL y CAM3. Más winrate, menos ingreso.
+- **WR70Plus**: ~70 % de winrate, 12-40 % menos de ingreso según el período.
+- **Durable**: los seis módulos que aguantaron 16 años de futuros reales (ORB60, ORB90, MSEQS, CRT11, VOLB, NF05). Defensivo.
+- **Custom**: interruptores a mano.
 
 ## Detalles técnicos
-- Órdenes managed, una señal por módulo. No opera en contra de una posición abierta. Si hay una orden opuesta pendiente, la cancela y entra en la vela siguiente.
+- Órdenes managed, una señal por módulo. No opera en contra de una posición abierta.
 - Agrega por su cuenta una serie de 5 minutos (para MSEQ e ICT).
-- Incluye [[Account Guard]].
+- Motor de ciclo de cuenta (`PropCycle`), guarda entre cuentas, monitor de borde, telemetría para el panel local (`docs/guia/panel-local.md`).
+
+Los perfiles `MaxSharpe`, `WinRate70` y `Gold` que citan las notas viejas de este vault ya no existen.
 
 Resultados: [[Resultados NinjaTrader]]. Estrategias anteriores: [[Estrategias legacy]].

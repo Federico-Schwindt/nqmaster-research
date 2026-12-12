@@ -41,7 +41,7 @@ NinjaTrader rechaza palabras contextuales como nombre de parámetro (`when`, `va
 
 ## Dónde está cada cosa
 
-- `NQMaster.cs`: la estrategia (perfiles Ultra, WR70Plus, Durable, Custom). También `NQAccountGuard.cs`, `OrderFlowRecorder.cs`, `BarExporterUTC.cs`.
+- `NQMaster.cs`: la estrategia (perfiles Ultra, UltraQ, WR70Plus, Durable, Custom). También `NQAccountGuard.cs`, `OrderFlowRecorder.cs`, `BarExporterUTC.cs`.
 - `docs/ESTADO.md`: estado actual. `docs/guia/INDICE.md`: guía por tema. `docs/historia/`: veredictos por fecha. `RUNBOOK_OPERACION.md`: operación diaria.
 - `.claude/skills/prop-rules/`: reglas de Lucid Flex 150K y MFFU Rapid 50K. `.claude/skills/validacion/`: protocolo de validación.
 - `Conocimiento/`: vault de Obsidian (`00 - MAPA.md`; `Descartado/` lista lo rechazado). `Mapa.canvas` y `.obsidian/` son su vista.

@@ -14,7 +14,7 @@ Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisi
 
 - Perfil **Ultra** (el default), con `SixYearModules` en true: SO04, RV11, ORFAIL y CAM3. Es el conjunto que la investigación llama `ultra_d4`.
 - CPI09 y los multiplicadores x4 de MOM1030 y CPI09 están activos.
-- Alternativas: WR70Plus, Durable (6 módulos, defensivo) y Custom.
+- Alternativas: UltraQ (Ultra sin los módulos de menor calidad, más winrate y menos ingreso), WR70Plus, Durable (6 módulos, defensivo) y Custom.
 - Defensa ante alarma de edge: `DisableModules = MOM1030,MOM13,REV06`.
 - Sin multiplicador de order flow ni re-entrada de VOLB: ambos están apagados y falló su validación.
 
@@ -246,7 +246,7 @@ Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `rese
 
 ## Experimento 13 (2026-12-12, nube): elegir setups según el contexto del día — descartado
 
-Informe: `docs/experimentos/13_router_contexto.md`. Pre-registro: `docs/PLAN_2026-12-12_exp13_exp14.md`. Código: `research/mine/exp13_router.py`.
+Informe: `docs/experimentos/13_router_contexto.md`. Pre-registro: `docs/PLAN_2026-12-12_exp13_14.md`. Código: `research/mine/exp13_router.py`.
 
 - **Qué se probó:** un modelo (árboles con gradiente, entrenado en 2020-22) que mira 29 variables del día y de la sesión sin ver el futuro (rango de la sesión, hueco de apertura, volatilidad, impulso de los últimos 30 y 60 minutos, posición contra VWAP y contra el día previo, CPI, NFP y víspera de FOMC, lo ya operado ese día, hora y día de la semana) y decide qué operaciones saltear o duplicar.
 - **Resultado en 2023-26, que el modelo nunca vio:** las operaciones que salteaba rindieron **más** que las que tomaba: $28,91 contra $18,65 por operación (p = 0,627). Sharpe diario 3,56 → 2,99; total $99.448 → $73.428 (−26,2 %). Lo mismo en las dos mitades del período y en el set de MNQ. AUC dentro de módulo 0,486 (0,5 es azar).
