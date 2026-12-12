@@ -36,6 +36,7 @@ class BinanceUM:
         self.recv_window, self.timeout = recv_window, timeout
         self.s = session or requests.Session()
         self._offset_ms = 0
+        self.weight_soft, self.used_weight = 1600, 0           # el límite de Binance es 2400 de peso por minuto e IP
 
     @classmethod
     def from_env(cls, mode: str = "live") -> "BinanceUM":
@@ -68,6 +69,7 @@ class BinanceUM:
                 last = BinanceError(0, None, f"red: {e!r}")
                 time.sleep(1.0 + k)
                 continue
+            self._throttle(r.headers)
             if r.status_code == 200:
                 return r.json()
             try:
@@ -91,6 +93,16 @@ class BinanceUM:
                 continue
             raise BinanceError(r.status_code, code, msg)
         raise last or BinanceError(0, None, "sin respuesta")
+
+    def _throttle(self, headers) -> None:
+        """Frena antes de llegar al límite de peso por minuto del exchange (el encabezado dice cuánto va usado)."""
+        try:
+            used = int(headers.get("X-MBX-USED-WEIGHT-1M") or 0)
+        except (TypeError, ValueError):
+            return
+        self.used_weight = used
+        if used >= self.weight_soft:
+            time.sleep(61.0 - time.time() % 60.0)              # hasta que empiece el minuto siguiente
 
     def public(self, path: str, **params):
         return self._request("GET", self.base + path, params)

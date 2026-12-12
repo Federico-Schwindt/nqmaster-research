@@ -8,6 +8,8 @@
   run               bucle en vivo según el modo de ajustes (paper | testnet | live)
   panel             servidor web del panel de control
   supervisor        una revisión del supervisor (Claude) ahora
+  reset --yes       borra la historia de operación local (papel o replay); no toca la cuenta de Binance
+  rebase            tras un depósito o retiro: reinicia la referencia de drawdown
   status            estado en una pantalla
   set CLAVE VALOR   cambia un ajuste con las mismas validaciones del panel
 """
@@ -119,6 +121,7 @@ def cmd_replay(a) -> int:
     for k in TRADE_KEYS:
         store.x("DELETE FROM settings WHERE key=?", (k,))
     store.x("DELETE FROM events WHERE source IN ('runner','risk')")
+    store.x("DELETE FROM decisions WHERE actor='risk'")
     sp = build_steps(24, int(s["rebalance_hour_utc"]), 0, end=a.end)
     med, rank = liquidity(sp)
     sleeves = portfolio.active_sleeves(s, portfolio.verdicts(store))

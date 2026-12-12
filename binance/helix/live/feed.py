@@ -55,10 +55,11 @@ def sync_klines(client, symbols: list[str], now_ms: int | None = None, data_dir:
             continue
         try:
             while start + HOUR_MS <= now_ms:
-                rows = client.klines(s, "1h", start_ms=start, limit=1500)
+                lim = int(min(1500, (now_ms - start) // HOUR_MS + 2))       # pedir solo lo que falta cuesta menos peso de API
+                rows = client.klines(s, "1h", start_ms=start, limit=lim)
                 n = append_klines(f, rows, now_ms)
                 added += n
-                if len(rows) < 1500 or n == 0:
+                if len(rows) < lim or n == 0:
                     break
                 start = int(rows[-1][0]) + HOUR_MS
             time.sleep(pause)

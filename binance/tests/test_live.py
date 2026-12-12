@@ -245,3 +245,28 @@ def test_doctor_rejects_a_key_that_can_withdraw():
         def commission_rate(self, s): return {"makerCommissionRate": "0.0002", "takerCommissionRate": "0.0005"}
     rows = dict((n, (ok, d)) for n, ok, d in BN.BinanceBroker(C(), "live").doctor())
     assert rows["permisos de la clave"][0] is False and "enableWithdrawals" in rows["permisos de la clave"][1]
+
+
+def test_client_slows_down_before_the_exchange_rate_limit(monkeypatch):
+    class R:
+        status_code = 200
+
+        def __init__(self, used):
+            self.headers = {"X-MBX-USED-WEIGHT-1M": str(used)}
+
+        def json(self):
+            return []
+
+    class S:
+        used = [100, 1700]
+
+        def request(self, *a, **k):
+            return R(self.used.pop(0))
+
+    naps = []
+    monkeypatch.setattr(BN.time, "sleep", naps.append)
+    c = BN.BinanceUM(session=S())
+    c.klines("BTCUSDT")
+    assert naps == [] and c.used_weight == 100
+    c.klines("BTCUSDT")
+    assert len(naps) == 1 and 1.0 <= naps[0] <= 61.0 and c.used_weight == 1700

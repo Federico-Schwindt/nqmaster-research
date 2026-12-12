@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07090b">
+<meta name="referrer" content="no-referrer">
+<title>HELIX · panel de control</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1114'/%3E%3Cpath d='M9 5c0 8 14 8 14 14M23 5c0 8-14 8-14 14M9 27c0-3 3-5 7-6M23 27c0-3-3-5-7-6' fill='none' stroke='%2353c556' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<!-- pantalla de token -->
+<section id="gate" class="gate" hidden>
+  <form id="gate-form" class="card gate-card" autocomplete="off">
+    <div class="brand big">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4c0 8 14 8 14 16M23 4c0 8-14 8-14 16M9 28c0-3 3-5 7-6M23 28c0-3-3-5-7-6"/></svg>
+      <span>HELIX</span>
+    </div>
+    <p class="gate-lead">Panel de control. Pegá el token de acceso para entrar.</p>
+    <label class="field">
+      <span class="label">Token de acceso</span>
+      <input id="gate-token" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+    </label>
+    <p id="gate-error" class="error" role="alert" hidden></p>
+    <button class="btn primary" type="submit">Entrar</button>
+    <p class="hint">El token está en la variable <code>HELIX_PANEL_TOKEN</code> del servidor o, si no la definiste, en la consola donde arrancó el panel y en el archivo <code>state/panel_token</code>.</p>
+  </form>
+</section>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4c0 8 14 8 14 16M23 4c0 8-14 8-14 16M9 28c0-3 3-5 7-6M23 28c0-3-3-5-7-6"/></svg>
+      <span>HELIX</span>
+    </div>
+    <div id="strip" class="strip" aria-live="polite"></div>
+    <button id="logout" class="btn ghost small" type="button" title="Olvidar el token en este navegador">Salir</button>
+  </header>
+
+  <nav class="rail" aria-label="Secciones">
+    <a href="#/resumen" data-view="resumen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Resumen</span>
+    </a>
+    <a href="#/mapa" data-view="mapa">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Mapa</span>
+    </a>
+    <a href="#/investigacion" data-view="investigacion">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6l-5 9a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-5-9V3M8 3h8M7 15h10"/></svg><span>Investigación</span>
+    </a>
+    <a href="#/ajustes" data-view="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span>
+    </a>
+    <a href="#/bitacora" data-view="bitacora">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg><span>Bitácora</span>
+    </a>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <div id="notices" class="notices"></div>
+    <section id="view-resumen" class="view" hidden aria-label="Resumen"></section>
+    <section id="view-mapa" class="view" hidden aria-label="Mapa de conocimiento"></section>
+    <section id="view-investigacion" class="view" hidden aria-label="Investigación"></section>
+    <section id="view-ajustes" class="view" hidden aria-label="Ajustes"></section>
+    <section id="view-bitacora" class="view" hidden aria-label="Bitácora"></section>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:24px;color:#e9eef1;font-family:system-ui">El panel necesita JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

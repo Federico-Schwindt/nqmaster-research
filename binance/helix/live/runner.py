@@ -191,7 +191,7 @@ class Runner:
 
 # ---------------------------------------------------------------------- replay
 def replay(store: Store, sp, W: np.ndarray, rank: np.ndarray, r0: int, r1: int, cash: float,
-           per: dict[str, np.ndarray] | None = None, cost=None, on_step=None) -> Runner:
+           per: dict[str, np.ndarray] | None = None, cost=None, on_step=None, filters: dict | None = None) -> Runner:
     """Pasa la historia real por el corredor y el broker de papel (misma ruta de código que el vivo)."""
     from ..exchange.paper import PaperBroker
     from ..research.engine import CostModel
@@ -199,6 +199,8 @@ def replay(store: Store, sp, W: np.ndarray, rank: np.ndarray, r0: int, r1: int, 
     side = cost.per_side(rank)
     br = PaperBroker(cash, fee=cost.fee * cost.mult, slip_bps=0.0)
     br.mode = "replay"
+    if filters:                                              # mínimos y pasos reales del exchange (cuentas chicas)
+        br._filters = dict(filters)
     run = Runner(store, br)
     for r in range(r0, r1):
         now = int(sp.t[r])
