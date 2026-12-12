@@ -80,6 +80,9 @@ def test_claude_code_backend_runs_without_tools_and_without_api_key(monkeypatch)
         seen["cmd"], seen["env"] = cmd, kw["env"]
         return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({"structured_output": _out(), "total_cost_usd": 0.02, "session_id": "s"}), stderr="")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "no-debe-pasar")
+    monkeypatch.setenv("BINANCE_API_SECRET", "no-debe-pasar")
+    monkeypatch.setenv("BINANCE_TESTNET_API_KEY", "no-debe-pasar")
+    monkeypatch.setenv("HELIX_PANEL_TOKEN", "no-debe-pasar")
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "token-de-prueba")
     monkeypatch.setattr(SV.shutil, "which", lambda _: "/usr/bin/claude")
     monkeypatch.setattr(SV.subprocess, "run", fake_run)
@@ -89,6 +92,7 @@ def test_claude_code_backend_runs_without_tools_and_without_api_key(monkeypatch)
     assert cmd[cmd.index("--disallowedTools") + 1] == "mcp__*" and "--strict-mcp-config" in cmd and "--no-session-persistence" in cmd
     assert json.loads(cmd[cmd.index("--json-schema") + 1]) == SV.SCHEMA
     assert "ANTHROPIC_API_KEY" not in seen["env"] and seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "token-de-prueba"
+    assert "no-debe-pasar" not in seen["env"].values()
     assert out["assessment"] == "todo en orden" and usage["cost_usd_reported"] == 0.02
 
 

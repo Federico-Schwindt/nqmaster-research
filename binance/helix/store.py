@@ -39,6 +39,9 @@ CREATE INDEX IF NOT EXISTS ix_events_ts ON events (ts);
 """
 
 
+MIGRATIONS = (("orders", "ref", "REAL"),)                 # marca al enviar la orden: permite medir el deslizamiento real
+
+
 def now_ms() -> int:
     return int(time.time() * 1000)
 
@@ -54,6 +57,9 @@ class Store:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA synchronous=NORMAL")
             self._db.executescript(SCHEMA)
+            for table, col, kind in MIGRATIONS:              # columnas agregadas después de la primera versión
+                if col not in {r["name"] for r in self._db.execute(f"PRAGMA table_info({table})")}:
+                    self._db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
             self._db.commit()
 
     # ---- genéricos

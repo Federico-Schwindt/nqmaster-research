@@ -76,6 +76,45 @@ def bootstrap(x: np.ndarray, n: int = 5000, block: int = 20, seed: int = 11) -> 
             "prob_sharpe_le_0": float(np.mean(sh <= 0.0)), "prob_cagr_le_0": float(np.mean(cg <= 0.0))}
 
 
+def envelope(parts: np.ndarray, horizons=(30, 90, 180, 365), n: int = 5000, block: int = 20, seed: int = 11) -> dict:
+    """Qué se puede esperar ver en vivo a cada plazo, con edge completo y con edge cero.
+
+    Bootstrap estacionario por bloques de los días OOS. Sirve para dos cosas: fijar expectativas (cuánto
+    tarda en distinguirse un sistema con edge de uno sin edge) y saber con qué frecuencia el interruptor
+    por caída saltaría aunque el edge siguiera intacto.
+    """
+    rng = np.random.default_rng(seed)
+    edge, cost = parts[0] + parts[1], parts[2]
+    cases = {"completo": edge - cost, "cero": edge - edge.mean() - cost}     # sin edge: mismo ruido, ganancia media nula, mismos costos
+    T = len(cost)
+    out: dict = {"horizons": {}}
+    for H in horizons:
+        idx = np.empty((n, H), dtype=np.int64)
+        for b in range(n):
+            i = 0
+            while i < H:
+                s0 = rng.integers(T)
+                L = min(int(rng.geometric(1.0 / block)), H - i)
+                idx[b, i:i + L] = (s0 + np.arange(L)) % T
+                i += L
+        row = {}
+        for name, x in cases.items():
+            eq = np.cumprod(1.0 + x[idx], axis=1)
+            cum = eq[:, -1] - 1.0
+            dd = (eq / np.maximum.accumulate(np.maximum(eq, 1.0), axis=1) - 1.0).min(axis=1)
+            row[name] = {"p5": float(np.percentile(cum, 5)), "p50": float(np.percentile(cum, 50)), "p95": float(np.percentile(cum, 95)),
+                         "prob_neg": float(np.mean(cum < 0.0)), "dd_p50": float(np.percentile(dd, 50)), "dd_p5": float(np.percentile(dd, 5)),
+                         "prob_dd_25": float(np.mean(dd <= -0.25)), "prob_dd_20": float(np.mean(dd <= -0.20))}
+        # de cada 100 sistemas SIN edge, cuántos mostrarían a este plazo un resultado igual o mejor que la mediana del que sí lo tiene
+        eq0 = np.prod(1.0 + cases["cero"][idx], axis=1) - 1.0
+        row["cero_supera_mediana_completo"] = float(np.mean(eq0 >= row["completo"]["p50"]))
+        row["completo_bajo_mediana_cero"] = float(np.mean((np.prod(1.0 + cases["completo"][idx], axis=1) - 1.0) <= row["cero"]["p50"]))
+        out["horizons"][str(H)] = row
+    sh = _stats(cases["completo"]).get("sharpe") or 0.0
+    out["years_to_t2"] = float((2.0 / sh) ** 2) if sh > 0 else None      # años de operación para que el Sharpe medido tenga t = 2
+    return out
+
+
 def hour_robustness(ids: list[str]) -> dict:
     """Mismas configuraciones rebalanceando a otras horas UTC (el protocolo pide reportarlo)."""
     cfg = {c["id"]: c for c in P.grid()}
@@ -275,6 +314,23 @@ def write_md(res: dict) -> str:
           f"Con X = {_pu(sx['pick'], 0)} actuó {pk['IS']['stops'] + pk['OOS']['stops']} veces en 7 años ({pk['cortos']} cortos, {pk['largos']} largos).")
         A("Cómo leerlo: la mejora del Sharpe OOS sale casi toda de un solo evento, y la idea nació de mirar ese evento, así que **no** cuenta como edge. "
           "Las cifras de la manga que usa el plan siguen siendo las de la tabla sin stop. El stop queda prendido en vivo porque acota una pérdida que no tiene techo y en 7 años no costó nada.\n")
+    if ex.get("envelope"):
+        ev = ex["envelope"]
+        A("## Qué esperar en vivo y cuánto tarda en saberse\n")
+        A(f"Remuestreo por bloques de los días OOS de {_t(ev['config'])} (5.000 caminos por plazo). \"Edge cero\" es el mismo sistema con la misma volatilidad pero sin ganancia media: solo paga costos.\n")
+        A("| Plazo | Edge completo: p5 / mediana / p95 | Termina en pérdida | Caída ≥ 20 % | Caída ≥ 25 % | Edge cero: p5 / mediana / p95 | Un sistema sin edge iguala la mediana |")
+        A("|---|---|---|---|---|---|---|")
+        for H, r in ev["horizons"].items():
+            c, z0 = r["completo"], r["cero"]
+            A(f"| {H} días | {_pc(c['p5'])} / {_pc(c['p50'])} / {_pc(c['p95'])} | {_pu(c['prob_neg'], 0)} | {_pu(c['prob_dd_20'], 0)} | {_pu(c['prob_dd_25'], 0)} | "
+              f"{_pc(z0['p5'])} / {_pc(z0['p50'])} / {_pc(z0['p95'])} | {_pu(r['cero_supera_mediana_completo'], 0)} |")
+        A("")
+        y = ev.get("years_to_t2")
+        h365 = ev["horizons"].get("365", {}).get("completo", {})
+        A("Cómo leerlo: "
+          + (f"con el edge intacto, un año de cada {1 / h365['prob_neg']:.0f} termina en pérdida y en {_pu(h365['prob_dd_25'], 0)} de los años el interruptor por caída de 25 % saltaría igual. " if h365.get("prob_neg") else "")
+          + (f"Con este Sharpe hacen falta unos {y:.0f} años de operación para que el resultado en vivo, por sí solo, distinga el edge de la suerte (t = 2). " if y else "")
+          + "Por eso el seguimiento en vivo no intenta \"confirmar\" el edge en pocos meses: mide lo que sí se puede medir rápido, que es si la ejecución real cuesta lo que supone el backtest.\n")
     if ex.get("false_positive"):
         fp = ex["false_positive"]
         A("## ¿Puede ser suerte?\n")
@@ -359,6 +415,8 @@ def main(argv=None) -> int:
     b = int(np.searchsorted(t, np.datetime64(P.OOS[0], "ms").astype("int64")))
     sel = res["selection"]
     extra: dict = {"picks": {}}
+    if (res.get("extra") or {}).get("stop"):                 # lo escribe stops.py (anexo G): no se pisa
+        extra["stop"] = res["extra"]["stop"]
     for fam, s in sel.items():
         cid = s["pick"]
         ret, parts = z[key(cid)], z["P__" + key(cid)]
@@ -380,6 +438,7 @@ def main(argv=None) -> int:
         o = res["configs"][acc[0]]["base"]["OOS"]
         extra["false_positive"] = false_positive(4, o["cost_yr"], o["vol"], o["years"])
         extra["band_sensitivity"] = band_sensitivity(acc)
+        extra["envelope"] = {"config": acc[0], **envelope(z["P__" + key(acc[0])][:, b:])}
     res["extra"] = extra
     (RESULTS_DIR / "results.json").write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float))
     (RESULTS_DIR / "RESULTADOS.md").write_text(write_md(res))

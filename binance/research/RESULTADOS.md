@@ -251,6 +251,19 @@ Motivo: el peor día de `B|k14|mom|N20` fue un corto de 2 % del capital en una m
 Veredicto por la regla registrada: **aceptado** (Sharpe IS y OOS no bajan más de 0,05 y el peor día OOS mejora). Con X = 100 % actuó 7 veces en 7 años (7 cortos, 0 largos).
 Cómo leerlo: la mejora del Sharpe OOS sale casi toda de un solo evento, y la idea nació de mirar ese evento, así que **no** cuenta como edge. Las cifras de la manga que usa el plan siguen siendo las de la tabla sin stop. El stop queda prendido en vivo porque acota una pérdida que no tiene techo y en 7 años no costó nada.
 
+## Qué esperar en vivo y cuánto tarda en saberse
+
+Remuestreo por bloques de los días OOS de `B\|k14\|mom\|N20` (5.000 caminos por plazo). "Edge cero" es el mismo sistema con la misma volatilidad pero sin ganancia media: solo paga costos.
+
+| Plazo | Edge completo: p5 / mediana / p95 | Termina en pérdida | Caída ≥ 20 % | Caída ≥ 25 % | Edge cero: p5 / mediana / p95 | Un sistema sin edge iguala la mediana |
+|---|---|---|---|---|---|---|
+| 30 días | -8,3 % / +1,1 % / +10,1 % | 41 % | 0 % | 0 % | -10,1 % / -0,9 % / +7,9 % | 35 % |
+| 90 días | -11,7 % / +3,4 % / +19,3 % | 36 % | 1 % | 0 % | -16,9 % / -2,7 % / +12,3 % | 25 % |
+| 180 días | -14,6 % / +6,4 % / +29,0 % | 31 % | 8 % | 2 % | -24,3 % / -5,7 % / +14,3 % | 16 % |
+| 365 días | -16,6 % / +13,5 % / +50,9 % | 25 % | 23 % | 9 % | -34,8 % / -11,3 % / +18,0 % | 8 % |
+
+Cómo leerlo: con el edge intacto, un año de cada 4 termina en pérdida y en 9 % de los años el interruptor por caída de 25 % saltaría igual. Con este Sharpe hacen falta unos 7 años de operación para que el resultado en vivo, por sí solo, distinga el edge de la suerte (t = 2). Por eso el seguimiento en vivo no intenta "confirmar" el edge en pocos meses: mide lo que sí se puede medir rápido, que es si la ejecución real cuesta lo que supone el backtest.
+
 ## ¿Puede ser suerte?
 
 Sin edge bruto, con estos costos el Sharpe esperado sería -0,58 y el error estándar sobre 2,9 años 0,59. La probabilidad de que una manga sin edge pase el corte OOS por azar es 3,2 %; de que pase al menos una de las 4 familias direccionales, 12,2 %. Es bajo pero no es cero: por eso el plan arranca en papel y con poco capital.

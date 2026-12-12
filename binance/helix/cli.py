@@ -10,6 +10,7 @@
   supervisor        una revisión del supervisor (Claude) ahora
   reset --yes       borra la historia de operación local (papel o replay); no toca la cuenta de Binance
   rebase            tras un depósito o retiro: reinicia la referencia de drawdown
+  track             lo operado contra el backtest de los mismos días + costo real de ejecución
   status            estado en una pantalla
   set CLAVE VALOR   cambia un ajuste con las mismas validaciones del panel
 """
@@ -91,10 +92,12 @@ def load_research(store: Store) -> dict:
 
 
 def cmd_research(a) -> int:
-    from .research import protocol, report
+    from .research import protocol, report, stops
     rc = protocol.main(["--families", a.families, "--workers", str(a.workers)])
     if rc == 0 and a.families == "A,B,C1,C2,D":
-        report.main()
+        report.main([])
+        if stops.main() == 0:                               # anexo G sobre la manga aceptada, y se re-redacta con esa sección
+            report.main(["--md"])
         print(json.dumps(load_research(Store()), ensure_ascii=False))
     return rc
 
@@ -144,7 +147,7 @@ def cmd_replay(a) -> int:
 
 
 TRADE_TABLES = ("equity", "daily", "positions", "orders", "fills", "targets")
-TRADE_KEYS = ("risk_state", "paper_state", "last_rebalance", "rebalance_attempt", "replay", "market_context", "ml_live", "stop_ref")
+TRADE_KEYS = ("risk_state", "paper_state", "last_rebalance", "rebalance_attempt", "replay", "market_context", "ml_live", "stop_ref", "tracking")
 
 
 def cmd_reset(a) -> int:
@@ -169,6 +172,42 @@ def cmd_rebase(a) -> int:
     store.set("risk_rebase", True, by="human")
     store.decision("human", "rebase", {}, "depósito o retiro: se reinicia la referencia de drawdown", True)
     print("pedido registrado: el corredor reinicia la referencia de drawdown en la próxima valuación")
+    return 0
+
+
+def cmd_track(a) -> int:
+    """Brecha de implementación: corredor vs. motor de investigación, mismos días y mismos ajustes."""
+    from .live import portfolio, tracking
+    from .research.steps import build_steps
+    from .research.universe import liquidity
+    store = Store()
+    s = ST.load(store)
+    sleeves = portfolio.active_sleeves(s, portfolio.verdicts(store))
+    if not sleeves:
+        print("no hay mangas validadas y habilitadas: nada que comparar")
+        return 1
+    sp = build_steps(24, int(s["rebalance_hour_utc"]), 0, end=a.end, cache=False)
+    _, rank = liquidity(sp)
+    W, _ = portfolio.all_weights(sp, s, sleeves)
+    out = tracking.update(store, sp, W, rank, float(s["no_trade_band"]), int(s["rebalance_hour_utc"]))
+    if a.json:
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return 0
+    t = out["seguimiento"]
+    if not t.get("n"):
+        print(t.get("nota", "sin datos"))
+    else:
+        print(f"{t['desde']} -> {t['hasta']}  ({t['n']} días)   veredicto: {t['veredicto']}")
+        print(f"  real {t['real_total']:+.2%}   modelo {t['modelo_total']:+.2%}   correlación {t['correlacion'] if t['correlacion'] is None else round(t['correlacion'], 3)}")
+        print(f"  brecha {t['brecha_bp_dia']:+.2f} ± {t['error_bp_dia']:.2f} pb/día  =  {t['brecha_anual']:+.1%} ± {t['brecha_anual_error']:.1%} por año   (t = {t['t']:+.1f})")
+        print(f"  rotación diaria: real {t['rotacion_real_dia']:.2f}×  modelo {t['rotacion_modelo_dia']:.2f}×   intervenciones: {t['intervenciones'] or 'ninguna'}")
+        for w in t["peores"][:3]:
+            print(f"    {w['fecha']}  real {w['real']:+.2%}  modelo {w['modelo']:+.2%}")
+        print("  " + t["nota"])
+    for mode, e in out["ejecucion"]["por_modo"].items():
+        print(f"ejecución [{mode}]: {e['ordenes']} órdenes, deslizamiento {e['deslizamiento_bp']:+.2f} pb (mediana {e['deslizamiento_bp_mediana']:+.2f}), comisión {e['comision_bp']:.2f} pb")
+    m = out["ejecucion"]["modelo"]
+    print(f"modelo: comisión {m['comision_bp']:.1f} pb, deslizamiento {m['deslizamiento_bp']} pb según liquidez.  {out['ejecucion']['nota']}")
     return 0
 
 
@@ -240,6 +279,7 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_supervisor)
     p = sub.add_parser("reset"); p.add_argument("--yes", action="store_true"); p.set_defaults(fn=cmd_reset)
     p = sub.add_parser("rebase"); p.set_defaults(fn=cmd_rebase)
+    p = sub.add_parser("track"); p.add_argument("--end", default=None); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_track)
     p = sub.add_parser("status"); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("set"); p.add_argument("key"); p.add_argument("value"); p.set_defaults(fn=cmd_set)
     a = ap.parse_args(argv)

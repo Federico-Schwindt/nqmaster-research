@@ -93,8 +93,8 @@ class Runner:
         """Una orden a mercado con su registro. Una orden rechazada no frena al resto: queda en la bitácora."""
         self._seq += 1
         cid = f"hx{dt.datetime.fromtimestamp(now_ms / 1000, dt.UTC):%y%m%d%H}-{sym[:14]}-{self._seq % 100000}"
-        oid = self.store.x("INSERT INTO orders (ts, venue, symbol, side, qty, price, type, status, client_id, reason, mode) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                           (now_ms, "um", sym, side, qty, mark, "MARKET", "NEW", cid, reason, self.broker.mode))
+        oid = self.store.x("INSERT INTO orders (ts, venue, symbol, side, qty, price, ref, type, status, client_id, reason, mode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                           (now_ms, "um", sym, side, qty, mark, mark, "MARKET", "NEW", cid, reason, self.broker.mode))
         try:
             fill = self.broker.market_order(sym, side, qty, reduce_only=reduce_only, client_id=cid)
         except Exception as e:
@@ -260,6 +260,11 @@ def make_broker(store: Store, s: dict):
         bad = [(n, d) for n, ok, d in br.doctor() if not ok]
         if bad:
             raise RuntimeError("el diagnóstico no pasa: " + "; ".join(f"{n}: {d}" for n, d in bad))
+        try:                                                # la comisión que registra cada fill es la de esta cuenta, no la de tabla
+            br.fee = float(client.commission_rate("BTCUSDT")["takerCommissionRate"])
+            store.event("info", "runner", "fee", f"comisión taker de la cuenta: {br.fee * 100:.4f} %")
+        except Exception as e:
+            store.event("warn", "runner", "fee", f"no pude leer la comisión de la cuenta, uso {br.fee * 100:.3f} %: {str(e)[:120]}")
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     (STATE_DIR / "symbol_types.json").write_text(json.dumps(types))
     return br, client, types
@@ -298,7 +303,7 @@ class Live:
         from ..brain import graph, mlwatch
         from ..research.steps import build_steps
         from ..research.universe import liquidity, universe
-        from . import feed, portfolio
+        from . import feed, portfolio, tracking
         syms = self._symbols()
         r1 = feed.sync_klines(self.client, syms, now, max_back_h=1600)
         r2 = feed.sync_funding(self.client, syms)
@@ -320,6 +325,7 @@ class Live:
         med, rank = liquidity(sp)
         self.store.set("market_context", portfolio.market_context(sp, universe(sp, int(s["universe_size"]), med=med)))
         try:                                                # accesorios: si fallan, el rebalanceo ya está hecho
+            tracking.update(self.store, sp, W, rank, float(s["no_trade_band"]), int(s["rebalance_hour_utc"]))
             mlwatch.update(self.store, sp, rank, universe(sp, 40, med=med), int(s["ml_retrain_days"]))
             graph.rebuild(self.store)
         except Exception as e:

@@ -277,6 +277,13 @@ class BinanceBroker(Broker):
             chk("permisos de la clave", perms)
         chk("modo de posición (one-way)", lambda: ((not self.c.position_mode_dual()), "hedge mode apagado" if not self.c.position_mode_dual() else "apagá el hedge mode"))
         chk("saldo", lambda: (True, f"margen total {float(self.c.account()['totalMarginBalance']):.2f} USDT"))
-        for s in ("BTCUSDT", "QQQUSDT"):
-            chk(f"comisión {s}", lambda s=s: (True, (lambda r: f"maker {float(r['makerCommissionRate']) * 100:.4f} %  taker {float(r['takerCommissionRate']) * 100:.4f} %")(self.c.commission_rate(s))))
+        fee = lambda r: f"maker {float(r['makerCommissionRate']) * 100:.4f} %  taker {float(r['takerCommissionRate']) * 100:.4f} %"
+        chk("comisión BTCUSDT", lambda: (True, fee(self.c.commission_rate("BTCUSDT"))))
+
+        def tradfi():                                       # informativo: el sistema no opera TradFi y el símbolo puede no existir en testnet
+            try:
+                return True, fee(self.c.commission_rate("QQQUSDT"))
+            except Exception as e:
+                return True, f"no disponible acá ({str(e)[:80]})"
+        chk("comisión QQQUSDT (informativo)", tradfi)
         return out

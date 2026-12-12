@@ -267,6 +267,7 @@ def build_state(store: Store) -> dict:
         "llm_risk_scale": lrs, "risk_effective": rs * lrs,
         "market_context": store.get("market_context"),
         "replay": store.get("replay"),
+        "tracking": store.get("tracking"),
         "demo": bool(store.get("demo", False)),
         "auto_pause": bool(risk.get("paused_until_day") and risk.get("paused_until_day") == (data_day or today)),
         "last_rebalance": store.get("last_rebalance"),

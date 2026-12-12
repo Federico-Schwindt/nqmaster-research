@@ -117,8 +117,21 @@ export function resumenView(root, app) {
   root.append(viewHead('Resumen', 'Capital, resultado y exposición. Horas en UTC.'), kpis,
     h('div', { class: 'cols' }, h('div', { class: 'col' }, eq.el, pos.el), h('div', { class: 'col' }, cal.el, ctx.el, fills.el)));
 
+  // lo operado contra el backtest de los mismos días (lo calcula el corredor en cada rebalanceo)
+  function trackBlock(tk) {
+    const t = tk && tk.seguimiento;
+    if (!t || !t.n) return null;
+    const bad = t.veredicto === 'frenar y revisar', warn = t.veredicto === 'atención';
+    return [
+      h('div', { class: 'chips' }, sub('Seguimiento vs. backtest'), h('span', { class: `chip${bad ? ' short' : ''}`, text: t.veredicto })),
+      kv([['Real', signedPct(t.real_total, 1), signClass(t.real_total, 3)], ['Modelo', signedPct(t.modelo_total, 1), signClass(t.modelo_total, 3)],
+        ['Brecha anual', signedPct(t.brecha_anual, 1), bad || warn ? 'down' : '']]),
+      h('p', { class: 'note', text: `${t.n} días (${t.desde} → ${t.hasta}). Brecha = real − modelo, ± ${pct(t.brecha_anual_error, 1)} de error. Negativa y sostenida quiere decir que operar cuesta más de lo que supone el backtest.` }),
+    ];
+  }
+
   function drawContext(st) {
-    const key = JSON.stringify([st.risk_scale, st.llm_risk_scale, st.market_context, st.last_rebalance]);
+    const key = JSON.stringify([st.risk_scale, st.llm_risk_scale, st.market_context, st.last_rebalance, st.tracking]);
     if (key === ctxKey) return;
     ctxKey = key;
     const mc = st.market_context, lr = st.last_rebalance;
@@ -132,6 +145,7 @@ export function resumenView(root, app) {
           ['Amplitud 30 d', pct(mc.amplitud_30d, 0)], ['Funding anual', signedPct(mc.funding_anual_universo, 1)]]),
         h('p', { class: 'note', text: `${mc.fuente ? `Fuente: ${mc.fuente}. ` : ''}Amplitud = parte del universo${Array.isArray(mc.universo) ? ` (${mc.universo.length} activos)` : ''} que sube en 30 días.${mc.ts ? ` Dato del ${fmtTs(mc.ts)} UTC.` : ''}` }),
       ] : empty('sin contexto de mercado todavía'),
+      trackBlock(st.tracking),
       lr && lr.ts ? h('p', { class: 'note', text: `Último rebalanceo: ${fmtTs(lr.ts)} UTC · ${lr.orders ?? 0} órdenes · ${lr.targets ?? 0} objetivos.` }) : null));
   }
   function onState(st) {
@@ -608,6 +622,19 @@ export function investigacionView(root) {
             pct(o.worst_day, 1), num((i.stops || 0) + (o.stops || 0), 0)];
         })),
         h('p', { class: 'note', style: { marginTop: '8px' }, text: `${sx.accepted ? 'Aceptado' : 'No aceptado'} por la regla registrada antes de calcular. Acota la pérdida de un corto que se dispara; la mejora sale casi toda de un solo evento, así que las cifras de la manga siguen siendo las de "sin stop".` })));
+    }
+    const ev = ex.envelope;
+    if (ev && ev.config === cid && ev.horizons) {
+      const tri = (c) => `${signedPct(c.p5, 1)} / ${signedPct(c.p50, 1)} / ${signedPct(c.p95, 1)}`;
+      const y = ev.years_to_t2;
+      parts.push(h('div', null, sub('Qué esperar en vivo (remuestreo del OOS)'),
+        table([{ label: 'Plazo' }, { label: 'Edge completo · p5 / mediana / p95', ...R }, { label: 'Termina en pérdida', ...R }, { label: 'Caída ≥ 25 %', ...R, hide: true },
+          { label: 'Edge cero · p5 / mediana / p95', ...R, hide: true }, { label: 'Sin edge iguala la mediana', ...R, hide: true }],
+        Object.keys(ev.horizons).sort((a, b) => Number(a) - Number(b)).map((H) => {
+          const r = ev.horizons[H], c = r.completo || {}, z = r.cero || {};
+          return [{ text: `${H} días`, cls: 'sym' }, tri(c), pct(c.prob_neg, 0), pct(c.prob_dd_25, 0), tri(z), pct(r.cero_supera_mediana_completo, 0)];
+        })),
+        h('p', { class: 'note', style: { marginTop: '8px' }, text: `Con el edge intacto igual hay rachas malas: mirá la columna "Termina en pérdida".${y ? ` Con este Sharpe hacen falta unos ${num(y, 0)} años en vivo para distinguir el edge de la suerte.` : ''} En pocos meses lo que sí se puede medir es si la ejecución real cuesta lo que supone el backtest.` })));
     }
     if ((sI.neighbors || []).length) {
       parts.push(h('div', null, sub('Vecinos de grilla (Sharpe OOS)'), h('div', { class: 'chips' }, sI.neighbors.map((nb, k) => {

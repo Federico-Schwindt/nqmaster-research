@@ -270,3 +270,95 @@ def test_client_slows_down_before_the_exchange_rate_limit(monkeypatch):
     assert naps == [] and c.used_weight == 100
     c.klines("BTCUSDT")
     assert len(naps) == 1 and 1.0 <= naps[0] <= 61.0 and c.used_weight == 1700
+
+
+def test_tracking_matches_the_model_and_flags_costlier_execution(panels, store):
+    """El seguimiento da brecha nula cuando el corredor opera como el modelo y la detecta cuando operar cuesta más."""
+    from helix.live import tracking
+    sp, _ = panels
+    c = _ctx(sp)
+    W = P.weights({x["id"]: x for x in P.grid()}["B|k14|mom|N20"], sp, c)
+    r0 = int(np.searchsorted(sp.t, T_START + 120 * 86_400_000))
+    ST.apply(store, "no_trade_band", 0.0, actor="system")
+    ST.apply(store, "drawdown_kill", 0.5, actor="system")
+    ST.apply(store, "daily_loss_limit", 0.15, actor="system")
+    replay(store, sp, W, c["rank"], r0, sp.shape[0], 10_000.0)
+    out = tracking.update(store, sp, W, c["rank"], 0.0)
+    t = out["seguimiento"]
+    assert t["n"] > 300 and t["veredicto"] == "dentro de lo esperado" and t["alineado"]
+    assert abs(t["brecha_bp_dia"]) < 0.01 and t["correlacion"] > 0.9999
+    assert t["real_total"] == pytest.approx(t["modelo_total"], abs=1e-4)
+    ex = out["ejecucion"]["por_modo"]
+    assert len(ex) == 1
+    e = next(iter(ex.values()))
+    assert e["comision_bp"] == pytest.approx(5.0, abs=1e-6) and 0.9 <= e["deslizamiento_bp"] <= 8.1      # el del modelo, por construcción
+    assert store.get("tracking")["seguimiento"]["n"] == t["n"]
+    # operar cuesta 1 pb/día más que el modelo: atención.  3 pb/día: frenar
+    store.x("UPDATE daily SET ret = ret - 0.0001")
+    assert tracking.compare(store, sp, W, c["rank"], 0.0)["veredicto"] == "atención"
+    store.x("UPDATE daily SET ret = ret - 0.0002")
+    bad = tracking.compare(store, sp, W, c["rank"], 0.0)
+    assert bad["veredicto"] == "frenar y revisar" and bad["brecha_anual"] == pytest.approx(-0.0003 * 365, abs=1e-3) and bad["t"] < -2
+
+
+def test_tracking_needs_enough_days_and_survives_an_empty_state(panels, store):
+    from helix.live import tracking
+    sp, _ = panels
+    c = _ctx(sp)
+    W = P.weights({x["id"]: x for x in P.grid()}["B|k14|mom|N20"], sp, c)
+    assert tracking.compare(store, sp, W, c["rank"], 0.0)["n"] == 0
+    assert tracking.execution(store)["por_modo"] == {}
+    r1 = sp.shape[0]
+    replay(store, sp, W, c["rank"], r1 - 12, r1, 10_000.0)
+    t = tracking.compare(store, sp, W, c["rank"], 0.0)
+    assert 2 <= t["n"] < tracking.MIN_DAYS and t["veredicto"] == "pocos días"
+
+
+def test_store_migrates_an_old_orders_table(tmp_path):
+    """Un estado creado antes de la columna `ref` se abre y queda migrado sin perder filas."""
+    import sqlite3
+    from helix.store import Store
+    path = tmp_path / "viejo.sqlite"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, venue TEXT, symbol TEXT, side TEXT, qty REAL, price REAL, "
+               "type TEXT, status TEXT, client_id TEXT UNIQUE, exch_id TEXT, reason TEXT, mode TEXT)")
+    db.execute("INSERT INTO orders (ts, symbol, side, qty, price) VALUES (1, 'BTCUSDT', 'BUY', 1.0, 100.0)")
+    db.commit(); db.close()
+    s = Store(path)
+    try:
+        rows = s.q("SELECT symbol, ref FROM orders")
+        assert rows == [{"symbol": "BTCUSDT", "ref": None}]
+        Store(path).close()                                  # abrir dos veces no rompe
+    finally:
+        s.close()
+
+
+def test_testnet_broker_uses_the_account_fee_and_a_missing_tradfi_symbol_does_not_block(store, monkeypatch, tmp_path):
+    """El arranque en testnet/live lee la comisión real de la cuenta; QQQUSDT puede no existir y no frena."""
+    from helix import config
+    from helix.live import runner as RN
+
+    class C(_FakeClient):
+        key = "k"
+        def sync_time(self): return 3
+        def position_mode_dual(self): return False
+        def account(self): return {"totalMarginBalance": "100"}
+        def commission_rate(self, s):
+            if s != "BTCUSDT":
+                raise BN.BinanceError(400, -1121, "Invalid symbol.")
+            return {"makerCommissionRate": "0.00018", "takerCommissionRate": "0.00045"}
+    monkeypatch.setattr(BN.BinanceUM, "from_env", classmethod(lambda cls, mode="live": C()))
+    monkeypatch.setattr(config, "STATE_DIR", tmp_path)
+    ST.apply(store, "mode", "testnet", actor="human")
+    br, client, types = RN.make_broker(store, ST.load(store))
+    assert br.mode == "testnet" and br.fee == pytest.approx(0.00045) and types["BTCUSDT"] == "COIN"
+    assert any("0.0450" in e["message"] for e in store.q("SELECT message FROM events WHERE kind='fee'"))
+    rows = dict((n, ok) for n, ok, _ in br.doctor())
+    assert rows["comisión BTCUSDT"] and rows["comisión QQQUSDT (informativo)"]
+
+
+def test_live_mode_stays_blocked_without_the_env_switch(store, monkeypatch):
+    from helix.live import runner as RN
+    monkeypatch.delenv("HELIX_ALLOW_LIVE", raising=False)
+    with pytest.raises(RuntimeError, match="live bloqueado"):
+        RN.make_broker(store, {**ST.load(store), "mode": "live"})

@@ -11,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+os.environ["HELIX_NO_DOTENV"] = "1"                     # los tests nunca leen binance/.env (ahí viven las claves reales)
 os.environ.setdefault("HELIX_STATE_DIR", tempfile.mkdtemp(prefix="helix_test_state_"))
 
 HOUR = 3_600_000
