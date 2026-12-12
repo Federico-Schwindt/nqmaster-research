@@ -72,23 +72,27 @@ def _ffill(a: np.ndarray, limit: int | None) -> np.ndarray:
 
 
 def build_steps(step_h: int = 24, offset_h: int = 0, delay_h: int = 0, market: str = "um",
-                end: str = "2026-12-01", symbols: list[str] | None = None, cache: bool = True) -> StepPanel:
-    kdir, fdir = DATA_DIR / f"{market}_1h", DATA_DIR / "um_funding"
+                end: str | int = "2026-12-01", symbols: list[str] | None = None, cache: bool = True,
+                data_dir=None) -> StepPanel:
+    """`end` es una fecha (YYYY-MM-DD) o un instante en ms (exclusivo). En vivo se pasa la hora
+    actual + 1 h: la última fila queda en el instante de decisión de hoy y px cae al último cierre."""
+    root = DATA_DIR if data_dir is None else data_dir
+    kdir, fdir = root / f"{market}_1h", root / "um_funding"
     files = sorted(kdir.glob("*.npz"))
     if symbols is not None:
         files = [f for f in files if f.stem in set(symbols)]
     sym = [f.stem for f in files]
-    key = hashlib.sha1(json.dumps([step_h, offset_h, delay_h, market, end, sym,
+    key = hashlib.sha1(json.dumps([step_h, offset_h, delay_h, market, str(end), sym,
                                    [int(f.stat().st_mtime) for f in files]]).encode()).hexdigest()[:16]
-    cfile = DATA_DIR / "cache" / f"steps_{key}.npz"
+    cfile = root / "cache" / f"steps_{key}.npz"
     if cache and cfile.exists():
         z = np.load(cfile, allow_pickle=False)
         return StepPanel(sym, z["t"], z["px"], z["C"], z["Hi"], z["Lo"], z["QV"], z["F"], z["G"], z["last"], step_h)
 
-    end_ms = int(np.datetime64(end, "ms").astype("int64"))
+    end_ms = int(end) if isinstance(end, (int, np.integer)) else int(np.datetime64(end, "ms").astype("int64"))
     T = int((end_ms - T0_MS) // HOUR_MS)
     first = step_h + offset_h                      # primer instante con una ventana previa completa
-    R = (T - delay_h - first) // step_h
+    R = (T - delay_h - first - 1) // step_h + 1    # incluye el último instante con índice válido
     idx = first + step_h * np.arange(R)            # índice horario de cada decisión
     N = len(sym)
     px, C, Hi, Lo, QV, F, G, last = (np.full((R, N), np.nan) for _ in range(8))
