@@ -288,6 +288,24 @@ Informe: `docs/experimentos/15_eval_flex25k.md`. Pre-registro: `docs/PLAN_2026-1
 
 - **Veredicto:** en 2023-26 con −35 % de edge la caja no alcanza 36,8 % de las veces (tope: 25 %) y el neto mediano baja 38 %. No se adopta; queda la eval a 1 contrato. Los lotes de winrate alto ×8 no mejoran nada.
 
+## Experimento 16 (2026-12-12, nube): eval a 2 contratos solo mientras la caja aguanta — sin cambio
+
+Informe: `docs/experimentos/16_eval_segun_caja.md`. Pre-registro: `docs/PLAN_2026-12-12_exp16.md`. Código: `research/mine/exp16_eval_cash.py` (control: 0 diferencias contra el motor de los experimentos 12 y 15).
+
+- **Qué se probó:** eval de la Flex 25K a 2 contratos si la caja antes de pagarla está en $1.000, $800 o $600 o más; si no, a 1 contrato.
+- **Mejor de 2020-22: umbral $600.** 2020-22 / 2023-26:
+
+| | Edge completo | Edge −35 % | Edge cero |
+|---|---|---|---|
+| Primer cobro en 44 días, umbral $600 | 79,3 / 69,2 % | 53,2 / 48,6 % | 19,7 / 22,8 % |
+| Primer cobro en 44 días, siempre 1 contrato | 71,2 / 62,6 % | 45,9 / 44,7 % | 18,4 / 20,2 % |
+| La caja no alcanza, umbral $600 | 0,6 / 4,3 % | 11,7 / 24,1 % | 76,4 / 82,5 % |
+| La caja no alcanza, siempre 1 contrato | 0,4 / 2,2 % | 6,8 / 15,7 % | 63,2 / 72,1 % |
+| Neto mediano a 12 meses (USD), umbral $600 | 9.510 / 7.607 | 4.729 / 3.036 | −979 / −979 |
+| Neto mediano a 12 meses (USD), siempre 1 contrato | 8.767 / 7.149 | 4.750 / 3.796 | −979 / −979 |
+
+- **Veredicto:** cumple las restricciones y cobra antes (día mediano 37 / 38 contra 45 / 44), pero con −35 % de edge el neto mediano de 2023-26 baja 20 % (tope pre-registrado: 10 %). **No se adopta.** Es un canje de plata por tiempo: con el edge completo gana en las dos cosas, con −35 % cobra antes y deja menos. La idea se formuló después de ver 2023-26 en el experimento 15.
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.

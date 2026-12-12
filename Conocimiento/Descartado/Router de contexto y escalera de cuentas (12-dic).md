@@ -22,3 +22,11 @@ Dos experimentos con la regla escrita antes de calcular (`docs/PLAN_2026-12-12_e
 - Con una caja de $1.000 quema evals: 20,5 / 27,2 por año contra 12,7 / 16,0, y la caja no alcanza 22,0 / 36,8 % de las veces (tope 25 %).
 - Lotes de winrate alto ×8 en la eval de 25K: igual o peor que 1 contrato en todo.
 - Informe: `docs/experimentos/15_eval_flex25k.md`. ❌ Queda la eval a 1 contrato.
+
+## Eval a 2 contratos solo mientras la caja aguanta (experimento 16, 12-dic)
+
+- Regla: 2 contratos si la caja antes de pagar la eval está en $600 o más; si no, 1.
+- Cobra antes (día mediano 37 / 38 contra 45 / 44) y cumple el tope de caja agotada (11,7 / 24,1 %).
+- Con −35 % de edge el neto mediano de 2023-26 baja 20 % (3.036 contra 3.796). Tope pre-registrado: 10 %.
+- Es un canje de plata por tiempo, no una mejora. Informe: `docs/experimentos/16_eval_segun_caja.md`. ❌
+
