@@ -66,3 +66,21 @@ sistema queda en modo papel y se informa tal cual.
 - Tasa base: cuántas pasan IS y cuántas de esas pasan OOS.
 - Tres casos para cualquier cifra de cuenta: edge completo, −35 % y edge cero (solo costos).
 - Control nulo para ML: mismas características con el objetivo mezclado por fecha.
+
+## Anexo F (2026-12-12, antes de calcular): NQMaster sobre `QQQUSDT`
+
+Binance lista desde el 2026-04-06 un perpetuo sobre el ETF del Nasdaq-100 (`QQQUSDT`, 24/7,
+tick 0,01, mínimo 5 USDT). Pregunta: ¿los módulos de NQMaster dejan dinero operados ahí con
+capital propio? El movimiento del subyacente es el mismo; lo que cambia es el costo.
+
+- Trades: `research_set("ultra_d4_mnq")` (set de paridad sobre MNQ real, 2024-01 → 2026-09),
+  sin tocar reglas ni parámetros.
+- Retorno bruto por trade en % del nocional: `(u + 2,90) / (2 × precio de entrada)`
+  (`u` trae descontados $1,90 de comisión y 1 tick por lado).
+- Escenarios de costo ida y vuelta, en % del nocional:
+  MNQ (referencia, $2,90); Binance **T05** = taker 0,05 % × 2 + 0,5 pb × 2 = 0,11 %;
+  **T04** = taker 0,04 % × 2 + 0,5 pb × 2 = 0,09 % (promoción citada por terceros, sin confirmar);
+  **M0T4** = entrada maker 0 % + salida taker 0,04 % + 0,5 pb = 0,045 % (mejor caso teórico).
+- Aceptación (la de NQMaster): PF neto ≥ 1,2 y ≥ 1,1 con costos × 1,5.
+- Seguimiento: en 2026-04-06 → 2026-09-25 cada trade se re-precia con las velas de 1 minuto
+  de `QQQUSDT` en los mismos minutos y se compara con MNQ (correlación, pendiente, suma).
