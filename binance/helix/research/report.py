@@ -76,7 +76,7 @@ def bootstrap(x: np.ndarray, n: int = 5000, block: int = 20, seed: int = 11) -> 
             "prob_sharpe_le_0": float(np.mean(sh <= 0.0)), "prob_cagr_le_0": float(np.mean(cg <= 0.0))}
 
 
-def envelope(parts: np.ndarray, horizons=(30, 90, 180, 365), n: int = 5000, block: int = 20, seed: int = 11) -> dict:
+def envelope(parts: np.ndarray, horizons=(30, 90, 180, 365, 730), n: int = 5000, block: int = 20, seed: int = 11) -> dict:
     """Qué se puede esperar ver en vivo a cada plazo, con edge completo y con edge cero.
 
     Bootstrap estacionario por bloques de los días OOS. Sirve para dos cosas: fijar expectativas (cuánto

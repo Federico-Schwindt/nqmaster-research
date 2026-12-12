@@ -119,6 +119,10 @@ def test_snapshot_is_compact_and_dry_run_calls_nothing(store, monkeypatch):
     assert r["prompt"].startswith("Estado actual de HELIX") and len(r["prompt"]) < 20_000
     snap = json.loads(r["prompt"].split("\n", 1)[1])
     assert snap["settings"]["mode"] == "paper" and "positions" in snap and "events" in snap
+    assert "tracking" in snap and store.get("supervisor_last") is None      # el ensayo no corre el reloj del supervisor
+    ST.apply(store, "llm_backend", "off")
+    assert "prompt" in SV.run_once(store, dry=True)                         # y sirve también con el supervisor apagado
+    assert SV.run_once(store) == {"skipped": "supervisor apagado"}
 
 
 RESULTS = {

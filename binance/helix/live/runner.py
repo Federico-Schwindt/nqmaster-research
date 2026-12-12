@@ -361,12 +361,23 @@ class Live:
             supervisor.run_once(self.store, now)
 
 
+def rebase_on_mode_change(store: Store, mode: str) -> bool:
+    """Si la última valuación es de otro modo (papel -> real), el máximo y el inicio del día de esa cuenta no valen para esta."""
+    last = store.q("SELECT mode FROM equity ORDER BY ts DESC LIMIT 1")
+    if not last or last[0]["mode"] == mode:
+        return False
+    store.set("risk_rebase", True, by="system")
+    store.event("warn", "runner", "rebase", f"el estado venía de modo {last[0]['mode']}: la referencia de drawdown se reinicia con la equity de {mode}")
+    return True
+
+
 def live_loop(store: Store, poll_s: int = 60, once: bool = False) -> None:
     """Bucle del servidor. Un error puntual queda en la bitácora y el bucle sigue."""
     if store.get("replay"):                                  # no se mezcla una historia reproducida con operación nueva
         raise SystemExit("el estado contiene una historia reproducida (replay). Corré `python -m helix reset --yes` antes de operar.")
     s = ST.load(store)
     broker, client, types = make_broker(store, s)
+    rebase_on_mode_change(store, broker.mode)
     live = Live(store, broker, client, types)
     store.event("info", "runner", "start", f"corredor iniciado en modo {broker.mode}")
     while True:
@@ -374,6 +385,7 @@ def live_loop(store: Store, poll_s: int = 60, once: bool = False) -> None:
             if ST.load(store)["mode"] != s["mode"]:          # cambio de modo desde el panel: se rearma el broker
                 s = ST.load(store)
                 broker, client, types = make_broker(store, s)
+                rebase_on_mode_change(store, broker.mode)
                 live = Live(store, broker, client, types)
                 store.event("warn", "runner", "mode", f"modo cambiado a {broker.mode}")
             live.tick()

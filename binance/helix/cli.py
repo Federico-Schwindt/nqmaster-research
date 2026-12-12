@@ -70,9 +70,11 @@ def cmd_doctor(a) -> int:
 def cmd_download(a) -> int:
     from .data import archive
     since = a.since
-    archive.run("um", "klines", "1h", None, a.workers, since, skip_existing=not a.refresh)
-    archive.run("um", "funding", "1h", None, a.workers, since, skip_existing=not a.refresh)
-    archive.run("spot", "klines", "1h", ["BTCUSDT", "ETHUSDT"], 2, since, skip_existing=not a.refresh)
+    syms = [x.strip().upper() for x in a.symbols.split(",") if x.strip()] if a.symbols else None
+    archive.run("um", "klines", "1h", syms, a.workers, since, skip_existing=not a.refresh)
+    archive.run("um", "funding", "1h", syms, a.workers, since, skip_existing=not a.refresh)
+    if not syms:                                            # spot solo hace falta para la base del cash-and-carry (investigación)
+        archive.run("spot", "klines", "1h", ["BTCUSDT", "ETHUSDT"], 2, since, skip_existing=not a.refresh)
     return 0
 
 
@@ -266,7 +268,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="helix", description="HELIX: sistema de trading sistemático para Binance USDⓈ-M")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("doctor"); p.add_argument("--mode", choices=["paper", "testnet", "live"]); p.set_defaults(fn=cmd_doctor)
-    p = sub.add_parser("download"); p.add_argument("--workers", type=int, default=6); p.add_argument("--since", default=None)
+    p = sub.add_parser("download"); p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--since", default="2019-09", help="primer mes a bajar, AAAA-MM")
+    p.add_argument("--symbols", default="", help="lista separada por comas; vacío = todos los perpetuos USDT")
     p.add_argument("--refresh", action="store_true"); p.set_defaults(fn=cmd_download)
     p = sub.add_parser("research"); p.add_argument("--families", default="A,B,C1,C2,D"); p.add_argument("--workers", type=int, default=4)
     p.set_defaults(fn=cmd_research)

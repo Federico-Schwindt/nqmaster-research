@@ -316,13 +316,14 @@ def run_once(store: Store, now: int | None = None, backend: str | None = None, d
     now = now or now_ms()
     s = ST.load(store)
     backend = backend or s.get("llm_backend", "off")
+    if dry:                                               # solo muestra lo que se mandaría: no llama, no escribe, no corre el reloj
+        snap = snapshot(store, now)
+        return {"prompt": "Estado actual de HELIX (JSON):\n" + json.dumps(snap, ensure_ascii=False, separators=(",", ":")), "schema": SCHEMA}
     store.set("supervisor_last", now)                     # también ante errores: no reintenta en bucle
     if backend == "off":
         return {"skipped": "supervisor apagado"}
     snap = snapshot(store, now)
     prompt = "Estado actual de HELIX (JSON):\n" + json.dumps(snap, ensure_ascii=False, separators=(",", ":"))
-    if dry:
-        return {"prompt": prompt, "schema": SCHEMA}
     try:
         if backend == "claude_code":
             out, usage = call_claude_code(prompt, s.get("llm_model", ""))

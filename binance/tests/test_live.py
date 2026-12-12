@@ -362,3 +362,24 @@ def test_live_mode_stays_blocked_without_the_env_switch(store, monkeypatch):
     monkeypatch.delenv("HELIX_ALLOW_LIVE", raising=False)
     with pytest.raises(RuntimeError, match="live bloqueado"):
         RN.make_broker(store, {**ST.load(store), "mode": "live"})
+
+
+def test_switching_from_paper_to_a_smaller_real_account_does_not_trip_the_kill_switch(store):
+    """Papel con 10.000 y después una cuenta real de 1.000: sin reiniciar la referencia parecería una caída de 90 %."""
+    from helix.live.runner import rebase_on_mode_change
+    run, br = _runner(store, cash=10_000.0)
+    run.mark(1_000)
+    assert rebase_on_mode_change(store, "paper") is False            # mismo modo: nada que hacer
+    small = PaperBroker(1_000.0, fee=0.0005, slip_bps=0.0)
+    small.mode = "live"
+    small.set_marks({"BTCUSDT": 100.0})
+    assert rebase_on_mode_change(store, "live") is True
+    run2 = Runner(store, small)
+    run2.mark(2_000)
+    assert ST.load(store)["kill"] is False and run2.risk.peak_equity == pytest.approx(1_000.0)
+    assert store.get("risk_rebase") is None
+    assert any(e["kind"] == "rebase" for e in store.q("SELECT kind FROM events WHERE source='runner'"))
+    # sin el reinicio, la misma secuencia dispara el interruptor: es lo que el cambio evita
+    store.set("risk_state", {"peak_equity": 10_000.0, "day_start_equity": 10_000.0, "last_equity": 10_000.0, "day": "1970-01-01"})
+    Runner(store, small).mark(3_000)
+    assert ST.load(store)["kill"] is True

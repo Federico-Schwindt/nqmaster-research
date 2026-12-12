@@ -261,6 +261,7 @@ Remuestreo por bloques de los días OOS de `B\|k14\|mom\|N20` (5.000 caminos por
 | 90 días | -11,7 % / +3,4 % / +19,3 % | 36 % | 1 % | 0 % | -16,9 % / -2,7 % / +12,3 % | 25 % |
 | 180 días | -14,6 % / +6,4 % / +29,0 % | 31 % | 8 % | 2 % | -24,3 % / -5,7 % / +14,3 % | 16 % |
 | 365 días | -16,6 % / +13,5 % / +50,9 % | 25 % | 23 % | 9 % | -34,8 % / -11,3 % / +18,0 % | 8 % |
+| 730 días | -16,0 % / +27,3 % / +93,9 % | 16 % | 45 % | 22 % | -48,8 % / -22,3 % / +18,4 % | 3 % |
 
 Cómo leerlo: con el edge intacto, un año de cada 4 termina en pérdida y en 9 % de los años el interruptor por caída de 25 % saltaría igual. Con este Sharpe hacen falta unos 7 años de operación para que el resultado en vivo, por sí solo, distinga el edge de la suerte (t = 2). Por eso el seguimiento en vivo no intenta "confirmar" el edge en pocos meses: mide lo que sí se puede medir rápido, que es si la ejecución real cuesta lo que supone el backtest.
 

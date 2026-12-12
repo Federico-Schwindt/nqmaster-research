@@ -47,4 +47,5 @@ NinjaTrader rechaza palabras contextuales como nombre de parámetro (`when`, `va
 - `research/`: motor de backtest (numpy + numba). `research/data/`: precios en 1 minuto. `research/mine/`: minería, auditorías, simulación de cuentas.
 - `archive/legacy/`: estrategias viejas y sus guías. `archive/backups/`: copias `*_backup_pre_*.cs`. `archive/patches/`: los `patch_*.py` históricos (README con la última cadena). No se editan.
 - `tests/`: tests con unittest (`bash tools/run_tests.sh`). Huellas de la cadena de datos en `tests/fixtures/`; se regraban solo a propósito (`python3 -m tests.test_data_chain --record`).
+- `binance/`: HELIX, sistema aparte para perpetuos de Binance con capital propio (no es NQMaster). Tiene su `CLAUDE.md`, `README.md` y `PLAN.md`; tests con `cd binance && python -m pytest tests -q`.
 - `claude/global-CLAUDE.md`: instrucciones globales de Federico.
