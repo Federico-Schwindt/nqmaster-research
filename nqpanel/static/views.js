@@ -146,12 +146,14 @@ export function resumenView(root, app) {
     const a = current(st);
     const k = a ? a.trades : st.totals || {};
     if (a && a.eq != null) {
-      setTile('eq', usd(a.eq, 2), '', a.start ? `inicio ${usd(a.start)} · ${usdSigned(a.profit, 0)}` : '');
+      const open = a.un ? ` · abierto ${usdSigned(a.un, 0)}` : '';
+      setTile('eq', usd(a.eq, 2), '', (a.start ? `cerrado · inicio ${usd(a.start)} · ${usdSigned(a.profit, 0)}` : 'saldo cerrado') + open);
     } else setTile('eq', '—', '', a ? 'sin telemetría de saldo' : 'elegí una cuenta');
     if (a && a.cushion != null) {
       const f = a.cushion_frac;
       const tone = f == null ? '' : f < 0.1 ? 'bad' : f < 0.25 ? 'warn' : '';
-      setTile('cushion', usd(a.cushion, 0), a.cushion <= 0 ? 'down' : '', f != null ? `${pct(Math.min(f, 9.99), 0)} del drawdown de ${usd(a.dd)}` : 'hasta el límite de pérdida', f != null ? meter(f, tone) : null);
+      const withOpen = a.un ? (a.open_stale ? ' · con lo abierto de hace más de 2 min' : ' · con lo abierto') : '';
+      setTile('cushion', usd(a.cushion, 0), a.cushion <= 0 ? 'down' : '', (f != null ? `${pct(Math.min(f, 9.99), 0)} del drawdown de ${usd(a.dd)}` : 'hasta el límite de pérdida') + withOpen, f != null ? meter(f, tone) : null);
     } else setTile('cushion', '—', '', a ? 'sin telemetría de saldo' : '');
     if (a && a.day_pnl != null) setTile('day', usdSigned(a.day_pnl, 2), signClass(a.day_pnl), 'día de trading en curso, con lo abierto');
     else setTile('day', '—', '', '');
@@ -167,27 +169,31 @@ export function resumenView(root, app) {
 
   function drawAccount(st) {
     const a = current(st);
-    const key = JSON.stringify([a && [a.mode, a.preset, a.profile, a.instrument, a.contracts, a.pos, a.status, a.sim, Math.round((a.age_s || 0) / 30), a.edge_file, a.prop_file, a.source, a.inactive]]);
+    const key = JSON.stringify([a && [a.mode, a.preset, a.profile, a.instrument, a.contracts, a.qty, a.pos, a.spos, a.open_stale, a.status, a.sim, Math.round((a.age_s || 0) / 30), a.edge_file, a.prop_file, a.source, a.inactive]]);
     if (key === acctKey) return;
     acctKey = key;
     clear(acct.body);
     if (!a) { acct.body.append(empty(account === '' && (st.accounts || []).length ? 'Elegí una cuenta para ver su detalle.' : 'Todavía no hay cuentas: activá NQMaster con la telemetría encendida.')); return; }
-    const pos = a.pos == null ? '—' : a.pos === 0 ? 'plana' : `${a.pos > 0 ? 'larga' : 'corta'} ${Math.abs(a.pos)}`;
+    const side = (p) => (p === 0 ? 'plana' : `${p > 0 ? 'larga' : 'corta'} ${Math.abs(p)}`);
+    const differs = a.spos != null && a.pos != null && a.spos !== a.pos;
+    const pos = a.pos == null ? '—' : side(a.pos) + (differs ? ` (la estrategia: ${side(a.spos)})` : '');
     const e = a.edge_file, p = a.prop_file;
     acct.body.append(stack(12,
       kv([['Modo', MODE[a.mode] || a.mode || '—'], ['Preset', a.preset || '—'], ['Perfil', a.profile || '—'], ['Instrumento', a.instrument || '—'],
-        ['Contratos', a.contracts != null ? String(a.contracts) : '—'], ['Posición', pos, a.pos ? (a.pos > 0 ? 'up' : 'down') : ''],
+        ['Contratos', a.contracts != null ? String(a.contracts) + (a.qty != null && a.qty !== a.contracts ? ` (hoy entra con ${a.qty})` : '') : '—'],
+        ['Posición de la cuenta', pos, differs ? 'down' : a.pos ? (a.pos > 0 ? 'up' : 'down') : ''],
         ['Estado', a.status || '—'], ['Última señal', a.age_s != null ? ago(a.age_s) : 'sin telemetría'],
         ['Tipo de cuenta', a.sim ? 'simulada' : 'real'], p && p.best_day != null ? ['Mejor día del ciclo', usd(p.best_day, 0)] : null,
         e ? ['Monitor de borde', e.alarm ? 'ALARMA' : 'normal', e.alarm ? 'down' : ''] : null]),
       e && e.modules_off && e.modules_off.length ? note(`Módulos apagados por el monitor: ${e.modules_off.join(', ')}.`) : null,
+      a.open_stale ? h('div', { class: 'banner warn', text: 'Hay una posición abierta y la última foto tiene más de dos minutos: el colchón y el resultado del día no incluyen lo que se movió desde entonces.' }) : null,
       a.inactive ? h('div', { class: 'banner info', text: 'Cuenta inactiva: está plana y no escribe hace más de 4 días (evaluación terminada o estrategia apagada). Lo que ves es su última foto y ya no genera avisos.' }) : null,
       a.source !== 'telemetry' ? h('div', { class: 'banner warn', text: 'Esta cuenta se conoce solo por logs de texto o por un CSV importado: sin la telemetría no hay saldo ni colchón.' }) : null));
   }
 
   function drawCtrl(st) {
     const live = st.live || {};
-    const key = JSON.stringify([live.paused, live.pause_note, live.nt_ok]);
+    const key = JSON.stringify([live.paused, live.pause_note, live.nt_ok, live.pause_ack]);
     if (key === ctrlKey) return;
     ctrlKey = key;
     clear(ctrl.body);
@@ -198,14 +204,20 @@ export function resumenView(root, app) {
         try { await api('resume', { method: 'POST' }); toast('Pausa quitada: NQMaster vuelve a operar.'); await app.pollState(); } catch (e) { toast(errText(e, 'No pude quitar la pausa.'), 'bad'); }
         btn.disabled = false;
       } });
-      ctrl.body.append(stack(10, h('div', { class: 'banner warn', text: `En pausa${live.pause_since ? ` desde ${fmtTs(live.pause_since)}` : ''}: NQMaster no abre operaciones nuevas. Las posiciones abiertas siguen con sus órdenes de salida.` }),
+      const ack = live.pause_ack || {};
+      const yes = ack.yes || [], no = ack.no || [], unk = ack.unknown || [];
+      ctrl.body.append(stack(10, h('div', { class: 'banner warn', text: `Archivo de pausa creado${live.pause_since ? ` el ${fmtTs(live.pause_since)}` : ''}. Las posiciones abiertas siguen con sus órdenes de salida.` }),
+        yes.length ? h('div', { class: 'banner info', text: `Confirmado por la estrategia: ${yes.join(', ')} ya no abre operaciones nuevas.` }) : null,
+        no.length ? h('div', { class: 'banner bad', text: `${no.join(', ')} NO tomó la pausa: la estrategia sigue diciendo que opera. Revisá que su parámetro PauseFile sea ${live.pause_file ? live.pause_file.split(/[\\/]/).pop() : 'el mismo archivo'}.` }) : null,
+        unk.length ? h('div', { class: 'banner warn', text: `Sin confirmar todavía en ${unk.join(', ')}: la estrategia lo informa en su próxima barra (hasta un minuto con el mercado abierto). Si no está corriendo, no hay nada que confirmar.` }) : null,
+        !yes.length && !no.length && !unk.length ? note('Ninguna cuenta con telemetría activa: no hay quién confirme la pausa.') : null,
         live.pause_note ? h('pre', { class: 'pre', text: live.pause_note }) : null, h('div', { class: 'controls' }, btn)));
       return;
     }
     const reason = h('input', { type: 'text', placeholder: 'Motivo (opcional)', maxlength: '200', 'aria-label': 'Motivo de la pausa' });
     const btn = h('button', { class: 'btn danger', type: 'button', text: 'Pausar entradas nuevas', onclick: async () => {
       btn.disabled = true;
-      try { await api('pause', { method: 'POST', body: { reason: reason.value } }); toast('Pausa creada: NQMaster no abre operaciones nuevas.'); await app.pollState(); } catch (e) { toast(errText(e, 'No pude crear la pausa.'), 'bad'); }
+      try { await api('pause', { method: 'POST', body: { reason: reason.value } }); toast('Archivo de pausa creado: mirá abajo si la estrategia lo confirma.'); await app.pollState(); } catch (e) { toast(errText(e, 'No pude crear la pausa.'), 'bad'); }
       btn.disabled = false;
     } });
     ctrl.body.append(stack(10, note('Crea el archivo de pausa que NQMaster revisa en cada barra. No cierra posiciones: solo impide entradas nuevas en todas las cuentas de esta PC.'), reason, h('div', { class: 'controls' }, btn)));
@@ -337,7 +349,7 @@ const hm = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const tlPos = (m) => Math.max(0, Math.min(100, ((m - TL_FROM) / (TL_TO - TL_FROM)) * 100));
 const PLAN_ST = {
   pendiente: ['', '◷ Pendiente'], 'en ventana': ['warn', '● En ventana'], 'operó': ['ok', '✓ Operó'], 'sin señal': ['', '– Sin señal'],
-  'sin datos': ['', '· Sin datos'], apagado: ['', '○ Apagado'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
+  'sin datos': ['', '· Sin datos'], 'no corría': ['warn', '✕ No corría'], apagado: ['', '○ Apagado'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
 };
 const GRADE = { firme: ['ok', 'Firme'], positiva: ['', 'Positiva'], floja: ['warn', 'Floja'], 'pocas operaciones': ['', 'Pocas ops'] };
 function freqText(r) {
@@ -371,7 +383,7 @@ export function planView(root, app) {
       h('div', null, h('div', { class: 'plan-date', text: `${d.weekday} ${fmtDate(d.date)}` }),
         h('p', { class: 'note', text: d.started ? `Sesión en curso · ${d.now_et.slice(11)} en Nueva York` : 'Próxima sesión: el mercado está cerrado o todavía no llegó ese día.' })),
       chips,
-      kv([['Cuenta', d.account || 'sin cuenta'], ['Contratos por módulo', num(d.contracts, 0)], ['Setups armados', num(d.armed, 0)],
+      kv([['Cuenta', d.account || 'sin cuenta'], ['Tamaño por entrada', num(d.size != null ? d.size : d.contracts, 0)], ['Setups armados', num(d.armed, 0)],
         d.started ? ['Operado hoy', d.traded.n ? `${d.traded.n} · ${usdSigned(d.traded.pnl, 0)}` : 'nada todavía', d.traded.n ? signClass(d.traded.pnl) : ''] : null]),
       d.flags.length ? h('div', { class: 'plan-flags' }, d.flags.map((f) => h('div', { class: 'plan-flag' }, levelChip(f.level), h('div', null, h('b', { text: f.title }), h('p', { class: 'note', text: f.detail }))))) : null));
   }
@@ -383,7 +395,7 @@ export function planView(root, app) {
       kv([['Edge completo', usdSigned(e.full, 0), signClass(e.full)], ['Edge −35 %', usdSigned(e.haircut, 0), signClass(e.haircut)], ['Edge cero', usd(0, 0)]]),
       kv([['Día flojo (1 de cada 10)', usdSigned(e.p10, 0), 'down'], ['Día bueno (1 de cada 10)', usdSigned(e.p90, 0), 'up'], ['Peor día', usdSigned(e.worst, 0), 'down'],
         ['Días ganadores', pct(e.win_days, 0)], ['Operaciones por día', num(e.trades, 1)]]),
-      note(`Promedio por día en MNQ real 2024-26 (${num(e.days, 0)} días con operaciones), por los ${num(d.contracts, 0)} contrato(s) de la cuenta. Los tres casos son el promedio de muchos días, no lo que va a pasar hoy: un día suelto cae casi siempre entre el flojo y el bueno. No es una promesa de ingreso.`)));
+      note(`Promedio por día en MNQ real 2024-26 (${num(e.days, 0)} días con operaciones), por el tamaño actual de la cuenta (${num(d.size != null ? d.size : d.contracts, 0)} por entrada). Los tres casos son el promedio de muchos días, no lo que va a pasar hoy: un día suelto cae casi siempre entre el flojo y el bueno. No es una promesa de ingreso.`)));
   }
   function drawTl(d) {
     clear(tl.body);
@@ -429,7 +441,7 @@ export function planView(root, app) {
     }
     det.body.append(stack(12, list,
       note(`PF por período = NQ 2020-23 / NQ 2024-26 / MNQ real 2024-26. ${d.grade_rule}`),
-      note('“Si pierde” y “Si gana” son el promedio de las perdedoras y de las ganadoras en MNQ real 2024-26, por los contratos de la cuenta; una operación suelta puede ser mayor. Un modelo que intentó elegir entre estas operaciones según el contexto del día se probó y se descartó (experimento 13): por eso el plan muestra la historia de cada setup y no un pronóstico.'),
+      note('“Si pierde” y “Si gana” son el promedio de las perdedoras y de las ganadoras en MNQ real 2024-26, por el tamaño con que hoy entra cada setup; una operación suelta puede ser mayor. Un modelo que intentó elegir entre estas operaciones según el contexto del día se probó y se descartó (experimento 13): por eso el plan muestra la historia de cada setup y no un pronóstico.'),
       note(`${d.note || ''} Fuente: ${d.source || ''}`)));
   }
   function syncPicker(st) {

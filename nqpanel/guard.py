@@ -45,6 +45,41 @@ def market_open(now: int | None = None) -> bool:
     return not 17 * 60 <= hm < 18 * 60
 
 
+def open_for_s(now: int | None = None) -> float | None:
+    """Segundos desde que abrió la sesión en curso (18:00 de Nueva York), o None con el mercado cerrado."""
+    now = now or now_ms()
+    if not market_open(now):
+        return None
+    et = et_from_utc(datetime.fromtimestamp(now / 1000, timezone.utc))
+    start = et.replace(hour=18, minute=0, second=0, microsecond=0)
+    if et < start:
+        start -= timedelta(days=1)
+    return (et - start).total_seconds()
+
+
+PAUSE_ACK_S = 150            # la estrategia mira el archivo de pausa en cada barra de un minuto: pasado esto ya tendría que haberlo dicho
+
+
+def pause_ack(live: dict, accounts: list[dict], stale_s: float, now: int) -> dict:
+    """Quién confirmó la pausa: cuentas cuya última foto (posterior al archivo) dice en pausa, las que dicen que no, y las que no dijeron nada."""
+    out = {"yes": [], "no": [], "unknown": [], "foreign": []}
+    since = live.get("pause_since") or 0
+    for a in accounts:
+        if a.get("inactive") or not a.get("state_ts"):
+            continue
+        fresh = a["age_s"] is not None and a["age_s"] <= stale_s
+        if live.get("paused"):
+            if a.get("paused") and fresh:
+                out["yes"].append(a["account"])
+            elif fresh and a["state_ts"] >= since + PAUSE_ACK_S * 1000:
+                out["no"].append(a["account"])
+            else:
+                out["unknown"].append(a["account"])
+        elif a.get("paused") and fresh:
+            out["foreign"].append(a["account"])      # la estrategia ve un archivo de pausa que el panel no ve
+    return out
+
+
 def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: dict, seat: dict | None, settings: dict, now: int | None = None) -> list[dict]:
     now = now or now_ms()
     out: list[dict] = []
@@ -55,8 +90,20 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
     if not live.get("nt_ok"):
         add("error", "carpeta", "No encuentro la carpeta de NinjaTrader", f"Busqué en {live.get('nt_dir')}. Corregila en Ajustes o con NQPANEL_NT_DIR.")
         return out
+    stale = float(settings.get("stale_minutes", 15)) * 60
+    ack = pause_ack(live, accounts, stale, now)
     if live.get("paused"):
-        add("warn", "pausa", "Trading en pausa", "Existe el archivo de pausa: NQMaster no abre operaciones nuevas hasta que lo quites (botón Reanudar).")
+        add("warn", "pausa", "Trading en pausa", "Existe el archivo de pausa: NQMaster no abre operaciones nuevas hasta que lo quites (botón Reanudar)."
+            + (f" Confirmado por la estrategia en: {', '.join(ack['yes'])}." if ack["yes"] else "")
+            + (f" Sin confirmar todavía en: {', '.join(ack['unknown'])}." if ack["unknown"] else ""))
+        for acct in ack["no"]:
+            add("error", "pausa_no_tomada", f"{acct}: la estrategia NO está en pausa",
+                "El archivo de pausa existe pero la estrategia sigue diciendo que opera. Revisá que el parámetro PauseFile de NQMaster tenga el mismo nombre "
+                f"que el ajuste del panel ({live.get('pause_file')}) y que sea una ruta relativa a la carpeta de NinjaTrader.", acct)
+    for acct in ack["foreign"]:
+        add("warn", "pausa_ajena", f"{acct}: en pausa por un archivo que el panel no ve",
+            "La estrategia dice que está en pausa pero el archivo de pausa del panel no existe: su parámetro PauseFile apunta a otro archivo. "
+            "El botón Reanudar del panel no la va a destrabar.", acct)
     tele = [a for a in accounts if a.get("state_ts")]
     if not accounts:
         add("info", "sin_datos", "Todavía no hay datos de NQMaster",
@@ -64,26 +111,41 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
     elif not tele:
         add("info", "sin_telemetria", "Solo hay logs de texto o CSV",
             "Sin la telemetría no hay saldo, colchón ni P&L por operación en vivo. Compilá el NQMaster.cs nuevo y dejá encendida la telemetría.")
-    stale = float(settings.get("stale_minutes", 15)) * 60
-    open_now = market_open(now)
+    opened = open_for_s(now)                 # None = mercado cerrado
     for a in accounts:
         acct = a["account"]
         if a.get("inactive"):
             continue
-        if a.get("state_ts") and open_now and a["age_s"] > stale:
-            add("error" if a.get("pos") else "warn", "sin_senal", f"{acct}: sin señal hace {int(a['age_s'] // 60)} min",
+        held = a.get("pos") or a.get("spos")
+        # el silencio se cuenta desde la reapertura de las 18:00: el corte diario y el fin de semana no son una falla
+        quiet = min(a["age_s"], opened) if a.get("state_ts") and opened is not None else None
+        if quiet is not None and quiet > stale:
+            add("error" if held else "warn", "sin_senal", f"{acct}: sin señal hace {int(quiet // 60)} min",
                 "El mercado está abierto y la estrategia no escribe. Revisá que NinjaTrader esté conectado y la estrategia activa"
-                + (" — hay una posición abierta." if a.get("pos") else "."), acct)
+                + (" — hay una posición abierta." if held else "."), acct)
+        elif a.get("open_stale") and opened is not None:
+            add("warn", "abierto_viejo", f"{acct}: posición abierta con datos de hace {int(a['age_s'] // 60)} min",
+                "Con una posición abierta la estrategia manda una foto por minuto. El colchón y el resultado del día que ves no incluyen lo que se movió desde entonces.", acct)
+        sp = a.get("spos")
+        if sp is not None and sp != (a.get("pos") or 0) and a.get("age_s") is not None and a["age_s"] <= stale:
+            if not a.get("pos"):
+                add("warn", "posicion", f"{acct}: la estrategia sigue una posición que no está en la cuenta",
+                    f"La cuenta está plana y la estrategia cree tener {sp:+d}. Pasa al activarla con una posición virtual del historial: hasta que esa posición "
+                    "se cierre no manda órdenes. Si dura más de una sesión, revisá la pestaña Estrategias de NinjaTrader.", acct)
+            else:
+                add("error", "posicion", f"{acct}: la cuenta y la estrategia no coinciden",
+                    f"La cuenta tiene {a['pos']:+d} y la estrategia cree tener {sp:+d}. Revisá posiciones y órdenes en NinjaTrader antes de seguir.", acct)
         cf = a.get("cushion_frac")
         if cf is not None and a.get("mode") in ("Eval", "Funded"):
+            con = " (con lo abierto)" if a.get("un") else ""
             if a.get("cushion", 1) <= 0:
-                add("error", "limite", f"{acct}: saldo en el límite de pérdida", "El saldo llegó al límite del drawdown: verificá la cuenta en la firma.", acct)
+                add("error", "limite", f"{acct}: saldo en el límite de pérdida", f"El saldo{con} llegó al límite del drawdown: verificá la cuenta en la firma.", acct)
             elif cf < 0.10:
-                add("error", "colchon", f"{acct}: queda {cf * 100:.0f} % del drawdown", f"Colchón de {_usd(a['cushion'])} sobre {_usd(a.get('dd') or 0)}.", acct)
+                add("error", "colchon", f"{acct}: queda {cf * 100:.0f} % del drawdown", f"Colchón de {_usd(a['cushion'])}{con} sobre {_usd(a.get('dd') or 0)}.", acct)
             elif cf < 0.25:
-                add("warn", "colchon", f"{acct}: queda {cf * 100:.0f} % del drawdown", f"Colchón de {_usd(a['cushion'])} sobre {_usd(a.get('dd') or 0)}.", acct)
+                add("warn", "colchon", f"{acct}: queda {cf * 100:.0f} % del drawdown", f"Colchón de {_usd(a['cushion'])}{con} sobre {_usd(a.get('dd') or 0)}.", acct)
         if a.get("day_pnl") is not None and a.get("dd") and a["day_pnl"] <= -0.4 * a["dd"]:
-            add("warn", "dia", f"{acct}: día de {_usd(a['day_pnl'])}", "Pérdida del día mayor al 40 % del drawdown de la cuenta.", acct)
+            add("warn", "dia", f"{acct}: día de {_usd(a['day_pnl'])}", "Pérdida del día (con lo abierto) mayor al 40 % del drawdown de la cuenta.", acct)
         g = a.get("goal")
         if g and g["frac"] >= 1.0:
             if a.get("mode") == "Funded":

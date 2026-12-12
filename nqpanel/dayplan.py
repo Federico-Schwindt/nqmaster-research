@@ -9,10 +9,11 @@ el supervisor y los tests.
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from datetime import date, datetime, timedelta, timezone
 
 from . import metrics as M
-from .guard import et_from_utc
+from .guard import et_from_utc, market_open, utc_ms_from_et
 from .store import Store, now_ms
 
 PLAN = M.load_json("dayplan.json")
@@ -21,7 +22,9 @@ SETS = ("IS", "C24", "REAL")
 HAIRCUT = 0.35                      # el caso de planificación del proyecto: 35 % menos de edge
 GRADE_MIN_N = 30                    # con menos operaciones en algún período no se califica
 GRADE_FIRM_PF = 1.15
-STALE_S = 6 * 3600                  # telemetría más vieja que esto: el panel no sabe qué pasó en la sesión
+STALE_S = 15 * 60                   # con el mercado abierto, telemetría más vieja que esto: el panel no sabe qué está pasando
+GAP_MS = 11 * 60_000                # la estrategia escribe al menos cada 5 minutos: un hueco mayor a dos latidos es que no estaba corriendo
+HW_QTY = {"MOM1030": "q_mom1030", "CPI09": "q_cpi09"}       # los dos módulos de winrate alto: su tamaño viene aparte en la telemetría
 
 # Regla de cada setup, tomada de la documentación del repo (la fuente va al lado). Sesión: Londres < 08:00, Apertura < 11:00, Mediodía < 14:00, Tarde.
 SETUPS: dict[str, tuple[str, str]] = {
@@ -114,6 +117,24 @@ def grade(sets: dict | None) -> tuple[str, str]:
     return "floja", txt
 
 
+def covered(beats: list[int], a: int, b: int, now: int, gap: int = GAP_MS) -> bool:
+    """¿La estrategia estuvo escribiendo durante toda la ventana [a, b] (ms UTC)? `beats` son las horas de sus fotos, ordenadas.
+
+    Hace falta una foto poco antes del comienzo y ningún hueco mayor a `gap` hasta el final (o hasta ahora, si la ventana no terminó)."""
+    b = min(b, now)
+    i = bisect_right(beats, a)
+    if i == 0 or a - beats[i - 1] > gap:
+        return False
+    t = beats[i - 1]
+    for x in beats[i:]:
+        if x > b:
+            break
+        if x - t > gap:
+            return False
+        t = x
+    return b - t <= gap
+
+
 def _account(store: Store, account: str, accounts: list[dict]) -> dict | None:
     if account:
         return next((a for a in accounts if a["account"] == account), None)
@@ -138,6 +159,8 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     a = _account(store, account, accounts)
     profile = (a or {}).get("profile") or "Ultra"
     contracts = int((a or {}).get("contracts") or 1)
+    # tamaño que la estrategia usa AHORA en una entrada normal (regla de la fase, escalera): viene en la telemetría; si no, el parámetro Contracts
+    base = int((a or {}).get("qty") or contracts)
     scale = M.scale_of((a or {}).get("instrument"))
     off = set(PROFILE_OFF.get(profile, ()))
     today = [t for t in M.trades_of(store, a["account"] if a else None) if t["day"] == iso] if started else []
@@ -147,7 +170,13 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         d["n"] += 1
         d["pnl"] = round(d["pnl"] + t["pnl"], 2)
     now_min = et.hour * 60 + et.minute
-    blind = a is None or a.get("age_s") is None or a["age_s"] > STALE_S       # sin telemetría reciente no se sabe si un setup tuvo señal
+    age = (a or {}).get("age_s")
+    blind = a is None or age is None or age > STALE_S       # sin telemetría reciente no se sabe si un setup tuvo señal
+    # fotos de la estrategia desde la apertura de la sesión (18:00 del día anterior): dicen en qué tramos estuvo corriendo
+    beats: list[int] = []
+    if a is not None and started:
+        day0 = utc_ms_from_et((day - timedelta(days=1)).isoformat() + " 18:00:00")
+        beats = [r["ts"] for r in store.q("SELECT ts FROM state WHERE account=? AND ts>=? AND ts<=? ORDER BY ts", (a["account"], day0, now))]
     rows = []
     unexpected = sorted(k for k in done if k not in (PLAN.get("setups") or {}))
     for sig, w in (PLAN.get("setups") or {}).items():
@@ -156,7 +185,11 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         g, why = grade(sets)
         real = sets.get("REAL") or sets.get("C24") or {}
         lots = float(w.get("lots") or 1.0)
-        unit = lots * contracts * scale
+        qty = lots * base
+        hw = (a or {}).get(HW_QTY.get(sig, ""))
+        if hw:                                              # MOM1030 y CPI09: el tamaño exacto que informa la estrategia
+            qty = float(hw)
+        unit = qty * scale
         if sig in done:                                     # lo que pasó manda: si operó algo que el plan no esperaba, se ve
             status = "operó"
             if sig in off or fomc or (sig == "CPI09" and not cpi):
@@ -171,24 +204,40 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
             status = "pendiente"
         elif now_min <= _minutes(w["to"]) + 1:
             status = "en ventana"
+        elif a is None or not a.get("state_ts"):
+            status = "sin datos"                            # cuenta sin telemetría: no se afirma nada
+        elif not covered(beats, utc_ms_from_et(f"{iso} {w['from']}:00"), utc_ms_from_et(f"{iso} {w['to']}:00"), now):
+            status = "no corría"                            # la estrategia no escribió durante esa ventana: no pudo operar ese setup
         else:
             status = "sin datos" if blind else "sin señal"
         rows.append({"sig": sig, "session": session_of(w["mid"]), "from": w["from"], "to": w["to"], "mid": w["mid"], "hold_min": w.get("hold_min"),
                      "long": w.get("long"), "day_freq": 1.0 if sig == "CPI09" and cpi else (0.0 if sig == "CPI09" else w.get("day_freq")),
                      "rule": rule, "source": src, "grade": g, "grade_why": why, "status": status, "done": done.get(sig),
                      "sets": {k: ({"n": s["n"], "wr": s["wr"], "pf": s["pf"], "avg": s["avg"]} if s else None) for k, s in ((k, sets.get(k)) for k in SETS)},
-                     "lots": lots, "qty": round(lots * contracts, 2),
+                     "lots": lots, "qty": round(qty, 2),
                      "typ_loss": round(real["avg_loss"] * unit, 0) if real.get("avg_loss") is not None else None,
                      "typ_win": round(real["avg_win"] * unit, 0) if real.get("avg_win") is not None else None})
     rows.sort(key=lambda r: (_minutes(r["mid"]), r["sig"]))
     armed = [r for r in rows if r["status"] in ("pendiente", "en ventana", "operó", "sin señal", "sin datos")]
     dly = (PLAN.get("daily") or {}).get("REAL") or {}
-    k = contracts * scale
+    k = base * scale
     expect = None
     if dly and not fomc:
         expect = {"full": round(dly["avg"] * k, 0), "haircut": round(dly["avg"] * (1 - HAIRCUT) * k, 0), "zero": 0.0, "p10": round(dly["p10"] * k, 0), "p90": round(dly["p90"] * k, 0),
                   "worst": round(dly["worst"] * k, 0), "win_days": dly["win_days"], "trades": dly["trades"], "days": dly["days"]}
     flags = []
+    if a is not None and started and market_open(now) and blind:
+        flags.append({"level": "warn", "title": "Sin señal reciente de la estrategia",
+                      "detail": ("La última foto es de hace " + (f"{int(age // 60)} min" if age is not None else "más de un día") if a.get("state_ts") else "Esta cuenta no tiene telemetría")
+                                + ": el panel no sabe qué pasó desde entonces. Los setups ya vencidos figuran como «no corría» o «sin datos»."})
+    if any(r["status"] == "no corría" for r in rows):
+        flags.append({"level": "info", "title": "La estrategia no estuvo corriendo en parte de la sesión",
+                      "detail": "Setups cuya ventana pasó sin telemetría: " + ", ".join(r["sig"] for r in rows if r["status"] == "no corría")
+                                + ". No es que no hubo señal: la estrategia no estaba activa (o no escribía) a esa hora."})
+    if base != contracts:
+        flags.append({"level": "info", "title": f"Tamaño actual: {base} por entrada",
+                      "detail": f"El parámetro Contracts es {contracts}, pero la regla de tamaño de la fase (final de la evaluación, escalera de la fondeada o tamaño adaptativo) "
+                                f"hace que hoy una entrada normal sea de {base}. El plan usa ese tamaño."})
     if fomc:
         flags.append({"level": "warn", "title": "Día de FOMC", "detail": "NQMaster no opera los días de decisión de la Fed mientras «No operar los días de FOMC» esté encendido (viene encendido). "
                                                                          "El panel no ve ese interruptor: si lo apagaste, lo que opere aparece como fuera del plan."})
@@ -210,7 +259,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     if profile in PROFILE_NOTE:
         flags.append({"level": "info", "title": f"Perfil {profile}", "detail": PROFILE_NOTE[profile]})
     return {"date": iso, "weekday": DOW[day.weekday()], "started": started, "now_et": et.strftime("%Y-%m-%d %H:%M"), "fomc": fomc, "cpi": cpi, "news": news, "paused": bool(paused),
-            "account": a["account"] if a else None, "profile": profile, "mode": (a or {}).get("mode"), "contracts": contracts, "instrument": (a or {}).get("instrument"),
+            "account": a["account"] if a else None, "profile": profile, "mode": (a or {}).get("mode"), "contracts": contracts, "size": base, "instrument": (a or {}).get("instrument"),
             "sim": bool((a or {}).get("sim")), "rows": rows, "armed": len(armed), "unexpected": sorted(unexpected), "traded": {"n": len(today), "pnl": round(sum(t["pnl"] for t in today), 2)},
             "expect": expect, "flags": flags, "generated": PLAN.get("generated"), "source": PLAN.get("source"), "note": PLAN.get("note"),
             "grade_rule": f"Firme = PF de {str(GRADE_FIRM_PF).replace('.', ',')} o más en los tres períodos (NQ 2020-23, NQ 2024-26 y MNQ real 2024-26). Positiva = PF mayor a 1 en los tres. "
@@ -220,7 +269,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
 def brief(plan: dict) -> dict:
     """Versión compacta para el supervisor."""
     return {"fecha": plan["date"], "dia": plan["weekday"], "sesion_en_curso": plan["started"], "hora_ny": plan["now_et"], "fomc": plan["fomc"], "cpi": plan["cpi"],
-            "noticias_ny": plan["news"], "cuenta": plan["account"], "perfil": plan["profile"], "contratos": plan["contracts"],
+            "noticias_ny": plan["news"], "cuenta": plan["account"], "perfil": plan["profile"], "contratos": plan["contracts"], "tamano_por_entrada": plan["size"],
             "operado_hoy": plan["traded"], "fuera_del_plan": plan["unexpected"], "esperado_dia_usd": plan["expect"] and {"edge_completo": plan["expect"]["full"], "edge_menos_35": plan["expect"]["haircut"], "edge_cero": 0,
                                                                                  "dia_p10": plan["expect"]["p10"], "dia_p90": plan["expect"]["p90"]},
             "setups": [{"sig": r["sig"], "ventana_ny": r["from"] if r["from"] == r["to"] else f"{r['from']}-{r['to']}", "estado": r["status"], "historia": r["grade"],

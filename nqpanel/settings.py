@@ -24,6 +24,21 @@ class SettingError(ValueError):
     pass
 
 
+def pause_name_error(name: str) -> str | None:
+    """Por qué `name` no sirve como archivo de pausa, o None si sirve.
+
+    El panel crea y BORRA ese archivo dentro de la carpeta de NinjaTrader: el nombre no puede apuntar a otra cosa. Tiene que ser un .txt
+    suelto y no puede ser uno de los archivos de estado de NQMaster (nqmaster_prop_*, nqmaster_edge_*), que también son .txt."""
+    s = str(name or "").strip()
+    if not s or any(c in s for c in '/\\:*?"<>|') or s.startswith("."):
+        return "pause_file es un nombre de archivo simple, sin carpetas (el mismo que el parámetro PauseFile de NQMaster)"
+    if not s.lower().endswith(".txt") or len(s) > 80:
+        return "pause_file tiene que terminar en .txt (como pause_trading.txt)"
+    if s.lower().startswith("nqmaster_"):
+        return "pause_file no puede ser un archivo de estado de NQMaster (nqmaster_...)"
+    return None
+
+
 def validate(key: str, value: Any) -> Any:
     if key not in DEFAULTS:
         raise SettingError(f"ajuste desconocido: {key}")
@@ -46,8 +61,9 @@ def validate(key: str, value: Any) -> Any:
         return int(v) if isinstance(DEFAULTS[key], int) else v
     if key == "pause_file":
         s = str(value).strip()
-        if not s or any(c in s for c in '/\\:*?"<>|') or s.startswith("."):
-            raise SettingError("pause_file es un nombre de archivo simple, sin carpetas (el mismo que el parámetro PauseFile de NQMaster)")
+        bad = pause_name_error(s)
+        if bad:
+            raise SettingError(bad)
         return s
     if key == "llm_model":
         s = str(value).strip()

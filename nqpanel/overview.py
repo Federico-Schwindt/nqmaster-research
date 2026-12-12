@@ -26,6 +26,7 @@ def build_overview(store: Store, now: int | None = None) -> dict:
     s = ST.load(store)
     live = I.read_live(nt_dir(), s["pause_file"])
     accts = [M.account_view(store, a, live, now) for a in store.q("SELECT * FROM accounts ORDER BY last_ts DESC")]
+    live["pause_ack"] = G.pause_ack(live, accts, float(s.get("stale_minutes", 15)) * 60, now)      # qué cuentas confirmaron (o no) la pausa
     scales = {a["account"]: M.scale_of(a.get("instrument")) for a in accts}
     trades = M.trades_of(store)
     mods = M.modules(trades, REF, scales)

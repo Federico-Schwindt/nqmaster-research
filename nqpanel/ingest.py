@@ -17,10 +17,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .config import PAUSE_FILE
-from .guard import _usd
+from .guard import _usd, utc_ms_from_et
+from .settings import pause_name_error
 from .store import Store, now_ms
 
 TELE_DIR, LOG_DIR, POS_DIR = "nqmaster_telemetry", "nqmaster_logs", "nqmaster_positions"
+SOURCE_RANK = {"csv": 0, "log": 1, "telemetry": 2}     # la mejor fuente que se conoce de una cuenta
+OLD = "#viejo"                                         # marca de las operaciones de un archivo de telemetría que fue reemplazado
+MAX_PAUSE_BYTES = 4096                                 # un archivo de pausa es una nota corta: nada más grande se borra desde el panel
 MAX_CHUNK = 8 * 1024 * 1024               # por archivo y por pasada: un archivo enorme se lee en varias
 WARN_RE = re.compile(r"WARNING|ATENCI|OVERFILL|reject|refuses|halt|flatten|ROLL DATE|desync|alarm", re.I)
 FILL_RE = re.compile(r"^(\w+) filled @ ([\d.,]+)")
@@ -50,6 +54,17 @@ def _num(v) -> float | None:
     return f if f == f and abs(f) != float("inf") else None
 
 
+def _int(v, default: int | None = 0) -> int | None:
+    """Entero de un valor de la telemetría; lo que no sea un número finito devuelve `default` en vez de frenar la ingesta."""
+    f = _num(v)
+    return int(f) if f is not None else default
+
+
+def _str(v) -> str | None:
+    """Texto corto de la telemetría (modo, preset, perfil, instrumento); un valor de otro tipo se descarta."""
+    return v[:80] if isinstance(v, str) else None
+
+
 def _tail(store: Store, path: Path, src: str) -> tuple[list[tuple[int, str]], int]:
     """Líneas completas nuevas de un archivo que crece: [(posición en bytes, texto)], nuevo offset."""
     size = path.stat().st_size
@@ -58,6 +73,8 @@ def _tail(store: Store, path: Path, src: str) -> tuple[list[tuple[int, str]], in
     if off > size:                           # el archivo se achicó (lo borraron o lo reemplazaron): se relee entero
         off = 0
         store.x("DELETE FROM events WHERE src=?", (src,))      # sus eventos viejos ocupan las mismas posiciones y taparían a los nuevos
+        # sus operaciones no se borran (fueron reales): quedan sueltas, y si el archivo nuevo las trae otra vez se reconocen (ver _insert_trade)
+        store.x("UPDATE trades SET src=?, pos=id WHERE src=?", (src + OLD, src))
         store.x("UPDATE files SET offset=0 WHERE path=?", (str(path),))
     if off == size:
         return [], off
@@ -84,17 +101,49 @@ def _account(store: Store, acct: str, ts: int, source: str, **f) -> None:
     cur = store.q("SELECT * FROM accounts WHERE account=?", (acct,))
     if not cur:
         store.x("INSERT INTO accounts (account, first_ts, last_ts, source) VALUES (?,?,?,?)", (acct, ts, ts, source))
+    elif SOURCE_RANK.get(source, 0) > SOURCE_RANK.get(cur[0].get("source") or "", -1):
+        store.x("UPDATE accounts SET source=? WHERE account=?", (source, acct))       # una cuenta conocida por CSV o por logs que empieza a mandar telemetría
     keep = {k: v for k, v in f.items() if v is not None}
     sets = ", ".join(f"{k}=?" for k in keep)
     store.x(f"UPDATE accounts SET last_ts=MAX(COALESCE(last_ts,0),?), first_ts=MIN(COALESCE(first_ts,?),?){', ' + sets if sets else ''} WHERE account=?",
             (ts, ts, ts, *keep.values(), acct))
 
 
-def _insert_trade(store: Store, t: dict) -> bool:
-    return store.ins("INSERT OR IGNORE INTO trades (account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source) "
-                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (t["account"], t["sig"], t["dir"], t["qty"], t["in_px"], t["out_px"], t["pnl"], t["comm"], t["in_et"], t["out_et"],
-                      trade_day(t["out_et"]), t.get("exit_name") or "", t["source"]))
+_SAME = "account=? AND sig=? AND in_et=? AND out_et=? AND qty=? AND in_px=? AND out_px=?"
+
+
+def _same_args(t: dict) -> tuple:
+    return (t["account"], t["sig"], t["in_et"], t["out_et"], t["qty"], t["in_px"], t["out_px"])
+
+
+def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None = None, nth: int = 0) -> bool:
+    """Guarda una operación. True si entró.
+
+    Telemetría (`src`, `pos` = archivo y línea): única por esa línea, así dos operaciones reales idénticas al segundo entran las dos. Si la
+    misma operación ya estaba cargada desde un CSV, la fila del CSV se reemplaza (la telemetría es la fuente mejor).
+    CSV (`nth` = cuántas filas idénticas hubo antes en el mismo archivo): entra solo si la base tiene menos de `nth + 1` operaciones con ese
+    contenido, de cualquier fuente. Reimportar el mismo archivo no duplica y dos filas iguales de un mismo archivo se conservan."""
+    row = (t["account"], t["sig"], t["dir"], t["qty"], t["in_px"], t["out_px"], t["pnl"], t["comm"], t["in_et"], t["out_et"],
+           trade_day(t["out_et"]), t.get("exit_name") or "", t["source"])
+    cols = "account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source"
+    if src is not None:
+        if store.q("SELECT 1 FROM trades WHERE src=? AND pos=?", (src, pos)):
+            return False
+        old = store.q(f"SELECT id FROM trades WHERE src=? AND {_SAME} ORDER BY id LIMIT 1", (src + OLD, *_same_args(t)))
+        if old:                              # la misma operación, leída antes de que reemplazaran el archivo: vuelve a su línea, no se duplica
+            store.x("UPDATE trades SET src=?, pos=? WHERE id=?", (src, pos, old[0]["id"]))
+            return False
+        if not store.ins(f"INSERT OR IGNORE INTO trades ({cols}, src, pos, dup) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)", (*row, src, pos)):
+            return False
+        twin = store.q(f"SELECT id FROM trades WHERE src IS NULL AND {_SAME} ORDER BY dup DESC LIMIT 1", _same_args(t))
+        if twin:
+            store.x("DELETE FROM trades WHERE id=?", (twin[0]["id"],))
+            return False                     # no es una operación nueva: reemplazó a la del CSV
+        return True
+    have = store.q(f"SELECT COUNT(*) AS n, SUM(src IS NULL) AS csv FROM trades WHERE {_SAME}", _same_args(t))[0]
+    if have["n"] >= nth + 1:
+        return False
+    return store.ins(f"INSERT OR IGNORE INTO trades ({cols}, src, pos, dup) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL,?)", (*row, int(have["csv"] or 0)))
 
 
 # ---------------------------------------------------------------------------- telemetría (JSONL)
@@ -103,30 +152,35 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
         o = json.loads(line)
         ts = parse_utc(o["t"])
         ev = str(o["ev"])
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
+        stats["bad"] += 1
+        return
+    if not isinstance(o, dict):
         stats["bad"] += 1
         return
     acct = str(o.get("acct") or "acct")
     if ev == "state":
+        # dos instancias de la estrategia en la misma cuenta escriben al mismo archivo: en un mismo segundo gana la última línea
         store.x("INSERT OR REPLACE INTO state (account, ts, eq, un, start, thr, peak, day0, best, mode, preset, profile, pos, paused, status, "
-                "target, payout_at, dd, contracts, sim) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "target, payout_at, dd, contracts, sim, spos, qty, q_mom1030, q_cpi09) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (acct, ts, _num(o.get("eq")), _num(o.get("un")), _num(o.get("start")), _num(o.get("thr")), _num(o.get("peak")),
-                 _num(o.get("day0")), _num(o.get("best")), o.get("mode"), o.get("preset"), o.get("profile"), int(o.get("pos") or 0),
+                 _num(o.get("day0")), _num(o.get("best")), _str(o.get("mode")), _str(o.get("preset")), _str(o.get("profile")), _int(o.get("pos")),
                  int(bool(o.get("paused"))), str(o.get("status") or ""), _num(o.get("target")), _num(o.get("payout_at")),
-                 _num(o.get("dd")), int(o.get("contracts") or 0), int(bool(o.get("sim")))))
-        _account(store, acct, ts, "telemetry", profile=o.get("profile"), mode=o.get("mode"), preset=o.get("preset"), start=_num(o.get("start")),
+                 _num(o.get("dd")), _int(o.get("contracts")), int(bool(o.get("sim"))), _int(o.get("spos"), None), _int(o.get("qty"), None),
+                 _int(o.get("q_mom1030"), None), _int(o.get("q_cpi09"), None)))
+        _account(store, acct, ts, "telemetry", profile=_str(o.get("profile")), mode=_str(o.get("mode")), preset=_str(o.get("preset")), start=_num(o.get("start")),
                  dd=_num(o.get("dd")), target=_num(o.get("target")), payout_at=_num(o.get("payout_at")),
-                 contracts=int(o.get("contracts") or 0) or None, sim=int(bool(o.get("sim"))))
+                 contracts=_int(o.get("contracts")) or None, sim=int(bool(o.get("sim"))))
         stats["state"] += 1
         return
     level, msg = "info", str(o.get("msg") or "")
     if ev == "start":
-        _account(store, acct, ts, "telemetry", instrument=o.get("instrument"), profile=o.get("profile"), mode=o.get("mode"), preset=o.get("preset"),
+        _account(store, acct, ts, "telemetry", instrument=_str(o.get("instrument")), profile=_str(o.get("profile")), mode=_str(o.get("mode")), preset=_str(o.get("preset")),
                  start=_num(o.get("start")), dd=_num(o.get("dd")), target=_num(o.get("target")), payout_at=_num(o.get("payout_at")),
-                 contracts=int(o.get("contracts") or 0) or None, sim=int(bool(o.get("sim"))))
+                 contracts=_int(o.get("contracts")) or None, sim=int(bool(o.get("sim"))))
         msg = f"En vivo en {o.get('instrument')} · perfil {o.get('profile')} · {o.get('mode')} · preset {o.get('preset')} · {o.get('contracts')} contrato(s)"
     elif ev == "fill":
-        msg = f"{o.get('sig')} entrada {'larga' if int(o.get('dir') or 0) > 0 else 'corta'} x{o.get('qty')} @ {o.get('px')}"
+        msg = f"{o.get('sig')} entrada {'larga' if (_int(o.get('dir')) or 0) > 0 else 'corta'} x{o.get('qty')} @ {o.get('px')}"
     elif ev == "exit":
         msg = f"{o.get('sig')} salida ({o.get('name')}) x{o.get('qty')} @ {o.get('px')}"
     elif ev == "trade":
@@ -138,9 +192,14 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
         except (KeyError, TypeError, ValueError):
             stats["bad"] += 1
             return
-        if _insert_trade(store, t):
-            stats["trades"] += 1
-        msg = f"{t['sig']} cerrada: {'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} ({t['qty']} contrato(s), salida {t['exit_name'] or '—'})"
+        if o.get("hist") is True:              # posición virtual que venía del historial cargado: nunca llegó a la cuenta, no se cuenta
+            ev = "virtual"
+            msg = (f"{t['sig']} cerrada en el historial (posición virtual, no se operó en la cuenta): "
+                   f"{'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} que no cuentan")
+        else:
+            if _insert_trade(store, t, src, pos):
+                stats["trades"] += 1
+            msg = f"{t['sig']} cerrada: {'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} ({t['qty']} contrato(s), salida {t['exit_name'] or '—'})"
         _account(store, acct, ts, "telemetry")
     elif ev == "warn":
         level = "warn"
@@ -204,7 +263,10 @@ def scan(store: Store, nt: Path) -> dict:
                 with store.batch():           # las filas y el offset del archivo se confirman juntos
                     for pos, line in lines:
                         if line.strip():
-                            _tele_line(store, f"t:{p.name}", pos, line, stats)
+                            try:
+                                _tele_line(store, f"t:{p.name}", pos, line, stats)
+                            except Exception:          # una línea rara (JSON válido con un tipo inesperado) se cuenta y se saltea: no frena el archivo
+                                stats["bad"] += 1
                     if lines:
                         _mark(store, p, off, "telemetry")
                         stats["files"] += 1
@@ -222,7 +284,10 @@ def scan(store: Store, nt: Path) -> dict:
                 lines, off = _tail(store, p, f"l:{p.name}")
                 with store.batch():
                     for pos, line in lines:
-                        _log_line(store, f"l:{p.name}", pos, line, acct, day, stats)
+                        try:
+                            _log_line(store, f"l:{p.name}", pos, line, acct, day, stats)
+                        except Exception:
+                            stats["bad"] += 1
                     if lines:
                         _mark(store, p, off, "log")
                         stats["files"] += 1
@@ -281,12 +346,17 @@ def set_pause(nt: Path, on: bool, who: str, reason: str = "", pause_file: str = 
     """Crea o borra el archivo de pausa. Es la única escritura del panel en la carpeta de NinjaTrader."""
     if not nt.is_dir():
         raise FileNotFoundError(f"no existe la carpeta de NinjaTrader: {nt}")
+    bad = pause_name_error(pause_file)
+    if bad:
+        raise PermissionError(bad)
     p = nt / pause_file
     if on:
         if not p.exists():
             p.write_text(f"pausa pedida por {who} el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n{reason}\n", encoding="utf-8")
         return True
     if p.exists():
+        if not p.is_file() or p.is_symlink() or p.stat().st_size > MAX_PAUSE_BYTES:
+            raise PermissionError(f"{p.name} no parece un archivo de pausa (no es un archivo simple de menos de {MAX_PAUSE_BYTES // 1024} KB): borralo a mano si corresponde")
         p.unlink()
     return False
 
@@ -360,6 +430,8 @@ def import_csv(store: Store, text: str, account: str = "", tz: str = "local") ->
     order, ambiguous = _date_order([r["Entry time"] for r in rows] + [r["Exit time"] for r in rows], dot)
     new = bad = 0
     accts = set()
+    seen: dict[tuple, int] = {}              # filas idénticas dentro de este archivo
+    known = {a["account"]: a.get("instrument") for a in store.q("SELECT account, instrument FROM accounts")}
     with store.batch():                      # una sola transacción para todo el archivo
         for r in rows:
             try:
@@ -377,8 +449,12 @@ def import_csv(store: Store, text: str, account: str = "", tz: str = "local") ->
                 bad += 1
                 continue
             accts.add(acct)
-            _account(store, acct, now_ms(), "csv", instrument=(r.get("Instrument") or "").strip() or None)
-            if _insert_trade(store, t):
+            # la hora de la cuenta es la de la operación (no la del momento de importar) y el instrumento no pisa al que ya se conoce
+            _account(store, acct, utc_ms_from_et(t["out_et"]), "csv", instrument=None if known.get(acct) else (r.get("Instrument") or "").strip() or None)
+            key = _same_args(t)
+            nth = seen.get(key, 0)
+            seen[key] = nth + 1
+            if _insert_trade(store, t, nth=nth):
                 new += 1
     store.event("info", "import", f"CSV importado: {new} operaciones nuevas de {len(rows)} filas" + (f", {bad} filas ilegibles" if bad else ""),
                 {"cuentas": sorted(accts), "tz": tz})

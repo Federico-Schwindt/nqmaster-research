@@ -54,3 +54,12 @@ Variantes: `Mffu50KLadder` (escalera 1→4 contratos, retiro desde 11.600) es op
 - El backtest de NinjaTrader no retira ni quiebra cuentas. Para ciclos usar el panel (`CycleSim`) o `research/mine/dash_cycle_ref.py`.
 - Apex prohíbe automatización desde 2026-03-01 y Topstep solo permite TopstepX: no usar.
 - Si cambia el motor de cuentas, correr `python3 tools/propcycle_test/run_test.py` (tiene que dar 0 diferencias).
+
+## Relevamiento del 2026-12-12 (reglas que cambiaron)
+
+Detalle y nivel de confianza por dato en `research/mine/propfirms_2026-12-12.md`. Lo que cambia cuentas ya hechas:
+
+- **Lucid Flex 25K:** la eval ya no cuesta $89. Lista $76 con límite diario de $600 y $97 sin él; consistencia de **40 %** en la eval con mínimo de 3 días (50 % y 2 días es un adicional pago, ~$83 / ~$104). Fondeada: el día que califica es **$100**; 5 días, 50 % de la ganancia hasta $1.000, mínimo $500, 5 retiros. Los precios salen de terceros: confirmarlos en el checkout.
+- **MFFU Rapid 100K y 150K:** la fondeada sigue el drawdown **intradía**, no al cierre. Solo la Rapid hasta 50K es EOD en las dos fases.
+- **FundedNext Rapid Pro 25K con límite diario:** $44,99 la primera y $54,99 las siguientes; fondeada con topes de $600 (retiros 1 a 3) y $850 (4 y 5), consistencia de 40 % y cuenta que termina en el quinto retiro.
+- El preset `Lucid25K` y `research/mine/propcycle.py` siguen con $89 y 50 %: se cambian solo si el experimento 18 lo confirma.

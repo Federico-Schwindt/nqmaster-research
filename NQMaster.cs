@@ -433,7 +433,20 @@ namespace NinjaTrader.NinjaScript.Strategies
 		// ---- panel telemetry (2026-12-12): one JSON object per line in Documents\NinjaTrader 8\nqmaster_telemetry\<account>_<yyyyMMdd>.jsonl,
 		// read by the local panel (nqpanel/). Output only and live only: nothing here reads a file back, changes a variable the strategy
 		// trades on or touches an order, and an I/O error is swallowed. Times: "t" = UTC clock of this PC, "bar" = bar time of the chart.
-		private DateTime teleStateAt = DateTime.MinValue; private string teleStateKey = "";
+		// Review 2026-12-12 (b): "pos" is the ACCOUNT position and "spos" the strategy's own (they differ while the strategy waits to get flat after
+		// a start, or on a desync); "un" is the open P&L the drawdown engine uses, refreshed every bar while a position is open; "qty" is the size the
+		// next normal entry would take (Qty()), "q_mom1030" / "q_cpi09" the size of the two high-win-rate modules; a trade whose entry is older than
+		// the go-live moment is flagged "hist" (a virtual position from the loaded history: it never reached the account). All instances in this
+		// NinjaTrader process append under one lock, and an account name is cleaned of the characters a file name cannot hold.
+		private DateTime teleStateAt = DateTime.MinValue, teleLiveAt = DateTime.MinValue; private string teleStateKey = "";
+		private static readonly object teleLock = new object();
+		private static string TeleName(string s)
+		{
+			if (string.IsNullOrEmpty(s)) return "acct";
+			char[] bad = Path.GetInvalidFileNameChars(); StringBuilder b = new StringBuilder(s.Length);
+			foreach (char c in s) b.Append(Array.IndexOf(bad, c) >= 0 ? '_' : c);
+			return b.ToString();
+		}
 		private static string Js(string s)
 		{
 			if (s == null) return "null";
@@ -449,28 +462,32 @@ namespace NinjaTrader.NinjaScript.Strategies
 			{
 				string dir = Path.Combine(Core.Globals.UserDataDir, "nqmaster_telemetry"); Directory.CreateDirectory(dir);
 				string acct = Account != null ? Account.Name : "acct"; DateTime now = DateTime.Now;
-				File.AppendAllText(Path.Combine(dir, acct + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".jsonl"),
-					"{\"t\":\"" + now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "Z\",\"ev\":\"" + ev + "\",\"acct\":" + Js(acct)
-					+ ",\"bar\":\"" + Times[0][0].ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\"" + (string.IsNullOrEmpty(body) ? "" : "," + body) + "}" + Environment.NewLine);
+				string line = "{\"t\":\"" + now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "Z\",\"ev\":\"" + ev + "\",\"acct\":" + Js(acct)
+					+ ",\"bar\":\"" + Times[0][0].ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\"" + (string.IsNullOrEmpty(body) ? "" : "," + body) + "}" + Environment.NewLine;
+				lock (teleLock) { File.AppendAllText(Path.Combine(dir, TeleName(acct) + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".jsonl"), line); }
 			}
 			catch { }
 		}
-		// account snapshot: when the position, the pause file, the phase or the status changes, and at least every 5 minutes (it is the heartbeat)
+		// account snapshot: when the position, the size, the pause file, the phase or the status changes, at least every 5 minutes (it is the
+		// heartbeat) and every bar while a position is open (the open P&L moves the cushion the panel shows)
 		private void TeleState()
 		{
 			if (!PanelTelemetry || State != State.Realtime) return;
 			try
 			{
-				int pos = Position.MarketPosition == MarketPosition.Long ? Position.Quantity : (Position.MarketPosition == MarketPosition.Short ? -Position.Quantity : 0);
+				int spos = SignedQty(Position), pos = spos, q = Contracts, q10 = 0, q9 = 0;
+				try { pos = SignedQty(PositionAccount); } catch { }
+				try { q = Qty(); q10 = HwQty(Mom1030Multiplier); q9 = HwQty(Cpi09Multiplier); } catch { }
 				bool paused = PauseActive();
-				string key = pos + "|" + paused + "|" + PropMode + "|" + status; DateTime now = DateTime.Now;
-				if (key == teleStateKey && (now - teleStateAt).TotalSeconds < 300) return;
+				string key = pos + "|" + spos + "|" + q + "|" + paused + "|" + PropMode + "|" + status; DateTime now = DateTime.Now;
+				if (key == teleStateKey && (now - teleStateAt).TotalSeconds < (pos != 0 || spos != 0 ? 55 : 300)) return;
 				teleStateKey = key; teleStateAt = now;
 				double eq = PropMode != NQMasterPropMode.Off ? PropEquity() : AcctCash(), un = 0;
-				try { un = Account.Get(AccountItem.UnrealizedProfitLoss, Currency.UsDollar); } catch { }
-				Tele("state", string.Format(CultureInfo.InvariantCulture, "\"eq\":{0},\"un\":{1},\"start\":{2},\"thr\":{3},\"peak\":{4},\"day0\":{5},\"best\":{6},\"mode\":\"{7}\",\"preset\":\"{8}\",\"profile\":\"{9}\",\"pos\":{10},\"paused\":{11},\"status\":{12},\"target\":{13},\"payout_at\":{14},\"dd\":{15},\"contracts\":{16},\"sim\":{17}",
+				// same open P&L as the daily-stop engine: the strategy's own position on Sim / Playback (the balance there is built from its trades), the account's elsewhere
+				try { un = SimAccount ? (spos == 0 ? 0 : Position.GetUnrealizedProfitLoss(PerformanceUnit.Currency, Closes[0][0])) : Account.Get(AccountItem.UnrealizedProfitLoss, Currency.UsDollar); } catch { }
+				Tele("state", string.Format(CultureInfo.InvariantCulture, "\"eq\":{0},\"un\":{1},\"start\":{2},\"thr\":{3},\"peak\":{4},\"day0\":{5},\"best\":{6},\"mode\":\"{7}\",\"preset\":\"{8}\",\"profile\":\"{9}\",\"pos\":{10},\"paused\":{11},\"status\":{12},\"target\":{13},\"payout_at\":{14},\"dd\":{15},\"contracts\":{16},\"sim\":{17},\"spos\":{18},\"qty\":{19},\"q_mom1030\":{20},\"q_cpi09\":{21}",
 					Jn(eq), Jn(un), Jn(StartBalance), Jn(propThr), Jn(propPeak), Jn(propDayStart), Jn(propBestDay), PropMode, PropPreset, Profile, pos, paused ? "true" : "false", Js(status),
-					Jn(EvalTarget), Jn(FundedPayoutAt), Jn(PropTrailingDD), Contracts, SimAccount ? "true" : "false"));
+					Jn(EvalTarget), Jn(FundedPayoutAt), Jn(PropTrailingDD), Contracts, SimAccount ? "true" : "false", spos, q, q10, q9));
 			}
 			catch { }
 		}
@@ -479,9 +496,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 			if (!PanelTelemetry || State != State.Realtime || t == null || t.Entry == null || t.Exit == null) return;
 			try
 			{
-				Tele("trade", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"in_px\":{3},\"out_px\":{4},\"pnl\":{5},\"comm\":{6},\"in_et\":\"{7}\",\"out_et\":\"{8}\",\"exit\":{9}",
+				Tele("trade", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"in_px\":{3},\"out_px\":{4},\"pnl\":{5},\"comm\":{6},\"in_et\":\"{7}\",\"out_et\":\"{8}\",\"exit\":{9},\"hist\":{10}",
 					Js(t.Entry.Name), t.Entry.MarketPosition == MarketPosition.Long ? 1 : -1, t.Quantity, Jn(t.Entry.Price), Jn(t.Exit.Price), Jn(t.ProfitCurrency), Jn(t.Commission),
-					ToEt(t.Entry.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), ToEt(t.Exit.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), Js(t.Exit.Name)));
+					ToEt(t.Entry.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), ToEt(t.Exit.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), Js(t.Exit.Name),
+					t.Entry.Time <= teleLiveAt ? "true" : "false"));
 			}
 			catch { }
 		}
@@ -636,6 +654,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				rollHalt = RollDue(); if (rollHalt) Warn("nqm_roll", "NQMaster | ROLL DATE reached for " + Instrument.FullName + ": no new entries. Move the strategy to the next contract (same settings).");
 				ClockCheck();	// patch_clock_check.py: the first live session started in history, where Warn only prints
 				Log(string.Format("LIVE on {0} | profile {1} | contracts {2} | prop {3} | max open contracts {4} | account sync guard {5} | IgnoreOverfill {6}", Instrument.FullName, Profile, Contracts, PropMode, MaxOpenContracts, AccountSyncGuard ? "on" : "off", IgnoreOverfill));
+				try { teleLiveAt = NowClock(); } catch { }	// panel telemetry: trades entered before this moment are virtual (loaded history)
 				Tele("start", string.Format(CultureInfo.InvariantCulture, "\"instrument\":{0},\"profile\":\"{1}\",\"contracts\":{2},\"mode\":\"{3}\",\"preset\":\"{4}\",\"start\":{5},\"dd\":{6},\"target\":{7},\"payout_at\":{8},\"sim\":{9}",
 					Js(Instrument.FullName), Profile, Contracts, PropMode, PropPreset, Jn(StartBalance), Jn(PropTrailingDD), Jn(EvalTarget), Jn(FundedPayoutAt), SimAccount ? "true" : "false"));
 				wentLive = true; PrintModuleReport("loaded history");

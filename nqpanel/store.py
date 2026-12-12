@@ -20,10 +20,11 @@ CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTE
                                    data TEXT, src TEXT, pos INTEGER, UNIQUE (src, pos));
 CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT, sig TEXT, dir INTEGER, qty INTEGER, in_px REAL,
                                    out_px REAL, pnl REAL, comm REAL, in_et TEXT, out_et TEXT, day TEXT, exit_name TEXT, source TEXT,
-                                   UNIQUE (account, sig, in_et, out_et, qty, in_px, out_px));
+                                   src TEXT, pos INTEGER, dup INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS state (account TEXT, ts INTEGER, eq REAL, un REAL, start REAL, thr REAL, peak REAL, day0 REAL, best REAL,
                                   mode TEXT, preset TEXT, profile TEXT, pos INTEGER, paused INTEGER, status TEXT, target REAL,
-                                  payout_at REAL, dd REAL, contracts INTEGER, sim INTEGER, PRIMARY KEY (account, ts));
+                                  payout_at REAL, dd REAL, contracts INTEGER, sim INTEGER, spos INTEGER, qty INTEGER,
+                                  q_mom1030 INTEGER, q_cpi09 INTEGER, PRIMARY KEY (account, ts));
 CREATE TABLE IF NOT EXISTS ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, kind TEXT, amount REAL, account TEXT, note TEXT,
                                    created_at INTEGER);
 CREATE TABLE IF NOT EXISTS decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, actor TEXT, action TEXT, params TEXT,
@@ -32,9 +33,19 @@ CREATE TABLE IF NOT EXISTS kg_nodes (id TEXT PRIMARY KEY, kind TEXT, label TEXT,
 CREATE TABLE IF NOT EXISTS kg_edges (src TEXT, dst TEXT, kind TEXT, weight REAL, PRIMARY KEY (src, dst, kind));
 CREATE TABLE IF NOT EXISTS heartbeat (component TEXT PRIMARY KEY, ts INTEGER, info TEXT);
 CREATE INDEX IF NOT EXISTS ix_events_ts ON events (ts);
-CREATE INDEX IF NOT EXISTS ix_trades_day ON trades (day);
 CREATE INDEX IF NOT EXISTS ix_state_ts ON state (ts);
 """
+# Los índices de `trades` van después de la migración (una base vieja todavía no tiene las columnas src / pos / dup).
+# Una operación de la telemetría se identifica por la línea del archivo que la trajo (src, pos): dos operaciones reales idénticas al
+# segundo no se pisan. Las de un CSV no tienen línea de origen: se identifican por su contenido más el número de repetición (dup).
+INDEXES = """
+CREATE INDEX IF NOT EXISTS ix_trades_day ON trades (day);
+CREATE INDEX IF NOT EXISTS ix_trades_key ON trades (account, sig, in_et, out_et);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_trades_src ON trades (src, pos) WHERE src IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_trades_csv ON trades (account, sig, in_et, out_et, qty, in_px, out_px, dup) WHERE src IS NULL;
+"""
+STATE_ADDED = (("spos", "INTEGER"), ("qty", "INTEGER"), ("q_mom1030", "INTEGER"), ("q_cpi09", "INTEGER"))      # columnas agregadas el 2026-12-12
+TRADE_COLS = "id, account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source"
 
 
 def now_ms() -> int:
@@ -53,7 +64,22 @@ class Store:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA synchronous=NORMAL")
             self._db.executescript(SCHEMA)
+            self._migrate()
+            self._db.executescript(INDEXES)
             self._db.commit()
+
+    def _migrate(self) -> None:
+        """Lleva una base creada por una versión anterior del panel al esquema actual, sin perder filas."""
+        cols = {r[1] for r in self._db.execute("PRAGMA table_info(state)")}
+        for name, kind in STATE_ADDED:
+            if name not in cols:
+                self._db.execute(f"ALTER TABLE state ADD COLUMN {name} {kind}")
+        if "src" not in {r[1] for r in self._db.execute("PRAGMA table_info(trades)")}:
+            # la tabla vieja tenía UNIQUE por contenido dentro del CREATE: SQLite no deja quitarlo, se rearma la tabla
+            self._db.execute("ALTER TABLE trades RENAME TO trades_old")
+            self._db.executescript(SCHEMA)
+            self._db.execute(f"INSERT INTO trades ({TRADE_COLS}, src, pos, dup) SELECT {TRADE_COLS}, NULL, NULL, 0 FROM trades_old")
+            self._db.execute("DROP TABLE trades_old")
 
     def q(self, sql: str, args: Iterable = ()) -> list[dict]:
         with self._lock:

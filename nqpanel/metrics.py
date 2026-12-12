@@ -12,6 +12,7 @@ MIN_N = 20                    # operaciones mínimas de un módulo para opinar
 Z_WATCH, Z_BAD = -1.5, -2.5   # umbrales de seguimiento (no son una regla validada: el monitor auditado es el de NQMaster.cs)
 REF_ORDER = ("REAL", "C24", "IS")
 INACTIVE_DAYS = 4            # más que el fin de semana más largo con feriado
+OPEN_STALE_S = 150           # con posición abierta la estrategia manda una foto por barra: más viejo que esto, el P&L abierto ya no es de fiar
 
 
 def load_json(name: str) -> dict:
@@ -120,24 +121,32 @@ def account_view(store: Store, a: dict, live: dict, now: int | None = None) -> d
     tr = store.q("SELECT pnl, day FROM trades WHERE account=? ORDER BY out_et, id", (acct,))
     k = kpis([t["pnl"] for t in tr])
     start = s.get("start") if s.get("start") else a.get("start")
-    eq = s.get("eq")
+    eq = s.get("eq")                         # saldo CERRADO de la cuenta (lo realizado)
+    un = s.get("un") or 0.0                  # P&L de la posición abierta en la última foto
+    eq_live = eq + un if eq is not None else None    # lo que mira el límite de pérdida: saldo más lo abierto
+    age = max(0.0, (now - s["ts"]) / 1000) if s else None      # un reloj que retrocede no da edades negativas
+    pos, spos = (s.get("pos") or 0, s.get("spos")) if s else (None, None)
     mode = s.get("mode") or a.get("mode") or ""
     out: dict[str, Any] = {
         "account": acct, "instrument": a.get("instrument"), "profile": s.get("profile") or a.get("profile"), "mode": mode,
         "preset": s.get("preset") or a.get("preset"), "sim": bool(s.get("sim") if s else a.get("sim")), "contracts": s.get("contracts") or a.get("contracts"),
-        "start": start, "eq": eq, "un": s.get("un"), "pos": s.get("pos", 0) if s else None, "paused": bool(s.get("paused")) if s else None,
-        "status": s.get("status"), "state_ts": s.get("ts"), "age_s": (now - s["ts"]) / 1000 if s else None, "last_ts": a.get("last_ts"),
+        "start": start, "eq": eq, "un": s.get("un"), "eq_live": eq_live, "pos": pos, "spos": spos, "paused": bool(s.get("paused")) if s else None,
+        # tamaño que la estrategia usaría ahora en una entrada normal y en los dos módulos de winrate alto (None con telemetría vieja)
+        "qty": s.get("qty"), "q_mom1030": s.get("q_mom1030"), "q_cpi09": s.get("q_cpi09"),
+        "status": s.get("status"), "state_ts": s.get("ts"), "age_s": age, "last_ts": a.get("last_ts"),
         "source": a.get("source"), "trades": k, "days": len({t["day"] for t in tr}),
         # una cuenta plana que no escribe hace días es historia (eval terminada, estrategia apagada): no genera avisos. Con posición abierta nunca.
-        "inactive": bool(s) and not s.get("pos") and (now - s["ts"]) > INACTIVE_DAYS * 86_400_000,
+        "inactive": bool(s) and not pos and not spos and (now - s["ts"]) > INACTIVE_DAYS * 86_400_000,
+        # hay posición y la foto es vieja: el colchón y el resultado del día pueden estar lejos de lo real
+        "open_stale": bool(s) and bool(pos or spos) and age > OPEN_STALE_S,
     }
     if eq is not None and start:
         out["profit"] = eq - start
     thr, dd = s.get("thr"), s.get("dd") or a.get("dd")
-    if eq is not None and thr is not None:
-        out.update(thr=thr, cushion=eq - thr, dd=dd, cushion_frac=((eq - thr) / dd) if dd else None)
-    if eq is not None and s.get("day0") is not None:
-        out["day_pnl"] = eq - s["day0"]
+    if eq_live is not None and thr is not None:
+        out.update(thr=thr, cushion=eq_live - thr, dd=dd, cushion_frac=((eq_live - thr) / dd) if dd else None)
+    if eq_live is not None and s.get("day0") is not None:
+        out["day_pnl"] = eq_live - s["day0"]
     target, payout_at = s.get("target") or a.get("target"), s.get("payout_at") or a.get("payout_at")
     if mode == "Eval" and target and eq is not None and start:
         out["goal"] = {"kind": "objetivo de la evaluación", "at": target, "done": eq - start, "frac": max(0.0, min(1.0, (eq - start) / target))}

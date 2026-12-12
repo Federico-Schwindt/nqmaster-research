@@ -34,7 +34,9 @@ function drawStrip() {
   const st = state, live = st.live || {};
   if (st.demo) el.append(h('span', { class: 'pill', dataset: { tone: 'demo' }, title: 'Datos simulados: ningún número de esta pantalla es un resultado.', text: '▲ DATOS DEMO' }));
   if (!live.nt_ok) el.append(pill('', 'no encuentro NinjaTrader', 'bad', `No existe la carpeta ${live.nt_dir}. Corregila en Ajustes.`));
-  if (live.paused) el.append(pill('', '❚❚ EN PAUSA', 'warn', 'Existe el archivo de pausa: NQMaster no abre operaciones nuevas.'));
+  const notTaken = live.paused && live.pause_ack && (live.pause_ack.no || []).length;
+  if (notTaken) el.append(pill('', '❚❚ PAUSA NO TOMADA', 'bad', `El archivo de pausa existe pero ${live.pause_ack.no.join(', ')} sigue operando: revisá el parámetro PauseFile.`));
+  else if (live.paused) el.append(pill('', '❚❚ EN PAUSA', 'warn', 'Existe el archivo de pausa: NQMaster no abre operaciones nuevas.'));
   else el.append(pill('', 'habilitado', 'ok', 'Sin archivo de pausa: NQMaster opera normalmente.'));
   el.append(pill('mercado', st.market_open ? 'abierto' : 'cerrado', null, 'Horario de los futuros del CME (no contempla feriados).'));
   const withTele = (st.accounts || []).filter((a) => a.age_s != null);

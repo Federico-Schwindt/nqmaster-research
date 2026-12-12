@@ -64,6 +64,19 @@ def _j(s: Any, default: Any = None) -> Any:
         return default
 
 
+async def body_of(request: Request, required: bool = True) -> dict:
+    """El cuerpo JSON de un pedido como diccionario. Un cuerpo ilegible o que no es un objeto es un error del pedido (400), no del servidor."""
+    if not required and request.headers.get("content-length") in (None, "0"):
+        return {}
+    try:
+        b = await request.json()
+    except Exception:
+        raise HTTPException(400, "el cuerpo del pedido no es JSON válido") from None
+    if not isinstance(b, dict):
+        raise HTTPException(400, "el cuerpo del pedido tiene que ser un objeto JSON")
+    return b
+
+
 def resolve_token(store: Store) -> tuple[str, str]:
     """(token, origen). Origen: env | archivo | generado."""
     env = os.environ.get("NQPANEL_TOKEN", "").strip()
@@ -95,7 +108,8 @@ def equity_series(store: Store, account: str, days: int, now: int) -> dict:
     """Saldo de la cuenta según la telemetría (con el límite de pérdida); si no hay, el P&L cerrado acumulado."""
     cut = now - days * DAY_MS if days > 0 else 0
     if account:
-        rows = store.q("SELECT ts, eq, thr FROM state WHERE account=? AND eq IS NOT NULL ORDER BY ts", (account,))
+        # saldo con lo abierto: es lo que se compara contra el límite de pérdida
+        rows = store.q("SELECT ts, eq + COALESCE(un, 0) AS eq, thr FROM state WHERE account=? AND eq IS NOT NULL ORDER BY ts", (account,))
         if len(rows) >= 2:
             before = [r["eq"] for r in rows if r["ts"] < cut]
             win = [r for r in rows if r["ts"] >= cut]
@@ -196,7 +210,23 @@ class Worker:
         self.store, self.every_s = store, every_s
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._sup_thread: threading.Thread | None = None
         self.sup_lock = threading.Lock()
+
+    def _supervise(self) -> None:
+        """Una revisión programada, en su propio hilo: puede tardar minutos y la lectura de NinjaTrader no espera por ella."""
+        try:
+            SUP.run_once(self.store)
+        except Exception as e:
+            self.store.beat("supervisor", {"ok": False, "error": str(e)[:200]})
+        finally:
+            self.sup_lock.release()
+
+    def wait_supervisor(self, timeout: float | None = None) -> None:
+        """Espera a que termine la revisión programada en curso, si hay una (lo usan los tests y el cierre)."""
+        t = self._sup_thread
+        if t is not None:
+            t.join(timeout)
 
     def tick(self) -> None:
         try:
@@ -210,9 +240,11 @@ class Worker:
                 last = self.store.get("supervisor_last") or 0
                 if now_ms() - last >= every * 3_600_000 and self.sup_lock.acquire(blocking=False):
                     try:
-                        SUP.run_once(self.store)
-                    finally:
+                        self._sup_thread = threading.Thread(target=self._supervise, name="nqpanel-supervisor", daemon=True)
+                        self._sup_thread.start()
+                    except Exception:
                         self.sup_lock.release()
+                        raise
         except Exception as e:
             self.store.beat("supervisor", {"ok": False, "error": str(e)[:200]})
 
@@ -294,7 +326,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
         s = ov["settings"]
         rep = store.get("supervisor_report") or {}
         led = {k: v for k, v in ov["ledger"].items() if k != "rows"}
-        live = {k: ov["live"].get(k) for k in ("nt_dir", "nt_ok", "paused", "pause_note", "pause_since", "pause_file", "positions")}
+        live = {k: ov["live"].get(k) for k in ("nt_dir", "nt_ok", "paused", "pause_note", "pause_since", "pause_file", "pause_ack", "positions")}
         return ok({"now": now, "version": __version__, "demo": bool(store.get("demo", False)), "market_open": ov["market_open"], "live": live,
                    "accounts": ov["accounts"], "alerts": ov["alerts"], "totals": ov["totals"], "tracking": ov["modules"].get("total"),
                    "ledger": led, "seat": ov["seat"], "heartbeat": hb, "worker": background,
@@ -336,7 +368,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
     # ---- caja
     @api.post("/ledger")
     async def ledger_add(request: Request):
-        b = await request.json()
+        b = await body_of(request)
         kind = str(b.get("kind") or "")
         if kind not in LEDGER_KINDS:
             raise HTTPException(422, "tipo desconocido: usá eval, activacion, reset, cobro u otro")
@@ -383,7 +415,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
 
     @api.post("/import")
     async def import_csv(request: Request):
-        b = await request.json()
+        b = await body_of(request)
         text = b.get("csv")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(422, "falta el contenido del CSV")
@@ -406,7 +438,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
 
     @api.post("/supervisor/run")
     async def sup_run(request: Request):
-        b = await request.json() if request.headers.get("content-length") not in (None, "0") else {}
+        b = await body_of(request, required=False)
         if b.get("dry"):
             return ok(SUP.run_once(store, dry=True))
         if ST.load(store)["llm_backend"] == "off":
@@ -431,7 +463,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
 
     @api.post("/settings")
     async def settings_set(request: Request):
-        b = await request.json()
+        b = await body_of(request)
         key, value = b.get("key"), b.get("value")
         if key == "seat" and value and value not in (CAMPAIGN.get("candidates") or {}):
             raise HTTPException(422, "configuración de campaña desconocida")
@@ -443,7 +475,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
 
     @api.post("/nt_dir")
     async def nt_dir_set(request: Request):
-        b = await request.json()
+        b = await body_of(request)
         p = Path(str(b.get("path") or "").strip().strip('"'))
         if not p.is_absolute() or not p.is_dir():
             raise HTTPException(422, "esa carpeta no existe: pegá la ruta completa de Documentos\\NinjaTrader 8")
@@ -459,7 +491,7 @@ def create_app(store: Store | None = None, token: str | None = None, background:
 
     @api.post("/pause")
     async def pause(request: Request):
-        b = await request.json() if request.headers.get("content-length") not in (None, "0") else {}
+        b = await body_of(request, required=False)
         reason = str(b.get("reason") or "")[:300]
         s = ST.load(store)
         try:

@@ -16,10 +16,21 @@
 - **Experimento 14, escalera de cuentas: no confirmado** (`docs/experimentos/14_escalera_cuentas.md`). La política elegida en 2020-22 (hasta 5 plazas Lucid Flex 25K, abrir con $500 por plaza) sube el neto mediano a 12 meses con −35 % de edge de $3.796 a $6.800 en 2023-26, pero la probabilidad de quedarse sin caja pasa a 35,9 % (tope pre-registrado: 25 %). Queda la plaza única del experimento 12.
 - **Pantalla *Plan del día*** en el panel (`nqpanel/dayplan.py`, `nqpanel/data/dayplan.json`): setups armados, ventana horaria, regla, contratos y fiabilidad por período; FOMC, CPI y noticias leídos de `NQMaster.cs`; tres casos del resultado de un día. El supervisor recibe el plan resumido y no elige setups. El panel pasa a ocho pantallas y 95 tests.
 
+- **Revisión adversarial del panel y de la telemetría (12-dic, b):** 13 hallazgos, 12 corregidos con test y 1 documentado.
+  - El colchón, el resultado del día, los avisos y la curva de saldo cuentan el resultado **abierto** (antes solo el saldo cerrado: con una posición perdiendo el panel mostraba un colchón que ya no existía). Con posición abierta la estrategia escribe un estado cada 55 segundos.
+  - Cada operación se identifica por archivo y línea: dos operaciones idénticas en el mismo minuto ya no se funden en una, y un CSV que repite la telemetría no duplica.
+  - La telemetría informa la posición de la **cuenta** (`pos`) y la de la estrategia (`spos`); el panel avisa si no coinciden. Las operaciones históricas del arranque (`hist: true`) quedan en la bitácora como virtuales y no entran en el P&L.
+  - El plan del día usa los tamaños que informa la estrategia (`qty`, `q_mom1030`, `q_cpi09`) y distingue *sin señal* de *no corría* (sin latidos de la estrategia durante la ventana).
+  - La pausa se confirma cuenta por cuenta: *confirmada*, *no tomada* o sin confirmar. El panel se niega a usar como archivo de pausa un nombre que no termine en `.txt` o que empiece con `nqmaster_`, y a borrar algo que no sea un archivo común de hasta 4 KB.
+  - La revisión programada del supervisor corre en su propio hilo: una revisión lenta ya no frena la lectura. Una línea con tipos inesperados cuenta como ilegible y no traba el archivo. La API devuelve 400 ante un cuerpo mal formado. La escritura de la telemetría usa un candado compartido entre cuentas.
+  - Sin corregir, documentado: la escritura es sincrónica y los archivos viejos no se borran solos (`docs/guia/panel-local.md`).
+  - 121 tests del panel y la telemetría (84 + 31 + 6); 140 en total con `bash tools/run_tests.sh --rapido`.
+- **Relevamiento de firmas (12-dic, `research/mine/propfirms_2026-12-12.md`):** la Lucid Flex 25K ya no cuesta $89: lista $76 con límite diario y $97 sin él, con **consistencia de 40 % en la eval** y mínimo de 3 días (50 % y 2 días es un adicional pago). El día que califica de la Flex 25K fondeada es **$100** (página de Lucid; `reglas-prop.md` corregido). El experimento 12 se corrió con $89, 50 % y sin mínimo de días: el experimento 18 lo repite con las reglas nuevas.
+
 ### Qué falta
-- F5 en la PC y una sesión en Sim para ver los archivos reales de telemetría.
+- F5 en la PC y una sesión en Sim para ver los archivos reales de telemetría: que `pos` y `spos` coincidan, que una operación histórica salga con `hist: true` y que la pausa aparezca confirmada.
 - Primera corrida de `tools\instalar_panel.ps1` en Windows.
-- Confirmar con Lucid el día que califica de la Flex 25K ($100 en el código, $150 en `reglas-prop.md`).
+- Confirmar en el checkout de Lucid el precio y la consistencia de la eval antes de comprar (los precios del relevamiento salen de terceros).
 
 ## ★★★★★★★★★★★★★★★★★★ 2026-10-21: panel nuevo, simulación del ciclo de cuenta y configuración limpia
 

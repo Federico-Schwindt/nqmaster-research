@@ -57,10 +57,11 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
         row = {"t": _z(utc), "ev": ev, "acct": acct, "bar": et_from_utc(utc).strftime("%Y-%m-%d %H:%M"), **body}
         files.setdefault((acct, utc.strftime("%Y%m%d")), []).append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
 
-    def state(utc: datetime, day0: float, pos: int = 0, status: str = "ok") -> None:
+    def state(utc: datetime, day0: float, pos: int = 0, status: str = "ok", eq_: float | None = None, un_: float = 0.0) -> None:
         thr = min(start, peak - dd) if mode == "Funded" else peak - dd
-        emit(utc, "state", eq=round(eq, 2), un=0, start=start, thr=round(thr, 2), peak=round(peak, 2), day0=round(day0, 2), best=round(best, 2), mode=mode,
-             preset="Lucid25K", profile="Ultra", pos=pos, paused=False, status=status, target=target, payout_at=payout_at, dd=dd, contracts=1, sim=True)
+        emit(utc, "state", eq=round(eq if eq_ is None else eq_, 2), un=round(un_, 2), start=start, thr=round(thr, 2), peak=round(peak, 2), day0=round(day0, 2), best=round(best, 2), mode=mode,
+             preset="Lucid25K", profile="Ultra", pos=pos, paused=False, status=status, target=target, payout_at=payout_at, dd=dd, contracts=1, sim=True,
+             spos=pos, qty=1, q_mom1030=4, q_cpi09=4)
 
     px, last_day0 = 21500.0, start
     for n, day in enumerate(sessions):
@@ -72,6 +73,7 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
             announce = False
         state(opened, day0)
         px += rng.gauss(0, 120)
+        day_tr: list[tuple[datetime, datetime, int, float]] = []
         for sig in sorted(ref, key=lambda s: HOURS.get(s, 12)):
             r = ref[sig].get("REAL") or ref[sig].get("C24") or ref[sig].get("IS")
             if not r or rng.random() > min(0.95, r["per_year"] / 252.0):
@@ -85,6 +87,7 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
             dr = rng.choice((1, -1))
             pin = round((px + rng.gauss(0, 40)) * 4) / 4
             pout = round((pin + dr * (pnl + 2.9) / 2.0) * 4) / 4
+            day_tr.append((tin, tout, dr, pnl))
             emit(tin, "fill", sig=sig, dir=dr, qty=1, px=pin)
             state(tin, day0, pos=dr)
             emit(tout, "exit", sig=sig, name="Profit target" if win else "Stop loss", qty=1, px=pout)
@@ -92,9 +95,18 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
                 eq += pnl
             emit(tout, "trade", sig=sig, dir=dr, qty=1, in_px=pin, out_px=pout, pnl=pnl, comm=1.9,
                  in_et=et_from_utc(tin).strftime("%Y-%m-%d %H:%M:%S"), out_et=et_from_utc(tout).strftime("%Y-%m-%d %H:%M:%S"),
-                 exit="Profit target" if win else "Stop loss")
+                 exit="Profit target" if win else "Stop loss", hist=False)
             state(tout, day0)
         close = datetime.fromtimestamp(utc_ms_from_et(f"{day} 16:55:00") / 1000, timezone.utc)
+        if n >= len(sessions) - 2:
+            # latido cada 5 minutos en las dos últimas sesiones, como la estrategia real: con eso el plan del día distingue «sin señal» de
+            # «no corría». Con una operación abierta lleva su P&L abierto (crece lineal hasta el resultado final).
+            hb = opened + timedelta(minutes=5)
+            while hb < min(close, now):
+                live = [(ti, to, d, p) for ti, to, d, p in day_tr if ti <= hb < to]
+                state(hb, day0, pos=sum(d for _, _, d, _ in live), eq_=day0 + sum(p for _, to, _, p in day_tr if to <= hb),
+                      un_=sum(p * (hb - ti) / (to - ti) for ti, to, _, p in live))
+                hb += timedelta(minutes=5)
         if close <= now:
             peak, best = max(peak, eq), max(best, eq - day0)
             state(close, day0)

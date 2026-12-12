@@ -48,14 +48,14 @@ nqpanel/.venv/bin/python -m nqpanel open
 
 - **Abrir:** acceso directo del Escritorio. Si ya estaba abierto, solo abre el navegador.
 - **Cerrar:** cerrá la ventana negra (o Ctrl+C). NinjaTrader y la estrategia siguen igual: el panel no es parte de la operación.
-- **Pausar:** botón *Pausar* en Resumen. NQMaster deja de abrir operaciones y el panel de NinjaTrader muestra `MANUAL PAUSE (file)`. Las posiciones abiertas siguen con su stop y su objetivo. *Reanudar* borra el archivo.
+- **Pausar:** botón *Pausar* en Resumen. NQMaster deja de abrir operaciones y el panel de NinjaTrader muestra `MANUAL PAUSE (file)`. Las posiciones abiertas siguen con su stop y su objetivo. *Reanudar* borra el archivo. Al lado del botón el panel dice, cuenta por cuenta, si la estrategia **confirmó** la pausa (su último estado ya dice `paused`), si **no la tomó** (escribió después de crear el archivo y sigue sin pausar: revisá que *Archivo de pausa manual* tenga el mismo nombre) o si todavía no hay confirmación.
 - **Enlace perdido:** `nqpanel\.venv\Scripts\python -m nqpanel token` lo muestra de nuevo.
 
 ### Las pantallas
 
 | Pantalla | Para qué |
 |---|---|
-| **Resumen** | Avisos, saldo contra el límite de pérdida, colchón, P&L del día, avance hacia el objetivo de la eval o el retiro, calendario y últimas operaciones |
+| **Resumen** | Avisos, saldo cerrado y resultado abierto, colchón y P&L del día **contando lo abierto**, posición de la cuenta contra posición de la estrategia, tamaño con el que entra hoy, avance hacia el objetivo de la eval o el retiro, calendario y últimas operaciones |
 | **Plan del día** | Qué setups están armados hoy, a qué hora suele entrar cada uno, con qué regla, cuántos contratos y qué fiabilidad midió la historia (IS, C24 y REAL). Marca FOMC, CPI, noticias con hora, pausa y cualquier operación fuera del plan. Detalle más abajo |
 | **Módulos** | Cada módulo: operaciones, winrate y P&L por operación contra la referencia (REAL 2024-26, C24, IS). Con menos de 20 operaciones dice "pocas operaciones" y no opina |
 | **Campaña** | La configuración que cobra antes con caja de $1.000 (experimento 12) con sus **tres casos** (edge completo, −35 %, cero), tus días hábiles desde la primera eval y la caja |
@@ -70,15 +70,17 @@ Responde cuatro preguntas antes de la apertura y durante la sesión: **qué pued
 
 - **Sesión:** fecha de la sesión (después de las 17:00 ET muestra la siguiente), perfil, modo y contratos que informa la estrategia, y las marcas del día: FOMC (NQMaster no opera mientras *No operar los días de FOMC* esté encendido, que es el valor por defecto; el panel no ve ese interruptor), CPI (habilita `CPI09`), noticias con hora, pausa activa.
 - **Qué esperar de un día:** los **tres casos** del resultado diario del set (edge completo, −35 % y cero), con el 10 % peor, el 10 % mejor, el peor día y el porcentaje de días positivos. Es la historia, no un pronóstico.
-- **Setups por horario:** una línea de tiempo de 03:00 a 16:00 ET. La barra de cada setup va del percentil 5 al 95 de sus horas de entrada históricas; el estado dice *pendiente*, *en ventana*, *operó*, *sin señal*, *apagado* (por el perfil), *no opera* (FOMC), *no aplica* (`CPI09` un día sin CPI) o *sin datos*.
-- **Cada setup:** la regla en una frase con el documento de donde sale, winrate en REAL, factor de beneficio por período, frecuencia, dirección, contratos, y cuánto gana y cuánto pierde una operación típica.
+- **Setups por horario:** una línea de tiempo de 03:00 a 16:00 ET. La barra de cada setup va del percentil 5 al 95 de sus horas de entrada históricas; el estado dice *pendiente*, *en ventana*, *operó*, *sin señal*, *no corría* (la estrategia no escribió durante esa ventana: sin un latido cada 11 minutos como máximo el panel no puede decir que no hubo señal), *apagado* (por el perfil), *no opera* (FOMC), *no aplica* (`CPI09` un día sin CPI) o *sin datos* (la cuenta no tiene telemetría).
+- **Cada setup:** la regla en una frase con el documento de donde sale, winrate en REAL, factor de beneficio por período, frecuencia, dirección, contratos, y cuánto gana y cuánto pierde una operación típica. Los contratos son los que la estrategia informa para hoy (`qty`, y `q_mom1030` / `q_cpi09` para los dos setups de winrate alto, ya con los recortes de la fase y del colchón); si todavía no informó, los del parámetro *Contratos*.
 - **Fiabilidad:** *pocas operaciones* = menos de 30 en alguno de los tres períodos (no se opina); con 30 o más en los tres, *firme* = factor de beneficio ≥ 1,15 en los tres, *positiva* = mayor que 1 en los tres, *floja* = alguno en 1 o menos. Es una etiqueta descriptiva: **no enciende ni apaga nada**.
 
 Los setups no están "siempre activos": cada uno entra solo si se da su condición en su ventana, y en un día típico operan unos 5 de los 23 (entre 3 y 8 en el 80 % de los días de REAL). Lo que el plan **no** hace es elegir entre ellos según el contexto del día. Eso se probó con un modelo entrenado (experimento 13, `docs/experimentos/13_router_contexto.md`) y quedó descartado: fuera de muestra, las operaciones que el modelo salteaba rindieron más que las que tomaba.
 
 ### Avisos (reglas fijas, sin IA)
 
-Carpeta no encontrada · pausa activa · sin señal con el mercado abierto (más de 15 min; grave si hay posición abierta) · colchón por debajo del 25 % y del 10 % del drawdown · saldo en el límite · día peor que el 40 % del drawdown · objetivo de la eval alcanzado · retiro disponible · alarma del monitor de borde de NQMaster · lo operado por debajo de la referencia (z ≤ −1,5 y ≤ −2,5) · la caja no alcanza para otra eval · avisos de NQMaster en las últimas 24 h.
+Carpeta no encontrada · pausa activa (con las cuentas que la confirmaron) · **pausa no tomada** por una cuenta · archivo de pausa que no es del panel · sin señal con el mercado abierto (más de 15 min contados desde la reapertura de las 18:00 ET; grave si hay posición abierta) · posición abierta con datos de hace más de 150 segundos · la cuenta y la estrategia no tienen la misma posición · colchón por debajo del 25 % y del 10 % del drawdown · saldo en el límite · día peor que el 40 % del drawdown · objetivo de la eval alcanzado · retiro disponible · alarma del monitor de borde de NQMaster · lo operado por debajo de la referencia (z ≤ −1,5 y ≤ −2,5) · la caja no alcanza para otra eval · avisos de NQMaster en las últimas 24 h.
+
+El colchón, el resultado del día y la curva de saldo cuentan el resultado **abierto** (saldo cerrado + P&L no realizado del último estado). El avance al objetivo y el retiro siguen sobre el saldo cerrado, que es lo que mira la firma. Con una posición abierta la estrategia escribe un estado cada 55 segundos; plana, cada 5 minutos.
 
 Los umbrales de seguimiento (z) son del panel y **no están validados** como regla de pausa: el monitor auditado es el de `NQMaster.cs` (experimento 08). Una cuenta plana que no escribe hace más de 4 días se marca *inactiva* y deja de generar avisos.
 
@@ -113,8 +115,8 @@ El supervisor no predice el mercado y no tiene ventaja demostrada: sirve para de
 
 | Dato | Fuente |
 |---|---|
-| Saldo, límite, colchón, día, meta | `nqmaster_telemetry\<cuenta>_<fecha>.jsonl`, evento `state` (cada cambio y al menos cada 5 minutos) |
-| Operaciones y P&L | Evento `trade` (P&L y comisión que informa NinjaTrader), o un CSV importado |
+| Saldo, límite, colchón, día, meta | `nqmaster_telemetry\<cuenta>_<fecha>.jsonl`, evento `state` (cada cambio, cada 55 segundos con posición abierta y al menos cada 5 minutos plana). `pos` es la posición de la **cuenta**, `spos` la de la estrategia; `qty`, `q_mom1030` y `q_cpi09` son los tamaños de hoy |
+| Operaciones y P&L | Evento `trade` (P&L y comisión que informa NinjaTrader), o un CSV importado. Cada operación se identifica por el archivo y la línea donde está escrita: dos operaciones idénticas en el mismo minuto cuentan las dos. Una operación con `hist: true` (entrada anterior al paso a tiempo real, nunca enviada al bróker) queda en la bitácora como *virtual* y no entra en el P&L. Un CSV que repite una operación ya leída de la telemetría no la duplica |
 | Avisos de NQMaster | Eventos `warn` y `log`; si un día no tiene telemetría, `nqmaster_logs\*.txt` |
 | Pausa, monitor de borde, posiciones entre cuentas | `pause_trading.txt`, `nqmaster_edge_*.txt`, `nqmaster_positions\*` |
 | Referencia por módulo | `nqpanel/data/reference.json`: `ultra_d4_mnq`, 1 contrato MNQ, $1,90 + 1 tick por lado, IS / C24 / REAL |
@@ -133,14 +135,17 @@ El supervisor no predice el mercado y no tiene ventaja demostrada: sirve para de
 | "El puerto está ocupado" | Otro programa usa el 8765: `instalar_panel.ps1 -Puerto 8770` |
 | El CSV no importa | Tiene que ser la grilla *Trades* exportada con NinjaTrader en inglés (columnas `Trade number`, `Entry name`, `Profit`, …). El panel dice si leyó las fechas como día/mes o mes/día: verificalo |
 | Importé un backtest y el seguimiento se ve mal | Un CSV del Strategy Analyzer mezcla historia con lo operado. Usá un nombre de cuenta distinto al importar |
-| Uso una ruta completa en *Archivo de pausa* | El panel solo maneja un nombre de archivo dentro de la carpeta de NinjaTrader (el valor por defecto) |
+| Uso una ruta completa en *Archivo de pausa* | El panel solo maneja un nombre de archivo dentro de la carpeta de NinjaTrader (el valor por defecto). Tiene que terminar en `.txt`, no puede empezar con `nqmaster_` y el panel se niega a borrar algo que no sea un archivo común de hasta 4 KB |
+| "PAUSA NO TOMADA" | La estrategia escribió después de crear el archivo y no se pausó. El nombre de *Archivo de pausa manual* en NinjaTrader no coincide con el del panel, o esa cuenta corre una versión vieja |
+| El plan dice "no corría" | La estrategia no escribió telemetría durante la ventana de ese setup (NinjaTrader cerrado, estrategia desactivada o desconectada). No significa que no hubo señal |
+| "La cuenta y la estrategia no coinciden" | La cuenta tiene una posición que la estrategia no (o al revés): una orden manual, otra estrategia en la misma cuenta o una posición que quedó de antes. Revisalo en NinjaTrader |
 
 ## Para tocar el código
 
 ```bash
 python3 -m nqpanel demo                                            # panel con datos de demostración (puerto 8766)
 python3 -m nqpanel ingest                                          # una pasada de lectura y sale
-python3 -W ignore -m unittest tests.test_panel tests.test_panel_api    # o bash tools/run_tests.sh
+python3 -W ignore -m unittest tests.test_panel tests.test_panel_api tests.test_telemetry    # o bash tools/run_tests.sh
 ```
 
 - `nqpanel/ingest.py` lee; `metrics.py` y `guard.py` calculan; `overview.py` arma el estado; `dayplan.py` arma el plan del día; `supervisor.py` llama a Claude; `app.py` sirve; `static/` es la interfaz (sin dependencias ni recursos externos).
@@ -154,4 +159,6 @@ python3 -W ignore -m unittest tests.test_panel tests.test_panel_api    # o bash 
 - **El supervisor** se probó de punta a punta con el motor `claude_code` en Linux sobre los datos de demostración (cuatro revisiones reales: dos directas y dos pedidas desde el panel). El motor `api` solo con un cliente simulado.
 - **El importador de CSV** se probó con archivos armados a mano en los dos formatos regionales, no con una exportación real de NinjaTrader.
 - **El plan del día** se revisó solo contra los datos de demostración. El perfil, el modo y los contratos salen del evento `state`, que todavía no se vio escrito por NinjaTrader. El calendario no tiene feriados: un feriado se muestra como un día normal.
-- Los 95 tests del panel (68 en `tests/test_panel.py` y 27 en `tests/test_panel_api.py`) cubren la lectura, las cuentas, los permisos, el plan del día y la API; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.
+- **La revisión del 12-dic (b)** agregó a la telemetría `spos`, `qty`, `q_mom1030`, `q_cpi09` y `hist`, el estado cada 55 segundos con posición abierta y el uso de `PositionAccount`. Todo eso está razonado sobre la API de NinjaTrader y cubierto por tests estáticos, **no visto en una sesión**: en la primera sesión en Sim hay que comprobar que `pos` y `spos` coinciden, que una operación histórica sale con `hist: true` y que la pausa aparece como confirmada.
+- **La escritura de la telemetría es sincrónica** (una línea por evento, en el hilo de la estrategia) y los archivos de días viejos no se borran solos: son unos pocos KB por día y por cuenta. Si el disco del VPS es chico, borrá a mano los de más de unos meses.
+- Los 121 tests del panel (84 en `tests/test_panel.py`, 31 en `tests/test_panel_api.py` y 6 en `tests/test_telemetry.py`) cubren la lectura, las cuentas, los permisos, el plan del día, la API y la forma de la telemetría; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.

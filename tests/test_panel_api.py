@@ -141,6 +141,50 @@ class Views(ApiCase):
 
 
 class Control(ApiCase):
+    def test_malformed_bodies_are_a_client_error(self):
+        raw = {"X-NQPanel-Token": TOKEN, "content-type": "application/json"}
+        for path in ("ledger", "settings", "import", "nt_dir", "pause", "supervisor/run"):
+            for body in ("{no es json", "[1,2]", '"texto"', "12"):
+                r = self.c.post(f"/api/{path}", content=body, headers=raw)
+                self.assertEqual(r.status_code, 400, f"{path} {body!r}: {r.text}")
+        self.assertFalse((self.nt / "pause_trading.txt").exists())                   # un cuerpo roto no pausa nada
+        self.assertEqual(self.c.post("/api/pause").status_code, 200)                 # sin cuerpo sigue valiendo
+
+    def test_resume_never_deletes_anything_but_a_pause_note(self):
+        prop = self.nt / "nqmaster_prop_SIM-1.txt"; prop.write_text("25400.00;20261209;25100.00;250.00", encoding="utf-8")
+        for name in ("nqmaster_prop_SIM-1.txt", "Config.xml", "db.sqlite"):
+            self.assertEqual(self.c.post("/api/settings", json={"key": "pause_file", "value": name}).status_code, 422, name)
+        self.store.set("pause_file", "nqmaster_prop_SIM-1.txt")                      # aunque el ajuste quedara mal guardado de una versión anterior
+        self.assertEqual(self.c.post("/api/resume").status_code, 409)
+        self.assertEqual(self.c.post("/api/pause", json={}).status_code, 409)
+        self.assertTrue(prop.exists())
+        self.store.set("pause_file", "pause_trading.txt")
+        big = self.nt / "pause_trading.txt"; big.write_text("x" * 10_000, encoding="utf-8")          # un archivo grande con ese nombre no es una nota de pausa
+        r = self.c.post("/api/resume")
+        self.assertEqual(r.status_code, 409); self.assertIn("no parece un archivo de pausa", r.json()["detail"]); self.assertTrue(big.exists())
+
+    def test_pause_shows_whether_the_strategy_took_it(self):
+        now = self.A.now_ms()
+        iso = lambda ms: __import__("datetime").datetime.fromtimestamp(ms / 1000, __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        name = "SIM-9_" + iso(now)[:10].replace("-", "") + ".jsonl"
+        self.assertEqual(self.c.post("/api/pause", json={"reason": "prueba"}).status_code, 200)
+        os.utime(self.nt / "pause_trading.txt", ((now - 600_000) / 1000, (now - 600_000) / 1000))     # creado hace 10 minutos
+        self.write([line(iso(now - 60_000), "state", acct="SIM-9", **{**STATE, "paused": False})], name=name)
+        I.scan(self.store, self.nt)
+        live = self.c.get("/api/state").json()
+        self.assertEqual(live["live"]["pause_ack"]["no"], ["SIM-9"])
+        with mock.patch("nqpanel.guard.market_open", return_value=True):
+            codes = {a["code"]: a["level"] for a in self.c.get("/api/state").json()["alerts"]}
+        self.assertEqual(codes.get("pausa_no_tomada"), "error")
+        self.write([line(iso(now - 30_000), "state", acct="SIM-9", **{**STATE, "paused": True})], name=name, mode="a")
+        I.scan(self.store, self.nt)
+        st = self.c.get("/api/state").json()
+        self.assertEqual((st["live"]["pause_ack"]["yes"], st["live"]["pause_ack"]["no"]), (["SIM-9"], []))
+        self.assertNotIn("pausa_no_tomada", {a["code"] for a in st["alerts"]})
+        self.assertEqual(self.c.post("/api/resume").status_code, 200)
+        self.assertEqual(self.c.get("/api/state").json()["live"]["pause_ack"]["foreign"], ["SIM-9"])  # dice pausa y el archivo del panel ya no está
+        self.assertIn("pausa_ajena", {a["code"] for a in self.c.get("/api/state").json()["alerts"]})
+
     def test_pause_and_resume_touch_only_the_pause_file(self):
         before = self.files()
         r = self.c.post("/api/pause", json={"reason": "noticia a las 14:00"})
@@ -265,6 +309,7 @@ class Background(ApiCase):
         ST.apply(self.store, "llm_backend", "claude_code"); ST.apply(self.store, "llm_every_hours", 1)
         with mock.patch.object(I, "scan", side_effect=RuntimeError("disco lleno")), mock.patch.object(SUP, "run_once", side_effect=RuntimeError("se rompió")):
             w.tick()                                                     # no lanza
+            w.wait_supervisor(5)
         hb = {r["component"]: json.loads(r["info"]) for r in self.store.q("SELECT component, info FROM heartbeat")}
         self.assertEqual((hb["ingest"]["ok"], hb["supervisor"]["ok"]), (False, False))
         self.assertFalse(w.sup_lock.locked())
@@ -277,9 +322,29 @@ class Background(ApiCase):
             ST.apply(self.store, "llm_backend", "claude_code")
             w.tick(); self.assertEqual(calls, [])                        # sin frecuencia: solo a mano
             ST.apply(self.store, "llm_every_hours", 2)
-            w.tick(); w.tick(); self.assertEqual(calls, [1])             # una vez, y no otra hasta dentro de 2 h
+            w.tick(); w.wait_supervisor(5); w.tick(); w.wait_supervisor(5)
+            self.assertEqual(calls, [1])                                 # una vez, y no otra hasta dentro de 2 h
             self.store.set("supervisor_last", self.A.now_ms() - 2 * 3_600_000 - 1)
-            w.tick(); self.assertEqual(calls, [1, 1])
+            w.tick(); w.wait_supervisor(5); self.assertEqual(calls, [1, 1])
+
+    def test_a_slow_review_does_not_stop_the_reading(self):
+        import threading
+        w = self.app.state.worker                                        # el del servidor: comparte el candado con «Revisar ahora»
+        ST.apply(self.store, "llm_backend", "claude_code"); ST.apply(self.store, "llm_every_hours", 1)
+        started, release, calls = threading.Event(), threading.Event(), []
+
+        def slow(store):                                                 # una revisión que tarda (claude -p puede tardar minutos)
+            calls.append(1); started.set(); release.wait(10); store.set("supervisor_last", self.A.now_ms())
+        with mock.patch.object(SUP, "run_once", slow):
+            w.tick()
+            self.assertTrue(started.wait(5)); self.assertTrue(w.sup_lock.locked())
+            self.write([line("2026-12-09T16:00:01Z", "trade", **{**TRADE, "sig": "VW13", "out_et": "2026-12-09 11:00:00"})], mode="a")
+            w.tick()                                                     # vuelve enseguida y lee la línea nueva con la revisión todavía en curso
+            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 2)
+            self.assertEqual(calls, [1])                                 # y no lanza una segunda revisión encima
+            self.assertEqual(self.c.post("/api/supervisor/run", json={}).status_code, 409)       # ni deja pedir otra a mano
+            release.set(); w.wait_supervisor(5)
+        self.assertFalse(w.sup_lock.locked())
 
     def test_start_and_stop(self):
         w = self.A.Worker(self.store, every_s=0.05)

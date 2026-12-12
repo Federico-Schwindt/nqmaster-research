@@ -242,7 +242,8 @@ Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `rese
 - La base (`Lucid50K`, retiro a 4.000) con −35 %: 14,6 / 13,9 % en 44 días y día mediano 87 / 81.
 - Responde a "cobrar antes con poca caja". No reemplaza el plan de ingreso (5 × Lucid 150K): una 25K rinde menos por plaza.
 - **Sensibilidad (`docs/experimentos/12b_sensibilidad_reglas.md`):** lo que más pesa es el precio de la eval. Con −35 % de edge la caja no alcanza 6,8 / 15,7 % de las veces a $89, 15,6 / 29,2 % a $119 y 27,1 / 42,6 % a $149. El mínimo del día que califica pesa poco ($150 en vez de $100: 43,9 / 42,9 % de cobro en 44 días). El tope de 10 micros de la fondeada recorta 0,02 % de las entradas a 1 contrato: no mueve el resultado.
-- **Pendiente:** F5 en la PC; confirmar con Lucid el mínimo de un día que califica en la Flex 25K (el código usa $100, `docs/guia/reglas-prop.md` cita $150) y el precio de la eval.
+- **Reglas que cambiaron (relevamiento del 12-dic, `research/mine/propfirms_2026-12-12.md`):** el día que califica de la Flex 25K es $100 (página de Lucid; el código ya lo usaba). La eval ya no cuesta $89: lista $76 con límite diario de $600 y $97 sin él, con **consistencia de 40 %** y mínimo de 3 días; 50 % y 2 días es un adicional pago (~$83 / ~$104, precios de terceros). Las cifras de arriba se calcularon con $89, 50 % y sin mínimo de días: el experimento 18 las repite con las reglas nuevas.
+- **Pendiente:** F5 en la PC; confirmar en el checkout de Lucid el precio y la consistencia de la eval.
 
 ## Experimento 13 (2026-12-12, nube): elegir setups según el contexto del día — descartado
 
@@ -315,8 +316,9 @@ Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX mig
 - **Supervisor sobre Claude** (apagado por defecto): revisión escrita con la suscripción de Claude Code o con la API. Sin herramientas. Con permiso explícito puede crear el archivo de pausa; nunca lo borra.
 - **Plan del día** (`nqpanel/dayplan.py`): qué setups están armados hoy según el perfil y el calendario de la estrategia (FOMC, CPI, noticias), su ventana horaria, regla, contratos, fiabilidad en IS / C24 / REAL y los tres casos del resultado de un día. Informa; no elige ni apaga setups (experimento 13). El supervisor lo recibe resumido.
 - **Instalación:** `tools\instalar_panel.ps1` y el acceso directo *Panel NQMaster*. Demo sin NinjaTrader: `python -m nqpanel demo`.
-- **Tests:** `tests/test_panel.py` y `tests/test_panel_api.py` (ingesta, contrato con `NQMaster.cs`, permisos del supervisor, API).
-- **No probado:** el F5 de la telemetría, los scripts de Windows y una exportación real de NinjaTrader. El supervisor corrió de verdad solo con el motor `claude_code` sobre datos de demostración.
+- **Revisión adversarial (12-dic, b):** 13 hallazgos, 12 corregidos con test. El colchón y el día cuentan el resultado abierto; la posición de la cuenta se compara con la de la estrategia; las operaciones históricas del arranque no entran en el P&L; el plan del día usa los tamaños reales y distingue *sin señal* de *no corría*; la pausa se confirma cuenta por cuenta. Detalle en `docs/guia/changelog.md`.
+- **Tests:** `tests/test_panel.py`, `tests/test_panel_api.py` y `tests/test_telemetry.py`, 121 en total (ingesta, contrato con `NQMaster.cs`, permisos del supervisor, API, forma de la telemetría).
+- **No probado:** el F5 de la telemetría (tampoco las claves nuevas `spos`, `qty`, `q_mom1030`, `q_cpi09`, `hist` ni el estado cada 55 segundos con posición abierta), los scripts de Windows y una exportación real de NinjaTrader. El supervisor corrió de verdad solo con el motor `claude_code` sobre datos de demostración.
 
 ## Dónde mirar
 

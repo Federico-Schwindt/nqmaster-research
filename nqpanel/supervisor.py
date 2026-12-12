@@ -66,6 +66,12 @@ motivo para pausar.
 - `monitor_borde` en null significa que NQMaster todavía no escribió ese archivo (normal en una cuenta nueva): no es un \
 problema por sí solo. `pnl_cerrado` suma las operaciones guardadas de esa cuenta (incluidas las importadas de un CSV) y \
 `ganancia` es saldo menos saldo inicial: pueden diferir por retiros, reinicios o historia importada.
+- `saldo_cerrado` es lo realizado y `pnl_abierto` el resultado de la posición abierta en la última foto; `colchon_con_lo_abierto` y \
+`pnl_dia_con_lo_abierto` ya suman los dos. `posicion_con_datos_viejos: true` significa que hay posición y la última foto tiene más \
+de dos minutos y medio: esas cifras pueden estar lejos de lo real. `pos` es la posición de la CUENTA y `pos_estrategia` la que cree \
+tener la estrategia (null con telemetría vieja); si difieren, decilo. `pausa_confirmada_por` dice qué cuentas confirmaron la pausa \
+(`yes`), cuáles dicen que siguen operando con el archivo presente (`no`: es un problema de configuración a avisar) y cuáles no \
+dijeron nada todavía (`unknown`).
 - Cuentas con `sim: true` son de simulación o demostración: decilo y no las trates como dinero real. Si `demo` es \
 true, todo el estado (cuentas, operaciones y caja) es de demostración.
 - Cuentas con `inactiva: true` están planas y no escriben hace más de 4 días (una evaluación terminada, una estrategia \
@@ -98,8 +104,10 @@ def snapshot(store: Store, now: int | None = None) -> dict:
     accts = []
     for a in ov["accounts"]:
         accts.append({k: a.get(k) for k in ("account", "instrument", "profile", "mode", "preset", "sim", "contracts", "pos", "paused", "status")}
-                     | {"saldo": _r(a.get("eq")), "ganancia": _r(a.get("profit")), "colchon": _r(a.get("cushion")), "drawdown": _r(a.get("dd")),
-                        "colchon_frac": _r(a.get("cushion_frac"), 3), "pnl_dia": _r(a.get("day_pnl")), "meta": a.get("goal"),
+                     | {"saldo_cerrado": _r(a.get("eq")), "pnl_abierto": _r(a.get("un")), "ganancia": _r(a.get("profit")),
+                        "colchon_con_lo_abierto": _r(a.get("cushion")), "drawdown": _r(a.get("dd")),
+                        "colchon_frac": _r(a.get("cushion_frac"), 3), "pnl_dia_con_lo_abierto": _r(a.get("day_pnl")), "meta": a.get("goal"),
+                        "pos_estrategia": a.get("spos"), "tamano_actual": a.get("qty"), "posicion_con_datos_viejos": bool(a.get("open_stale")),
                         "telemetria_hace_min": _r(a["age_s"] / 60, 1) if a.get("age_s") is not None else None, "inactiva": bool(a.get("inactive")),
                         "operaciones": a["trades"]["n"], "winrate": _r(a["trades"]["wr"], 3), "pnl_cerrado": a["trades"]["pnl"],
                         "monitor_borde": a.get("edge_file")})
@@ -110,7 +118,7 @@ def snapshot(store: Store, now: int | None = None) -> dict:
     from . import dayplan as DP
     plan = DP.brief(DP.build(store, now=now, accounts=ov["accounts"], paused=ov["live"]["paused"]))
     return {
-        "demo": bool(store.get("demo", False)), "ahora_utc_ms": now, "mercado_abierto": ov["market_open"], "pausa_activa": ov["live"]["paused"], "carpeta_ninjatrader_ok": ov["live"]["nt_ok"],
+        "demo": bool(store.get("demo", False)), "ahora_utc_ms": now, "mercado_abierto": ov["market_open"], "pausa_activa": ov["live"]["paused"], "pausa_confirmada_por": ov["live"].get("pause_ack"), "carpeta_ninjatrader_ok": ov["live"]["nt_ok"],
         "cuentas": accts,
         "seguimiento": {"total": mods.get("total"), "umbral_min_operaciones": mods.get("min_n"),
                         "modulos": [{k: (_r(r.get(k), 3) if isinstance(r.get(k), float) else r.get(k)) for k in ("sig", "n", "wr", "ref_wr", "avg", "ref_avg", "z", "status")}

@@ -120,12 +120,73 @@ class Ingest(PanelCase):
         msgs = [r["message"] for r in self.store.q("SELECT message FROM events WHERE src='t:SIM-1_20261209.jsonl'")]
         self.assertEqual(msgs, ["archivo nuevo"])
         self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 1)           # las operaciones ya guardadas no se pierden
+        self.assertEqual(self.store.q("SELECT src FROM trades")[0]["src"], "t:SIM-1_20261209.jsonl" + I.OLD)
 
-    def test_same_trade_from_two_sources_is_one(self):
-        self.day()
-        self.write([line("2026-12-09T15:40:01Z", "trade", **TRADE)], name="SIM-1_20261210.jsonl")
+    def test_identical_trades_on_two_lines_both_count(self):
+        # dos entradas reales del mismo módulo, al mismo segundo y al mismo precio (dos lotes que salen juntos): son dos operaciones
+        self.write([line("2026-12-09T15:40:01Z", "trade", **TRADE), line("2026-12-09T15:40:01Z", "trade", **TRADE)])
+        self.assertEqual(I.scan(self.store, self.nt)["trades"], 2)
+        self.assertEqual(I.scan(self.store, self.nt)["trades"], 0)                              # y releer no agrega nada
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n, SUM(pnl) AS p FROM trades")[0], {"n": 2, "p": 76.2})
+
+    def test_same_trade_from_telemetry_and_csv_is_one(self):
+        csv = ('Trade number,Instrument,Account,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time,Entry name,Exit name,Profit,Commission\n'
+               '1,MNQ 03-27,SIM-1,Long,1,21500.25,21520.25,12/09/2026 10:05:00 AM,12/09/2026 10:40:00 AM,ORB60,Profit target,$38.10,$1.90\n')
+        self.day(); I.scan(self.store, self.nt)
+        self.assertEqual(I.import_csv(self.store, csv, tz="America/New_York")["new"], 0)        # ya estaba por la telemetría
+        self.assertEqual(self.store.q("SELECT source FROM trades"), [{"source": "telemetry"}])
+        other = Store(self.tmp / "otra.sqlite"); self.addCleanup(other.close)                   # al revés: primero el CSV, después la telemetría
+        self.assertEqual(I.import_csv(other, csv, tz="America/New_York")["new"], 1)
+        self.assertEqual(I.scan(other, self.nt)["trades"], 0)                                   # no es una operación nueva: reemplaza a la del CSV
+        self.assertEqual(other.q("SELECT source, pnl FROM trades"), [{"source": "telemetry", "pnl": 38.1}])
+
+    def test_replaced_file_with_the_same_trades_does_not_duplicate(self):
+        self.day(); I.scan(self.store, self.nt)
+        self.write([line("2026-12-09T15:40:01Z", "trade", **TRADE)])                            # reemplazado por uno más corto que trae la misma operación
+        self.assertEqual(I.scan(self.store, self.nt)["trades"], 0)
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 1)
+        self.assertEqual(self.store.q("SELECT src, pos FROM trades")[0], {"src": "t:SIM-1_20261209.jsonl", "pos": 0})
+
+    def test_wrong_types_never_stall_the_file(self):
+        # JSON válido con tipos inesperados: cada línea rara se cuenta y la que sigue se lee igual
+        weird = ['{"t":"2026-12-09T07:30:01Z","ev":"state","acct":"SIM-1","pos":"larga","contracts":[1],"mode":{"x":1},"spos":"?","qty":{}}',
+                 '{"t":"2026-12-09T07:30:02Z","ev":"start","acct":"SIM-1","contracts":"dos","instrument":["MNQ"]}',
+                 '{"t":"2026-12-09T07:30:03Z","ev":"fill","acct":"SIM-1","dir":"arriba","qty":null}',
+                 '{"t":"2026-12-09T07:30:04Z","ev":"state","acct":["SIM-1"],"eq":"x"}', '"solo un texto"', "12", "null",
+                 '{"t":"2026-12-09T07:30:05Z","ev":"trade","acct":"SIM-1","sig":"X","dir":1,"qty":1,"in_px":1,"out_px":2,"pnl":1,"in_et":"ayer","out_et":"hoy"}']
+        self.write(weird + [line("2026-12-09T15:40:01Z", "trade", **TRADE)])
+        with mock.patch.object(I, "_log_line", side_effect=RuntimeError("no debería llamarse")):
+            st = I.scan(self.store, self.nt)
+        self.assertEqual(st["trades"], 1)                                                       # la última línea, la buena, entró
+        self.assertEqual(self.store.q("SELECT offset FROM files")[0]["offset"], self.tele().stat().st_size)      # y el archivo quedó leído entero
+        s = self.store.q("SELECT pos, contracts, mode, spos, qty FROM state WHERE account='SIM-1'")[0]
+        self.assertEqual(s, {"pos": 0, "contracts": 0, "mode": None, "spos": None, "qty": None})
+        with mock.patch.object(I, "_tele_line", side_effect=RuntimeError("explota")):           # aun si el lector mismo fallara
+            self.write([line("2026-12-09T16:00:00Z", "log", msg="otra")], mode="a")
+            st = I.scan(self.store, self.nt)
+        self.assertEqual((st["bad"], st["files"]), (1, 1))
+
+    def test_virtual_trade_from_the_loaded_history_is_not_counted(self):
+        self.write([line("2026-12-09T15:40:01Z", "trade", **{**TRADE, "hist": True}), line("2026-12-09T15:50:01Z", "trade", **{**TRADE, "sig": "MOM11", "hist": False})])
         st = I.scan(self.store, self.nt)
         self.assertEqual(st["trades"], 1)
+        self.assertEqual([t["sig"] for t in self.store.q("SELECT sig FROM trades")], ["MOM11"])
+        ev = self.store.q("SELECT ev, message FROM events ORDER BY id")
+        self.assertEqual([e["ev"] for e in ev], ["virtual", "trade"]); self.assertIn("posición virtual", ev[0]["message"])
+
+    def test_source_is_upgraded_and_csv_does_not_overwrite(self):
+        csv = ('Trade number,Instrument,Account,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time,Entry name,Exit name,Profit,Commission\n'
+               '1,NQ 03-27,SIM-1,Long,1,21000,21010,11/02/2026 10:05:00 AM,11/02/2026 10:40:00 AM,ORB60,Profit target,$18.10,$1.90\n')
+        I.import_csv(self.store, csv, tz="America/New_York")
+        a = self.store.q("SELECT * FROM accounts")[0]
+        self.assertEqual((a["source"], a["instrument"], a["last_ts"]), ("csv", "NQ 03-27", G.utc_ms_from_et("2026-11-02 10:40:00")))    # la hora de la operación, no la de hoy
+        self.day(); I.scan(self.store, self.nt)
+        a = self.store.q("SELECT * FROM accounts")[0]
+        self.assertEqual((a["source"], a["instrument"]), ("telemetry", "MNQ 03-27"))            # la telemetría manda
+        I.import_csv(self.store, csv.replace("11/02", "11/03"), tz="America/New_York")
+        a = self.store.q("SELECT * FROM accounts")[0]
+        self.assertEqual((a["source"], a["instrument"]), ("telemetry", "MNQ 03-27"))            # un CSV posterior no la pisa
+        self.assertEqual(a["last_ts"], I.parse_utc("2026-12-09T15:40:02Z"))                    # la última foto de la telemetría, no la hora de importar
 
     def test_text_log_is_fallback_only(self):
         logs = self.nt / I.LOG_DIR; logs.mkdir()
@@ -182,6 +243,22 @@ class Ingest(PanelCase):
         with self.assertRaises(FileNotFoundError):
             I.set_pause(self.tmp / "no existe", True, "test")
         self.assertEqual(sorted(x.name for x in self.nt.iterdir()), [I.TELE_DIR])          # no dejó nada más en la carpeta
+
+    def test_pause_never_touches_another_file(self):
+        prop = self.nt / "nqmaster_prop_SIM-1.txt"; prop.write_text("25400.00;20261209;25100.00;250.00", encoding="utf-8")
+        for name in ("nqmaster_prop_SIM-1.txt", "Config.xml", "../afuera.txt", "sub/pausa.txt", ""):
+            for on in (True, False):
+                with self.assertRaises(PermissionError, msg=f"{name!r} {on}"):
+                    I.set_pause(self.nt, on, "test", pause_file=name)
+        self.assertEqual(prop.read_text(encoding="utf-8"), "25400.00;20261209;25100.00;250.00")
+        big = self.nt / "pausa.txt"; big.write_text("x" * (I.MAX_PAUSE_BYTES + 1), encoding="utf-8")
+        with self.assertRaises(PermissionError):
+            I.set_pause(self.nt, False, "test", pause_file="pausa.txt")                   # demasiado grande para ser una nota de pausa
+        self.assertTrue(big.exists())
+        (self.nt / "carpeta.txt").mkdir()
+        with self.assertRaises(PermissionError):
+            I.set_pause(self.nt, False, "test", pause_file="carpeta.txt")                 # una carpeta con ese nombre tampoco
+        self.assertTrue(issubclass(PermissionError, OSError))                             # el servidor y el supervisor atrapan OSError
 
 
 CSV_US = ('Trade number,Instrument,Account,Strategy,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time,Entry name,Exit name,Profit,Cum. net profit,Commission\n'
@@ -254,7 +331,9 @@ class ImportCsv(PanelCase):
 SAMPLE = {"eq": 25300.5, "un": -12.5, "start": 25000, "thr": 24400, "peak": 25400, "day0": 25100, "best": 250, "mode": "Eval", "preset": "Lucid25K",
           "profile": "Ultra", "pos": -1, "paused": True, "status": "ok", "target": 1250, "payout_at": 1000, "dd": 1000, "contracts": 2, "sim": True,
           "sig": "ORB60", "dir": -1, "qty": 2, "in_px": 21500.25, "out_px": 21480.25, "pnl": 76.2, "comm": 3.8, "in_et": "2026-12-09 10:05:00",
-          "out_et": "2026-12-09 10:40:00", "exit": "Profit target", "instrument": "MNQ 03-27", "px": 21500.25, "name": "Stop loss"}
+          "out_et": "2026-12-09 10:40:00", "exit": "Profit target", "instrument": "MNQ 03-27", "px": 21500.25, "name": "Stop loss",
+          "spos": -1, "q_mom1030": 8, "q_cpi09": 8, "hist": False}
+FLAGS = {"hist"}              # claves de un evento que el panel usa para decidir y no guarda como columna
 ENVELOPE = {"t", "ev", "acct", "bar"}
 
 
@@ -294,8 +373,9 @@ class Contract(PanelCase):
             self.assertEqual(s[k], SAMPLE[k] if not isinstance(SAMPLE[k], bool) else int(SAMPLE[k]), "state." + k)
         t = self.store.q("SELECT * FROM trades")[0]
         col = {"exit": "exit_name"}
-        for k in L["trade"][0]:
+        for k in set(L["trade"][0]) - FLAGS:
             self.assertEqual(t[col.get(k, k)], SAMPLE[k], "trade." + k)
+        self.assertEqual(FLAGS - set(L["trade"][0]), set())
         a = self.store.q("SELECT * FROM accounts")[0]
         for k in L["start"][0]:
             self.assertEqual(a[k], SAMPLE[k] if not isinstance(SAMPLE[k], bool) else int(SAMPLE[k]), "start." + k)
@@ -394,6 +474,61 @@ class Guard(PanelCase):
         I.set_pause(self.nt, True, "test")
         self.assertIn(("pausa", "warn"), self.codes())
 
+    def test_open_position_counts_against_the_cushion(self):
+        # saldo cerrado 25.300 con −800 abiertos: el colchón real es 100, no 900, y el día va −750
+        self.write([line("2026-12-09T14:59:30Z", "state", **dict(STATE, eq=25300, un=-800, thr=24400, day0=25250, pos=1, spos=1))])
+        I.scan(self.store, self.nt)
+        a = OV.build_overview(self.store, WED_10ET)["accounts"][0]
+        self.assertEqual((a["eq"], a["un"], a["eq_live"], a["cushion"], a["day_pnl"]), (25300.0, -800.0, 24500.0, 100.0, -750.0))
+        self.assertAlmostEqual(a["cushion_frac"], 0.10)
+        codes = self.codes()
+        self.assertIn(("colchon", "warn"), codes); self.assertIn(("dia", "warn"), codes)
+        self.write([line("2026-12-09T14:59:40Z", "state", **dict(STATE, eq=25300, un=-950, thr=24400, day0=25250, pos=1, spos=1))], mode="a")
+        I.scan(self.store, self.nt)
+        self.assertIn(("limite", "error"), self.codes())                                               # −50: ya cruzó el límite con lo abierto
+        self.assertEqual(OV.build_overview(self.store, WED_10ET)["accounts"][0]["profit"], 300.0)      # la meta se mide sobre lo cerrado
+
+    def test_open_position_with_an_old_snapshot_is_flagged(self):
+        self.write([line("2026-12-09T14:55:00Z", "state", **dict(STATE, pos=1, spos=1, un=40))])
+        I.scan(self.store, self.nt)
+        self.assertIn(("abierto_viejo", "warn"), self.codes())                                         # 5 minutos sin foto con una posición abierta
+        self.assertTrue(OV.build_overview(self.store, WED_10ET)["accounts"][0]["open_stale"])
+        self.assertNotIn("abierto_viejo", {c for c, _ in self.codes(now=I.parse_utc("2026-12-09T14:56:00Z"))})
+        self.assertIn(("sin_senal", "error"), self.codes(now=WED_10ET + 30 * 60_000))                  # pasado el umbral manda el aviso mayor
+        self.assertNotIn("abierto_viejo", {c for c, _ in self.codes(now=WED_10ET + 30 * 60_000)})
+
+    def test_account_and_strategy_positions(self):
+        self.write([line("2026-12-09T14:59:30Z", "state", **dict(STATE, pos=0, spos=1))]); I.scan(self.store, self.nt)
+        self.assertIn(("posicion", "warn"), self.codes())                                              # posición virtual del historial
+        self.assertFalse(OV.build_overview(self.store, G.utc_ms_from_et("2026-12-16 10:00:00"))["accounts"][0]["inactive"])
+        self.write([line("2026-12-09T14:59:40Z", "state", **dict(STATE, pos=-1, spos=1))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("posicion", "error"), self.codes())
+        self.write([line("2026-12-09T14:59:50Z", "state", **dict(STATE, pos=1, spos=1))], mode="a"); I.scan(self.store, self.nt)
+        self.assertNotIn("posicion", {c for c, _ in self.codes()})
+        self.write([line("2026-12-09T14:59:55Z", "state", **dict(STATE, pos=1))], mode="a"); I.scan(self.store, self.nt)     # telemetría vieja, sin spos
+        self.assertNotIn("posicion", {c for c, _ in self.codes()})
+
+    def test_silence_is_counted_from_the_reopen(self):
+        self.write([line("2026-12-09T21:59:00Z", "state", **STATE)]); I.scan(self.store, self.nt)      # última foto 16:59 de Nueva York
+        at = lambda et: {c for c, _ in self.codes(now=G.utc_ms_from_et(et))}
+        self.assertNotIn("sin_senal", at("2026-12-09 17:30:00"))                                       # corte diario
+        self.assertNotIn("sin_senal", at("2026-12-09 18:10:00"))                                       # reabrió hace 10 minutos: 71 de silencio no son una falla
+        self.assertIn("sin_senal", at("2026-12-09 18:20:00"))                                          # 20 minutos abierta y sin escribir, sí
+        self.assertEqual(G.open_for_s(G.utc_ms_from_et("2026-12-09 18:10:00")), 600.0)
+        self.assertEqual(G.open_for_s(G.utc_ms_from_et("2026-12-10 03:00:00")), 9 * 3600.0)
+        self.assertEqual(G.open_for_s(G.utc_ms_from_et("2026-12-14 09:30:00")), 15.5 * 3600.0)         # lunes: abrió el domingo a las 18
+        self.assertIsNone(G.open_for_s(G.utc_ms_from_et("2026-12-12 12:00:00")))
+
+    def test_pause_ack(self):
+        m = 60_000
+        live = {"paused": True, "pause_since": 1000 * m}
+        acct = lambda name, ts, paused, age=30, **k: {"account": name, "state_ts": ts, "paused": paused, "age_s": age, **k}
+        got = G.pause_ack(live, [acct("A", 1005 * m, True), acct("B", 1005 * m, False), acct("C", 1001 * m, False), acct("D", 990 * m, False, age=3600),
+                                 acct("E", 1005 * m, False, inactive=True), {"account": "F", "state_ts": None, "age_s": None}], 900, 1006 * m)
+        self.assertEqual(got, {"yes": ["A"], "no": ["B"], "unknown": ["C", "D"], "foreign": []})       # C: la foto es de antes de que pudiera verlo
+        got = G.pause_ack({"paused": False}, [acct("A", 1005 * m, True), acct("B", 1005 * m, False), acct("D", 990 * m, True, age=3600)], 900, 1006 * m)
+        self.assertEqual(got, {"yes": [], "no": [], "unknown": [], "foreign": ["A"]})
+
     def test_alert_folder_missing_and_cash(self):
         with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
             self.assertEqual(self.codes(), {("carpeta", "error")})
@@ -404,6 +539,11 @@ class Guard(PanelCase):
 
 # ---------------------------------------------------------------------------- cuentas
 class Metrics(PanelCase):
+    def test_clock_going_backwards_gives_no_negative_age(self):
+        self.write([line("2026-12-09T15:00:30Z", "state", **STATE)]); I.scan(self.store, self.nt)
+        a = OV.build_overview(self.store, WED_10ET)["accounts"][0]       # el panel cree que son las 15:00:00 y la foto dice 15:00:30
+        self.assertEqual(a["age_s"], 0.0); self.assertFalse(a["open_stale"])
+
     def test_kpis(self):
         k = M.kpis([100.0, -50.0, 30.0, -80.0, 60.0])
         self.assertEqual((k["n"], k["pnl"], k["wr"], k["max_dd"]), (5, 60.0, 0.6, 100.0))
@@ -468,10 +608,11 @@ class DayPlan(PanelCase):
     def at(self, iso):
         return I.parse_utc(iso)
 
-    def normal_day(self):                                                # martes 8 de diciembre de 2026: ni FOMC ni CPI
+    def normal_day(self, gap=(0, 0), **extra):                           # martes 8 de diciembre de 2026: ni FOMC ni CPI
         tr = {**TRADE, "in_et": "2026-12-08 10:35:00", "out_et": "2026-12-08 11:10:00"}
-        self.write([line("2026-12-08T07:30:00Z", "start", **START), line("2026-12-08T07:30:01Z", "state", **{**STATE, "contracts": 2}),
-                    line("2026-12-08T16:10:01Z", "trade", **tr), line("2026-12-08T16:10:02Z", "state", **{**STATE, "contracts": 2, "eq": 25338.6})], name="SIM-1_20261208.jsonl")
+        beats = [line(f"2026-12-08T{m // 60:02d}:{m % 60:02d}:01Z", "state", **{**STATE, "contracts": 2, **extra, "eq": 25300.5 if m < 16 * 60 + 10 else 25338.6})
+                 for m in range(7 * 60 + 30, 16 * 60 + 31, 5) if not (gap[0] <= m < gap[1])]                 # un latido cada 5 minutos, como la estrategia
+        self.write([line("2026-12-08T07:30:00Z", "start", **START), *beats, line("2026-12-08T16:10:01Z", "trade", **tr)], name="SIM-1_20261208.jsonl")
         I.scan(self.store, self.nt)
 
     def test_trading_day(self):
@@ -534,10 +675,45 @@ class DayPlan(PanelCase):
         p = DP.build(self.store, now=self.at("2026-12-12T15:00:00Z"))        # sábado: plan del lunes
         self.assertEqual((p["date"], p["started"], p["traded"]["n"]), ("2026-12-14", False, 0))
         self.assertEqual({r["status"] for r in p["rows"]}, {"pendiente", "no aplica"})
-        p = DP.build(self.store, now=self.at("2026-12-15T16:30:00Z"))        # una semana después sin telemetría: no se afirma que no hubo señal
-        self.assertEqual({r["sig"]: r["status"] for r in p["rows"]}["LON"], "sin datos")
+        p = DP.build(self.store, now=self.at("2026-12-15T16:30:00Z"))        # una semana después, sin una sola foto ese día: no se afirma que no hubo señal
+        self.assertEqual({r["sig"]: r["status"] for r in p["rows"]}["LON"], "no corría")
+        self.assertNotIn("sin señal", {r["status"] for r in p["rows"]})
+        self.assertIn("Sin señal reciente de la estrategia", [f["title"] for f in p["flags"]])
         empty = DP.build(Store(self.tmp / "vacia.sqlite"), now=self.at("2026-12-15T16:30:00Z"))
         self.assertEqual((empty["account"], empty["contracts"], empty["profile"]), (None, 1, "Ultra"))
+        self.assertEqual({r["sig"]: r["status"] for r in empty["rows"]}["LON"], "sin datos")       # sin cuenta no se afirma nada
+
+    def test_covered(self):
+        m = 60_000
+        beats = [0, 5 * m, 10 * m, 15 * m, 40 * m, 45 * m]
+        self.assertTrue(DP.covered(beats, 2 * m, 14 * m, now=100 * m))
+        self.assertTrue(DP.covered(beats, 5 * m, 5 * m, now=100 * m))                   # un setup de un solo minuto
+        self.assertFalse(DP.covered(beats, 10 * m, 42 * m, now=100 * m))                # hueco de 25 minutos en el medio
+        self.assertFalse(DP.covered(beats, 20 * m, 30 * m, now=100 * m))                # toda la ventana cae en el hueco... con una foto 5 min antes
+        self.assertFalse(DP.covered(beats, 60 * m, 70 * m, now=100 * m))                # después de la última foto
+        self.assertTrue(DP.covered(beats, 44 * m, 70 * m, now=50 * m))                  # ventana en curso: se mira hasta ahora
+        self.assertFalse(DP.covered([], 0, m, now=2 * m)); self.assertFalse(DP.covered([30 * m], 0, 10 * m, now=100 * m))
+
+    def test_strategy_off_during_a_window_is_not_a_missing_signal(self):
+        self.normal_day(gap=(9 * 60 + 40, 14 * 60 + 40))                     # apagada de 04:40 a 09:40 de Nueva York
+        p = DP.build(self.store, now=self.at("2026-12-08T16:30:00Z"))
+        st = {r["sig"]: r["status"] for r in p["rows"]}
+        self.assertEqual((st["SO04"], st["LF0430"], st["NF05"], st["LF06"], st["ON07"], st["MOM11"], st["ORB60"]),
+                         ("sin señal", "sin señal", "no corría", "no corría", "no corría", "sin señal", "operó"))
+        flag = [f for f in p["flags"] if f["title"].startswith("La estrategia no estuvo corriendo")]
+        self.assertEqual(len(flag), 1); self.assertIn("NF05", flag[0]["detail"]); self.assertNotIn("MOM11", flag[0]["detail"])
+
+    def test_sizes_come_from_what_the_strategy_reports(self):
+        self.normal_day(qty=3, q_mom1030=8, q_cpi09=8)                       # final de la evaluación: 3 por entrada, 8 en los de winrate alto
+        p = DP.build(self.store, now=self.at("2026-12-08T16:30:00Z"))
+        st = {r["sig"]: r for r in p["rows"]}
+        w = DP.PLAN["setups"]
+        self.assertEqual((p["contracts"], p["size"]), (2, 3))
+        self.assertEqual(st["CRT11"]["qty"], round(w["CRT11"]["lots"] * 3, 2)); self.assertEqual((st["MOM1030"]["qty"], st["CPI09"]["qty"]), (8.0, 8.0))
+        d = DP.PLAN["daily"]["REAL"]
+        self.assertEqual(p["expect"]["full"], round(d["avg"] * 3, 0))
+        self.assertIn("Tamaño actual: 3 por entrada", [f["title"] for f in p["flags"]])
+        self.assertEqual(DP.brief(p)["tamano_por_entrada"], 3)
 
     def test_fomc_cpi_pause_and_trades_outside_the_plan(self):
         self.day(); I.scan(self.store, self.nt)                              # el 9 de diciembre de 2026 es día de FOMC y la cuenta de prueba operó ORB60
@@ -546,11 +722,14 @@ class DayPlan(PanelCase):
         st = {r["sig"]: r["status"] for r in p["rows"]}
         self.assertEqual((p["fomc"], p["expect"], st["ORB60"], st["MOM11"], p["unexpected"], p["news"]), (True, None, "operó", "no opera", ["ORB60"], ["14:00"]))
         titles = [f["title"] for f in p["flags"]]
-        self.assertEqual(titles[:2], ["Día de FOMC", "Noticias con hora: 14:00"]); self.assertIn("Operaciones fuera del plan: ORB60", titles); self.assertIn("En pausa", titles)
+        self.assertEqual(titles[:3], ["Sin señal reciente de la estrategia", "Día de FOMC", "Noticias con hora: 14:00"])      # la última foto es de hace 50 minutos
+        self.assertIn("Operaciones fuera del plan: ORB60", titles); self.assertIn("En pausa", titles)
         p = DP.build(self.store, now=self.at("2026-12-10T12:00:00Z"))        # jueves 10: CPI a las 08:30
         st = {r["sig"]: r for r in p["rows"]}
-        self.assertEqual((p["cpi"], st["CPI09"]["status"], st["CPI09"]["day_freq"], p["armed"]), (True, "pendiente", 1.0, 23))
-        self.assertEqual(DP.build(self.store, now=self.at("2030-01-08T15:00:00Z"))["flags"][0]["title"], "Calendario vencido")
+        # 07:00 de Nueva York sin una sola foto ese día: los seis setups de la madrugada figuran como «no corría» y no cuentan como armados
+        self.assertEqual((p["cpi"], st["CPI09"]["status"], st["CPI09"]["day_freq"], p["armed"]), (True, "pendiente", 1.0, 17))
+        self.assertEqual(sorted(k for k, r in st.items() if r["status"] == "no corría"), ["LF0430", "LF06", "LON", "NF05", "REV06", "SO04"])
+        self.assertIn("Calendario vencido", [f["title"] for f in DP.build(self.store, now=self.at("2030-01-08T15:00:00Z"))["flags"]])
 
     def test_profiles_switch_setups_off(self):
         self.write([line("2026-12-08T07:30:00Z", "start", **{**START, "profile": "WR70Plus"}), line("2026-12-08T07:30:01Z", "state", **{**STATE, "profile": "WR70Plus"})], name="SIM-1_20261208.jsonl")
@@ -579,7 +758,8 @@ class Settings(PanelCase):
             self.assertEqual((got, type(got)), (want, type(want)), k)
         bad = [("llm_backend", "openai"), ("llm_every_hours", 25), ("llm_every_hours", "x"), ("llm_daily_budget_usd", -1), ("llm_daily_budget_usd", float("nan")),
                ("llm_can_pause", "true"), ("llm_can_pause", 1), ("pause_file", "..\\otra\\x.txt"), ("pause_file", "/etc/passwd"), ("pause_file", "C:x.txt"),
-               ("pause_file", ".oculto"), ("pause_file", ""), ("stale_minutes", 1), ("llm_model", "x; rm -rf /"), ("llm_model", 'a"b'), ("llm_model", "m" * 81),
+               ("pause_file", ".oculto"), ("pause_file", ""), ("pause_file", "Config.xml"), ("pause_file", "pausa"),
+               ("pause_file", "nqmaster_prop_Sim101.txt"), ("pause_file", "NQMaster_edge_Sim101.TXT"), ("pause_file", "p" * 90 + ".txt"), ("stale_minutes", 1), ("llm_model", "x; rm -rf /"), ("llm_model", 'a"b'), ("llm_model", "m" * 81),
                ("inventado", 1), ("supervisor_report", {})]
         for k, v in bad:
             with self.assertRaises(ST.SettingError, msg=f"{k}={v!r}"):
@@ -684,7 +864,7 @@ class Supervisor(PanelCase):
     def test_snapshot(self):
         snap = SUP.snapshot(self.store, WED_10ET + 41 * 60_000)
         txt = json.dumps(snap, ensure_ascii=False)
-        self.assertEqual(snap["cuentas"][0]["account"], "SIM-1"); self.assertAlmostEqual(snap["cuentas"][0]["colchon"], 938.6)
+        self.assertEqual(snap["cuentas"][0]["account"], "SIM-1"); self.assertAlmostEqual(snap["cuentas"][0]["colchon_con_lo_abierto"], 938.6)
         self.assertEqual(snap["permisos"], {"puede_pausar": False})
         self.assertIs(snap["demo"], False); self.assertIs(snap["cuentas"][0]["inactiva"], False)
         self.assertTrue(snap["mercado_abierto"]); self.assertEqual(snap["eventos"][0]["texto"], "Order rejected by broker")
@@ -855,6 +1035,43 @@ class Demo(PanelCase):
 
 
 # ---------------------------------------------------------------------------- archivos estáticos y alcance del paquete
+class Migration(unittest.TestCase):
+    """Una base creada por la versión anterior del panel se abre con la nueva sin perder nada."""
+
+    OLD = """
+    CREATE TABLE trades (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT, sig TEXT, dir INTEGER, qty INTEGER, in_px REAL, out_px REAL, pnl REAL, comm REAL,
+                         in_et TEXT, out_et TEXT, day TEXT, exit_name TEXT, source TEXT, UNIQUE (account, sig, in_et, out_et, qty, in_px, out_px));
+    CREATE TABLE state (account TEXT, ts INTEGER, eq REAL, un REAL, start REAL, thr REAL, peak REAL, day0 REAL, best REAL, mode TEXT, preset TEXT, profile TEXT,
+                        pos INTEGER, paused INTEGER, status TEXT, target REAL, payout_at REAL, dd REAL, contracts INTEGER, sim INTEGER, PRIMARY KEY (account, ts));
+    CREATE INDEX ix_trades_day ON trades (day);
+    INSERT INTO trades (account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source) VALUES
+        ('SIM-1','ORB60',1,1,21500.25,21520.25,38.1,1.9,'2026-12-09 10:05:00','2026-12-09 10:40:00','2026-12-09','Profit target','telemetry'),
+        ('Sim101','VW13',-1,2,21510,21525,-63.8,3.8,'2026-12-10 13:05:00','2026-12-10 13:20:00','2026-12-10','Stop loss','csv');
+    INSERT INTO state (account, ts, eq, un, pos, paused, contracts, sim) VALUES ('SIM-1', 1796799601000, 25300.5, 0, 0, 0, 1, 1);
+    """
+
+    def test_old_database_is_upgraded_in_place(self):
+        import sqlite3
+        tmp = Path(tempfile.mkdtemp(prefix="nqpanel_mig_")); self.addCleanup(shutil.rmtree, tmp, True)
+        db = sqlite3.connect(str(tmp / "nqpanel.sqlite")); db.executescript(self.OLD); db.commit(); db.close()
+        st = Store(tmp / "nqpanel.sqlite"); self.addCleanup(st.close)
+        self.assertEqual([(t["sig"], t["pnl"], t["source"], t["src"], t["dup"]) for t in st.q("SELECT * FROM trades ORDER BY id")],
+                         [("ORB60", 38.1, "telemetry", None, 0), ("VW13", -63.8, "csv", None, 0)])
+        s = st.q("SELECT * FROM state")[0]
+        self.assertEqual((s["eq"], s["spos"], s["qty"], s["q_mom1030"]), (25300.5, None, None, None))
+        nt = tmp / "nt"; (nt / I.TELE_DIR).mkdir(parents=True)
+        (nt / I.TELE_DIR / "SIM-1_20261211.jsonl").write_text("".join(line("2026-12-11T15:40:01Z", "trade", **dict(TRADE, in_et="2026-12-11 10:05:00", out_et="2026-12-11 10:40:00")) + "\n"
+                                                                    for _ in range(2)), encoding="utf-8")
+        self.assertEqual(I.scan(st, nt)["trades"], 2)                    # la restricción vieja por contenido ya no está: dos idénticas entran
+        (nt / I.TELE_DIR / "SIM-1_20261209.jsonl").write_text(line("2026-12-09T15:40:01Z", "trade", **TRADE) + "\n", encoding="utf-8")
+        self.assertEqual(I.scan(st, nt)["trades"], 0)                    # la que ya estaba de antes (sin línea de origen) no se duplica: se reemplaza
+        self.assertEqual(st.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 4)
+        st.close()
+        st2 = Store(tmp / "nqpanel.sqlite"); self.addCleanup(st2.close)  # abrirla otra vez no cambia nada
+        self.assertEqual(st2.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 4)
+        self.assertEqual(st2.q("SELECT name FROM sqlite_master WHERE name='trades_old'"), [])
+
+
 class Static(unittest.TestCase):
     STATIC = ROOT / "nqpanel" / "static"
 
