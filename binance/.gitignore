@@ -1,0 +1,10 @@
+# datos, estado y secretos: nunca al repo
+/data/
+/state/
+.env
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+__pycache__/
+*.pyc
+.pytest_cache/
