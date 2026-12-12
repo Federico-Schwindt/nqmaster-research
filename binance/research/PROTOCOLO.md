@@ -84,3 +84,22 @@ capital propio? El movimiento del subyacente es el mismo; lo que cambia es el co
 - Aceptación (la de NQMaster): PF neto ≥ 1,2 y ≥ 1,1 con costos × 1,5.
 - Seguimiento: en 2026-04-06 → 2026-09-25 cada trade se re-precia con las velas de 1 minuto
   de `QQQUSDT` en los mismos minutos y se compara con MNQ (correlación, pendiente, suma).
+
+## Anexo G (2026-12-12, antes de calcular): stop de catástrofe por posición
+
+**Motivo.** El peor día de la manga aceptada (`B|k14|mom|N20`, 2026-11-13, −7,4 %) salió de un
+corto de 2 % del capital en `AKEUSDT`, que subió 350 % en el día con volumen real. La pérdida
+de un corto no tiene techo y un tope de peso no la acota. La idea nace de mirar el OOS: por eso
+el parámetro se elige solo en IS y se declara que la comprobación OOS no es limpia.
+
+- **Regla.** Por posición, precio de referencia = precio del último rebalanceo (00:00 UTC).
+  Si el movimiento en contra llega a `X` (corto: máximo ≥ ref × (1 + X); largo: mínimo ≤
+  ref × (1 − X)) se cierra la posición entera y no se reabre hasta el rebalanceo siguiente.
+- **Ejecución en el backtest.** Al cierre de la primera vela de 1 h que tocó el nivel (no al
+  nivel), con comisión taker y 4 × el slippage de su escalón de liquidez.
+- **Grilla.** `X` ∈ {0,30; 0,50; 1,00}. Solo sobre la manga aceptada, banda 0, mismos costos.
+- **Elección.** El `X` de mayor Sharpe IS.
+- **Aceptación.** (1) Sharpe IS ≥ base − 0,05; (2) Sharpe OOS ≥ base − 0,05; (3) el peor día
+  OOS mejora. Con las tres, el stop pasa a ser el valor por defecto en vivo. Si falla alguna,
+  queda apagado por defecto, disponible como ajuste, y se informa cuánto cuesta la protección.
+- **Se reportan los tres `X`** con IS y OOS, cantidad de stops y el peor día de cada uno.
