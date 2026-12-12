@@ -49,7 +49,10 @@ class SimResult:
 
 
 def simulate(sp: StepPanel, W: np.ndarray, liq_rank: np.ndarray, cost: CostModel | None = None,
-             band: float = 0.0, keep_weights: bool = False) -> SimResult:
+             band: float = 0.0, keep_weights: bool = False, stop: float = 0.0, stop_exit=None,
+             stop_slip_mult: float = 4.0) -> SimResult:
+    """`stop` > 0 activa el stop de catástrofe por posición (anexo G): si el movimiento en contra desde el
+    rebalanceo llega a `stop`, la posición sale al precio que devuelve `stop_exit(r, i, stop, es_corto)`."""
     cost = cost or CostModel()
     R, N = W.shape
     side = cost.per_side(liq_rank)
@@ -57,6 +60,7 @@ def simulate(sp: StepPanel, W: np.ndarray, liq_rank: np.ndarray, cost: CostModel
     out = {k: np.zeros(R - 1) for k in ("ret", "gross", "funding", "cost", "turnover", "lev", "net", "npos")}
     WW = np.zeros((R - 1, N)) if keep_weights else None
     px, last, G = sp.px, sp.last, sp.G
+    stops: list[tuple] = []
     for r in range(R - 1):
         tradable = np.isfinite(px[r])
         tgt = np.where(tradable, np.nan_to_num(W[r]), 0.0)
@@ -74,6 +78,20 @@ def simulate(sp: StepPanel, W: np.ndarray, liq_rank: np.ndarray, cost: CostModel
         with np.errstate(all="ignore"):
             ret = np.where(held, exitp / px[r] - 1.0, 0.0)
         ret = np.nan_to_num(ret)
+        c_stop, out_i = 0.0, []
+        if stop > 0.0:
+            with np.errstate(all="ignore"):
+                adv = np.where(w < 0, sp.Hi[r + 1] / px[r] - 1.0, np.where(w > 0, 1.0 - sp.Lo[r + 1] / px[r], 0.0))
+            for i in np.flatnonzero(held & ~dead & np.isfinite(adv) & (adv >= stop)):
+                pe = stop_exit(r, int(i), stop, bool(w[i] < 0))
+                if pe is None:
+                    continue
+                ret[i] = pe / px[r, i] - 1.0
+                slip = float(np.nan_to_num(side[r, i], nan=cost.fee * cost.mult)) - cost.fee * cost.mult
+                c_stop += abs(w[i] * (1.0 + ret[i])) * (cost.fee * cost.mult + stop_slip_mult * slip)
+                out_i.append(int(i))
+                stops.append((int(sp.t[r]), int(i), float(w[i]), float(ret[i])))
+        c += c_stop
         g = float(np.sum(w * ret))
         fnd = -float(np.sum(w * G[r]))
         if dead.any():                                    # liquidación del delistado: paga la salida
@@ -86,11 +104,13 @@ def simulate(sp: StepPanel, W: np.ndarray, liq_rank: np.ndarray, cost: CostModel
             WW[r] = w
         w = w * (1.0 + ret) / max(1.0 + pr, 1e-9)
         w[dead] = 0.0
+        if out_i:
+            w[out_i] = 0.0
         if 1.0 + pr <= 0.0:                               # cuenta en cero: se detiene
             for k in out:
                 out[k][r + 1:] = 0.0
             break
-    return SimResult(sp.t[:-1], weights=WW, **out)
+    return SimResult(sp.t[:-1], weights=WW, meta={"stops": stops}, **out)
 
 
 def metrics(res: SimResult, r0: int = 0, r1: int | None = None, steps_per_year: float = YEAR_DAYS) -> dict:

@@ -44,6 +44,11 @@ def test_replay_matches_the_research_engine(panels, store):
     assert eq[-1] / 10_000.0 - 1.0 == pytest.approx(np.prod(1 + res.ret) - 1.0, abs=1e-5)
     assert store.q("SELECT COUNT(*) n FROM orders WHERE status!='FILLED'")[0]["n"] == 0
     assert run.broker.fees_paid == pytest.approx(store.q("SELECT SUM(fee) f FROM fills")[0]["f"])
+    d = store.q("SELECT date, ret, fees, gross FROM daily ORDER BY date")        # el diario es de cierre a cierre y cae en su fecha
+    assert len(d) == len(res.ret) and d[0]["date"] == str(np.datetime64(int(sp.t[r0]), "ms"))[:10]
+    assert np.abs(np.array([x["ret"] for x in d]) - res.ret).max() < 1e-6
+    closed = store.q("SELECT SUM(fee) f FROM fills WHERE ts < ?", (int(sp.t[r1 - 1]),))[0]["f"]      # el último día sigue abierto
+    assert sum(x["fees"] for x in d) == pytest.approx(closed, rel=1e-9) and max(x["gross"] for x in d) > 0.5
 
 
 def _runner(store, cash=10_000.0):
@@ -83,6 +88,36 @@ def test_drawdown_triggers_the_kill_switch(store):
     assert store.q("SELECT COUNT(*) n FROM decisions WHERE actor='risk' AND action='kill'")[0]["n"] == 1
 
 
+def test_position_stop_closes_a_squeezed_short_and_leaves_the_rest(store):
+    run, br = _runner(store)
+    run.mark(1_000)
+    run.rebalance(1_000, {"BTCUSDT": 0.2, "ETHUSDT": -0.1})
+    assert run.check_stops(2_000) == 0
+    br.set_marks({"BTCUSDT": 60.0, "ETHUSDT": 99.0})                 # BTC −40 % (largo), ETH +98 % (corto): ninguno llega a 100 %
+    assert run.check_stops(3_000) == 0
+    br.set_marks({"BTCUSDT": 60.0, "ETHUSDT": 101.0})                # el corto ya va +102 % en contra
+    assert run.check_stops(4_000) == 1 and set(br.positions()) == {"BTCUSDT"}
+    d = store.q("SELECT actor, action, applied FROM decisions")[-1]
+    assert (d["actor"], d["action"], d["applied"]) == ("risk", "position_stop", 1)
+    assert store.q("SELECT reason FROM orders ORDER BY id DESC LIMIT 1")[0]["reason"] == "stop de catástrofe"
+    assert run.check_stops(5_000) == 0                               # no se reabre ni se repite
+    ST.apply(store, "position_stop", 0.0)                            # apagado: no actúa
+    br.set_marks({"BTCUSDT": 1.0, "ETHUSDT": 101.0})
+    assert run.check_stops(6_000) == 0
+
+
+def test_rebase_after_a_withdrawal_does_not_trip_the_kill_switch(store):
+    run, br = _runner(store)
+    run.mark(1_000)
+    br.cash -= 4_000.0                                       # retiro del 40 %: sin declarar, sería un drawdown
+    store.set("risk_rebase", True, by="human")
+    run.mark(2_000)
+    assert ST.load(store)["kill"] is False and run.risk.peak_equity == pytest.approx(6_000.0) and store.get("risk_rebase") is None
+    br.cash -= 2_000.0                                       # sin declarar: el interruptor salta
+    run.mark(3_000)
+    assert ST.load(store)["kill"] is True
+
+
 def test_daily_loss_limit_pauses_only_that_day():
     st = RK.RiskState()
     s = dict(ST.DEFAULTS)
@@ -92,6 +127,9 @@ def test_daily_loss_limit_pauses_only_that_day():
     assert RK.trading_allowed(st, "2026-01-01", s)[0] is False
     RK.check_equity(st, 95.0, "2026-01-02", s)
     assert RK.trading_allowed(st, "2026-01-02", s)[0] is True
+    assert RK.check_equity(st, 92.0, "2026-01-03", s) == []                      # −3,2 % contra el cierre anterior (95): no llega
+    assert [a for a, _ in RK.check_equity(st, 91.0, "2026-01-03", s)] == ["pause_day"]   # −4,2 %: el hueco de la noche cuenta
+    assert RK.RiskState.load({"day": "x", "campo_viejo": 1}).day == "x"
 
 
 def test_clamp_never_increases_and_respects_hard_caps():

@@ -237,6 +237,20 @@ No estaba en la grilla: se miró **después** de ver los resultados, así que no
 | 1,00 % | 1,25 | 0,86 | +14,9 % | 118× | -9,7 % |
 | 2,00 % | 1,49 | 0,95 | +16,7 % | 99× | -8,1 % |
 
+## Stop de catástrofe por posición (anexo G, registrado antes de calcular)
+
+Motivo: el peor día de `B|k14|mom|N20` fue un corto de 2 % del capital en una moneda que subió 350 % en un día (2026-11-13, movimiento real con volumen). La pérdida de un corto no tiene techo. Regla: si una posición va `X` en contra desde el último rebalanceo, se cierra y no se reabre hasta el siguiente. En el backtest sale al cierre de la primera vela de 1 h que tocó el nivel, con 4 × el slippage normal.
+
+| X | Sharpe IS | CAGR IS | Peor día IS | Stops IS | Sharpe OOS | CAGR OOS | maxDD OOS | Peor día OOS | Stops OOS |
+|---|---|---|---|---|---|---|---|---|---|
+| sin stop | 1,22 | +25,0 % | -4,4 % | 0 | 0,76 | +13,0 % | -20,8 % | -7,4 % | 0 |
+| 30 % | 1,24 | +25,9 % | -4,3 % | 144 | 0,83 | +14,0 % | -20,3 % | -5,0 % | 137 |
+| 50 % | 1,21 | +25,0 % | -5,1 % | 24 | 0,89 | +15,2 % | -21,0 % | -5,3 % | 43 |
+| 100 % ◀ elegido en IS | 1,25 | +25,9 % | -4,3 % | 4 | 0,92 | +16,0 % | -20,8 % | -5,3 % | 3 |
+
+Veredicto por la regla registrada: **aceptado** (Sharpe IS y OOS no bajan más de 0,05 y el peor día OOS mejora). Con X = 100 % actuó 7 veces en 7 años (7 cortos, 0 largos).
+Cómo leerlo: la mejora del Sharpe OOS sale casi toda de un solo evento, y la idea nació de mirar ese evento, así que **no** cuenta como edge. Las cifras de la manga que usa el plan siguen siendo las de la tabla sin stop. El stop queda prendido en vivo porque acota una pérdida que no tiene techo y en 7 años no costó nada.
+
 ## ¿Puede ser suerte?
 
 Sin edge bruto, con estos costos el Sharpe esperado sería -0,58 y el error estándar sobre 2,9 años 0,59. La probabilidad de que una manga sin edge pase el corte OOS por azar es 3,2 %; de que pase al menos una de las 4 familias direccionales, 12,2 %. Es bajo pero no es cero: por eso el plan arranca en papel y con poco capital.

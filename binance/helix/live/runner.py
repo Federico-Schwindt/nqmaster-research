@@ -27,7 +27,8 @@ def day_of(ms: int) -> str:
 class Runner:
     def __init__(self, store: Store, broker: Broker):
         self.store, self.broker = store, broker
-        self.risk = RK.RiskState(**(store.get("risk_state") or {}))
+        self.risk = RK.RiskState.load(store.get("risk_state"))
+        self._last_gross = 0.0
         self._day_fees = self._day_funding = self._day_turnover = 0.0
         self._day_trades = 0
         self._last_funding_total = getattr(broker, "funding_paid", 0.0)
@@ -49,8 +50,12 @@ class Runner:
         net = sum(p.notional for p in pos.values())
         upnl = sum(p.upnl for p in pos.values())
         day = day_of(now_ms)
+        if self.store.get("risk_rebase"):                    # depósito o retiro declarado por el humano
+            self.risk.peak_equity = self.risk.day_start_equity = self.risk.last_equity = eq
+            self.store.x("DELETE FROM settings WHERE key='risk_rebase'")
+            self.store.event("warn", "risk", "rebase", f"referencia de drawdown reiniciada en {eq:.2f}", ts=now_ms)
         if self.risk.day and day != self.risk.day:
-            self.close_day(self.risk.day, self._last_equity if hasattr(self, "_last_equity") else eq)
+            self.close_day(self.risk.day, self.risk.last_equity or eq)
         for action, why in RK.check_equity(self.risk, eq, day, s):
             if action == "kill" and not s.get("kill"):
                 self.store.set("kill", True, by="risk")
@@ -68,7 +73,7 @@ class Runner:
         if write_equity:
             self.store.x("INSERT OR REPLACE INTO equity (ts, equity, gross, net, upnl, mode) VALUES (?,?,?,?,?,?)",
                          (now_ms, eq, gross / eq if eq else 0.0, net / eq if eq else 0.0, upnl, self.broker.mode))
-        self._last_equity = eq
+        self._last_gross = gross / eq if eq else 0.0
         self.store.beat("runner", {"mode": self.broker.mode, "equity": eq, "positions": len(pos)})
         return eq
 
@@ -79,11 +84,62 @@ class Runner:
         self._last_funding_total = fund_total
         pnl = equity_end - start
         self.store.x("INSERT OR REPLACE INTO daily (date, equity, pnl, ret, fees, funding, turnover, trades, gross) VALUES (?,?,?,?,?,?,?,?,?)",
-                     (day, equity_end, pnl, pnl / start if start else 0.0, self._day_fees, funding, self._day_turnover, self._day_trades, 0.0))
+                     (day, equity_end, pnl, pnl / start if start else 0.0, self._day_fees, funding, self._day_turnover, self._day_trades, self._last_gross))
         self._day_fees = self._day_turnover = 0.0
         self._day_trades = 0
 
     # ------------------------------------------------------------------ órdenes
+    def _send(self, now_ms: int, sym: str, side: str, qty: float, reduce_only: bool, mark: float, reason: str, eq: float) -> bool:
+        """Una orden a mercado con su registro. Una orden rechazada no frena al resto: queda en la bitácora."""
+        self._seq += 1
+        cid = f"hx{dt.datetime.fromtimestamp(now_ms / 1000, dt.UTC):%y%m%d%H}-{sym[:14]}-{self._seq % 100000}"
+        oid = self.store.x("INSERT INTO orders (ts, venue, symbol, side, qty, price, type, status, client_id, reason, mode) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                           (now_ms, "um", sym, side, qty, mark, "MARKET", "NEW", cid, reason, self.broker.mode))
+        try:
+            fill = self.broker.market_order(sym, side, qty, reduce_only=reduce_only, client_id=cid)
+        except Exception as e:
+            self.store.x("UPDATE orders SET status='REJECTED' WHERE id=?", (oid,))
+            self.store.event("error", "runner", "order_error", f"{sym} {side} {qty}: {str(e)[:200]}", ts=now_ms)
+            return False
+        if fill is None:
+            self.store.x("UPDATE orders SET status='SKIPPED' WHERE id=?", (oid,))
+            return False
+        self.store.x("UPDATE orders SET status='FILLED', exch_id=?, price=? WHERE id=?", (fill.exch_id, fill.price, oid))
+        self.store.x("INSERT INTO fills (ts, venue, symbol, side, qty, price, fee, realized, order_id, mode) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     (now_ms, "um", sym, side, fill.qty, fill.price, fill.fee, fill.realized, oid, self.broker.mode))
+        self._day_fees += fill.fee
+        self._day_turnover += abs(fill.qty * fill.price) / eq if eq else 0.0
+        self._day_trades += 1
+        return True
+
+    def check_stops(self, now_ms: int) -> int:
+        """Stop de catástrofe (anexo G): cierra la posición que va `position_stop` en contra desde el último rebalanceo.
+        No se reabre hasta el rebalanceo siguiente. Solo en vivo: el replay diario no ve el intradía."""
+        s = self.settings()
+        x = float(s.get("position_stop", 0.0))
+        st = self.store.get("stop_ref") or {}
+        ref = st.get("ref") or {}
+        if x <= 0.0 or not ref:
+            return 0
+        eq, n = float(self.broker.equity()), 0
+        for sym, p in list(self.broker.positions().items()):
+            r0 = ref.get(sym)
+            if not r0 or not p.mark:
+                continue
+            adv = (p.mark / r0 - 1.0) * (-1.0 if p.qty > 0 else 1.0)
+            if adv < x:
+                continue
+            ok = self._send(now_ms, sym, "SELL" if p.qty > 0 else "BUY", abs(p.qty), True, p.mark, "stop de catástrofe", eq)
+            why = f"{sym}: {adv:.0%} en contra desde el rebalanceo (tope {x:.0%}); {'posición cerrada' if ok else 'no se pudo cerrar, se reintenta'}"
+            self.store.decision("risk", "position_stop", {"symbol": sym, "adverse": round(adv, 4)}, why, ok, ts=now_ms)
+            self.store.event("warn" if ok else "error", "risk", "position_stop", why, ts=now_ms)
+            if ok:
+                ref.pop(sym, None)
+                n += 1
+        if n:
+            self.store.set("stop_ref", {**st, "ref": ref})
+        return n
+
     def rebalance(self, now_ms: int, targets: dict[str, float], per_sleeve: dict[str, dict[str, float]] | None = None,
                   reason: str = "rebalanceo") -> dict:
         """Lleva la cartera a `targets` (fracción del capital por símbolo). Devuelve un resumen."""
@@ -117,28 +173,9 @@ class Runner:
             reduce_only = closing or (cur != 0.0 and (cur > 0) == (tgt > 0) and abs(tgt) < abs(cur))
             plan.append((sym, "BUY" if d > 0 else "SELL", abs(d), reduce_only, m, cur))
         plan.sort(key=lambda p: (not p[3], p[0]))            # primero lo que reduce riesgo
-        n_ok = 0
-        for sym, side, qty, ro, m, cur in plan:
-            self._seq += 1
-            cid = f"hx{dt.datetime.fromtimestamp(now_ms / 1000, dt.UTC):%y%m%d%H}-{sym[:14]}-{self._seq % 100000}"
-            oid = self.store.x("INSERT INTO orders (ts, venue, symbol, side, qty, price, type, status, client_id, reason, mode) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                               (now_ms, "um", sym, side, qty, m, "MARKET", "NEW", cid, reason, self.broker.mode))
-            try:
-                fill = self.broker.market_order(sym, side, qty, reduce_only=ro, client_id=cid)
-            except Exception as e:  # una orden rechazada no frena al resto; queda en la bitácora
-                self.store.x("UPDATE orders SET status='REJECTED' WHERE id=?", (oid,))
-                self.store.event("error", "runner", "order_error", f"{sym} {side} {qty}: {str(e)[:200]}", ts=now_ms)
-                continue
-            if fill is None:
-                self.store.x("UPDATE orders SET status='SKIPPED' WHERE id=?", (oid,))
-                continue
-            self.store.x("UPDATE orders SET status='FILLED', exch_id=?, price=? WHERE id=?", (fill.exch_id, fill.price, oid))
-            self.store.x("INSERT INTO fills (ts, venue, symbol, side, qty, price, fee, realized, order_id, mode) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                         (now_ms, "um", sym, side, fill.qty, fill.price, fill.fee, fill.realized, oid, self.broker.mode))
-            self._day_fees += fill.fee
-            self._day_turnover += abs(fill.qty * fill.price) / eq if eq else 0.0
-            self._day_trades += 1
-            n_ok += 1
+        n_ok = sum(self._send(now_ms, sym, side, qty, ro, m, reason, eq) for sym, side, qty, ro, m, cur in plan)
+        if not s.get("kill"):                                # referencia del stop por posición: precio de este rebalanceo
+            self.store.set("stop_ref", {"day": day, "ref": {k: p.mark for k, p in self.broker.positions().items() if p.mark}})
         if per_sleeve is not None:
             rows = [(now_ms, sid, sym, w) for sid, ws in per_sleeve.items() for sym, w in ws.items()]
             self.store.xm("INSERT OR REPLACE INTO targets (ts, sleeve, symbol, weight) VALUES (?,?,?,?)", rows)
@@ -178,21 +215,22 @@ def replay(store: Store, sp, W: np.ndarray, rank: np.ndarray, r0: int, r1: int, 
             if not np.isfinite(px[i]):
                 f = br.settle(sym, float(sp.last[r, i]))
                 if f:
+                    run._day_fees += f.fee
                     store.x("INSERT INTO fills (ts, venue, symbol, side, qty, price, fee, realized, order_id, mode) VALUES (?,?,?,?,?,?,?,?,?,?)",
                             (now, "um", sym, f.side, f.qty, f.price, f.fee, f.realized, None, br.mode))
                 store.event("warn", "runner", "delist", f"{sym} dejó de cotizar: liquidado a {sp.last[r, i]:.6g}", ts=now)
         ok = np.isfinite(px)
         br.set_marks({sp.sym[i]: float(px[i]) for i in np.flatnonzero(ok)})
         br.slip_of = {sp.sym[i]: float(side[r, i] - cost.fee * cost.mult) for i in np.flatnonzero(ok & np.isfinite(side[r]))}
+        if r > r0:
+            run.mark(now - 1, write_equity=False)            # cierre del día anterior: el P&L queda en su fecha
         run.mark(now)
         tg = {sp.sym[i]: float(W[r, i]) for i in np.flatnonzero((np.abs(W[r]) > 1e-9) & ok)}
         ps = {k: {sp.sym[i]: float(v[r, i]) for i in np.flatnonzero((np.abs(v[r]) > 1e-9) & ok)} for k, v in (per or {}).items()}
         run.rebalance(now, tg, ps)
         if on_step:
             on_step(run, r)
-    if run.risk.day:
-        run.close_day(run.risk.day, float(br.equity()))
-    return run
+    return run                                               # el último día queda abierto: todavía no cerró
 
 
 # ---------------------------------------------------------------------- vivo
@@ -294,6 +332,8 @@ class Live:
             self.broker.set_marks({x["symbol"]: float(x["markPrice"]) for x in pi})
             self._paper_funding(pi, now)
         self.run.mark(now)
+        if not s.get("kill") and self.run.check_stops(now):
+            self.run.mark(now)
         last = self.store.get("last_rebalance") or {}
         hour = dt.datetime.fromtimestamp(now / 1000, dt.UTC).hour
         if s.get("kill") and self.broker.positions():
@@ -315,6 +355,8 @@ class Live:
 
 def live_loop(store: Store, poll_s: int = 60, once: bool = False) -> None:
     """Bucle del servidor. Un error puntual queda en la bitácora y el bucle sigue."""
+    if store.get("replay"):                                  # no se mezcla una historia reproducida con operación nueva
+        raise SystemExit("el estado contiene una historia reproducida (replay). Corré `python -m helix reset --yes` antes de operar.")
     s = ST.load(store)
     broker, client, types = make_broker(store, s)
     live = Live(store, broker, client, types)

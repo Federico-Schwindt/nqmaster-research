@@ -36,6 +36,7 @@ DEFAULTS: dict[str, Any] = {
     "no_trade_band": 0.01,            # no opera diferencias de peso menores a 1 % del capital
     "daily_loss_limit": 0.04,         # pérdida diaria que pausa hasta el día siguiente
     "drawdown_kill": 0.25,            # caída desde el máximo que activa el interruptor
+    "position_stop": 1.0,             # cierra una posición que va 100 % en contra desde el rebalanceo (0 = apagado; anexo G)
     "require_validated": True,        # solo operan mangas con veredicto ACEPTADA en la investigación
     "sleeves": {},                    # {id: {"enabled": bool, "alloc": float}} lo llena la investigación
     "llm_backend": "off",             # off | claude_code (suscripción) | api (ANTHROPIC_API_KEY)
@@ -59,6 +60,7 @@ LIMITS = {  # (mínimo, máximo) de lo que acepta el panel
     "no_trade_band": (0.0, 0.10),
     "daily_loss_limit": (HARD["min_daily_loss_limit"], HARD["max_daily_loss_limit"]),
     "drawdown_kill": (0.05, HARD["max_drawdown_kill"]),
+    "position_stop": (0.0, 5.0),
     "llm_every_hours": (1, 168),
     "llm_daily_budget_usd": (0.0, 100.0),
     "ml_retrain_days": (7, 180),

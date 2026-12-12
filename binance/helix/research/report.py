@@ -257,6 +257,24 @@ def write_md(res: dict) -> str:
             for k, v in bb.items():
                 A(f"| {_pu(float(k), 2)} | {_f(v['IS']['sharpe'])} | {_f(v['OOS']['sharpe'])} | {_pc(v['OOS']['cagr'])} | {_f(v['OOS']['turnover_yr'], 0)}× | {_pc(-v['OOS']['cost_yr'])} |")
             A("")
+    if ex.get("stop"):
+        sx = ex["stop"]
+        A("## Stop de catástrofe por posición (anexo G, registrado antes de calcular)\n")
+        A(f"Motivo: el peor día de {_t(sx['config']).replace(chr(92), '')} fue un corto de 2 % del capital en una moneda que subió 350 % en un día (2026-11-13, movimiento real con volumen). "
+          "La pérdida de un corto no tiene techo. Regla: si una posición va `X` en contra desde el último rebalanceo, se cierra y no se reabre hasta el siguiente. "
+          "En el backtest sale al cierre de la primera vela de 1 h que tocó el nivel, con 4 × el slippage normal.\n")
+        A("| X | Sharpe IS | CAGR IS | Peor día IS | Stops IS | Sharpe OOS | CAGR OOS | maxDD OOS | Peor día OOS | Stops OOS |")
+        A("|---|---|---|---|---|---|---|---|---|---|")
+        for k, v in sx["grid"].items():
+            lab = "sin stop" if k == "0" else _pu(float(k), 0)
+            A(f"| {lab}{' ◀ elegido en IS' if k != '0' and float(k) == sx['pick'] else ''} | {_f(v['IS']['sharpe'])} | {_pc(v['IS']['cagr'])} | {_pc(v['IS']['worst_day'])} | {v['IS']['stops']} | "
+              f"{_f(v['OOS']['sharpe'])} | {_pc(v['OOS']['cagr'])} | {_pc(v['OOS']['maxdd'])} | {_pc(v['OOS']['worst_day'])} | {v['OOS']['stops']} |")
+        A("")
+        pk = sx["grid"][f"{sx['pick']:g}"]
+        A(f"Veredicto por la regla registrada: **{'aceptado' if sx['accepted'] else 'no aceptado'}** (Sharpe IS y OOS no bajan más de 0,05 y el peor día OOS mejora). "
+          f"Con X = {_pu(sx['pick'], 0)} actuó {pk['IS']['stops'] + pk['OOS']['stops']} veces en 7 años ({pk['cortos']} cortos, {pk['largos']} largos).")
+        A("Cómo leerlo: la mejora del Sharpe OOS sale casi toda de un solo evento, y la idea nació de mirar ese evento, así que **no** cuenta como edge. "
+          "Las cifras de la manga que usa el plan siguen siendo las de la tabla sin stop. El stop queda prendido en vivo porque acota una pérdida que no tiene techo y en 7 años no costó nada.\n")
     if ex.get("false_positive"):
         fp = ex["false_positive"]
         A("## ¿Puede ser suerte?\n")

@@ -114,9 +114,9 @@ def cmd_replay(a) -> int:
     if store.q("SELECT 1 FROM equity LIMIT 1") and not a.reset:
         print("ya hay historia en el estado; usá --reset para reemplazarla (borra equity, órdenes y posiciones de papel)")
         return 1
-    for t in ("equity", "daily", "positions", "orders", "fills", "targets"):
+    for t in TRADE_TABLES:
         store.x(f"DELETE FROM {t}")
-    for k in ("risk_state", "paper_state", "last_rebalance", "rebalance_attempt"):
+    for k in TRADE_KEYS:
         store.x("DELETE FROM settings WHERE key=?", (k,))
     store.x("DELETE FROM events WHERE source IN ('runner','risk')")
     sp = build_steps(24, int(s["rebalance_hour_utc"]), 0, end=a.end)
@@ -137,6 +137,35 @@ def cmd_replay(a) -> int:
     eq = store.q("SELECT equity FROM equity ORDER BY ts DESC LIMIT 1")[0]["equity"]
     print(f"replay {a.start} -> {a.end}: {r1 - r0} días en {time.time() - t0:.0f}s, mangas {list(sleeves)}, "
           f"capital {s['capital_base']:.0f} -> {eq:.2f} USDT, grafo {g}")
+    return 0
+
+
+TRADE_TABLES = ("equity", "daily", "positions", "orders", "fills", "targets")
+TRADE_KEYS = ("risk_state", "paper_state", "last_rebalance", "rebalance_attempt", "replay", "market_context", "ml_live", "stop_ref")
+
+
+def cmd_reset(a) -> int:
+    """Borra la historia de operación (papel o replay) y deja investigación, ajustes, decisiones y grafo."""
+    from .brain import graph
+    if not a.yes:
+        print("borra equity, diario, posiciones de papel, órdenes y fills del estado local. No toca la cuenta de Binance.\nrepetí con --yes para confirmar")
+        return 1
+    store = Store()
+    for t in TRADE_TABLES:
+        store.x(f"DELETE FROM {t}")
+    for k in TRADE_KEYS:
+        store.x("DELETE FROM settings WHERE key=?", (k,))
+    store.event("warn", "cli", "reset", "historia de operación borrada desde la línea de comandos")
+    print("estado limpio:", graph.rebuild(store))
+    return 0
+
+
+def cmd_rebase(a) -> int:
+    """Después de depositar o retirar: el máximo y el inicio del día pasan a ser la equity actual."""
+    store = Store()
+    store.set("risk_rebase", True, by="human")
+    store.decision("human", "rebase", {}, "depósito o retiro: se reinicia la referencia de drawdown", True)
+    print("pedido registrado: el corredor reinicia la referencia de drawdown en la próxima valuación")
     return 0
 
 
@@ -206,6 +235,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("panel"); p.set_defaults(fn=cmd_panel)
     p = sub.add_parser("supervisor"); p.add_argument("--backend", choices=["claude_code", "api"]); p.add_argument("--dry", action="store_true")
     p.set_defaults(fn=cmd_supervisor)
+    p = sub.add_parser("reset"); p.add_argument("--yes", action="store_true"); p.set_defaults(fn=cmd_reset)
+    p = sub.add_parser("rebase"); p.set_defaults(fn=cmd_rebase)
     p = sub.add_parser("status"); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("set"); p.add_argument("key"); p.add_argument("value"); p.set_defaults(fn=cmd_set)
     a = ap.parse_args(argv)

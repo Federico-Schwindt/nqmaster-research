@@ -189,6 +189,7 @@ def rebuild(store: Store) -> dict:
             ("risk:interruptor", "Interruptor por caída", {"valor": s["drawdown_kill"], "efecto": "cierra todo; lo levanta un humano"}),
             ("risk:apalancamiento", "Tope de apalancamiento", {"valor": s["gross_leverage_cap"], "duro": ST.HARD["max_gross_leverage"]}),
             ("risk:peso_activo", "Tope por activo", {"valor": s["weight_cap"], "duro": ST.HARD["max_weight_per_asset"]}),
+            ("risk:stop_posicion", "Stop de catástrofe por posición", {"valor": s["position_stop"], "efecto": "cierra la posición que va esto en contra desde el rebalanceo"}),
             ("risk:escala", "Escala de riesgo", {"humano": s["risk_scale"], "supervisor": s["llm_risk_scale"]}),
             ("risk:costos", "Costos de operar", {"taker": 0.0005, "slippage_pb": "1 a 8 según liquidez"})]
     for rid, label, data in risk:
@@ -212,6 +213,22 @@ def rebuild(store: Store) -> dict:
              {"veredicto": "NO PASA con comisiones de Binance", "trades": (nq.get("costos") or {}).get("trades"),
               "correlacion_qqq_mnq": (nq.get("seguimiento") or {}).get("correlacion"), "status": "terminado"})
         edge("experiment:nq_on_qqq", "instrument:tradfi_perp", "evalúa")
+    stp = (summ.get("extra") or {}).get("stop")
+    if stp:
+        g, pk = stp["grid"], f"{stp['pick']:g}"
+        node("experiment:stop_posicion", "experiment", "Stop de catástrofe por posición (anexo G)", 1.8,
+             {"elegido": stp["pick"], "aceptado": stp["accepted"], "sharpe_oos_base": round(g["0"]["OOS"]["sharpe"], 3),
+              "sharpe_oos_con_stop": round(g[pk]["OOS"]["sharpe"], 3), "peor_dia_oos_base": round(g["0"]["OOS"]["worst_day"], 4),
+              "peor_dia_oos_con_stop": round(g[pk]["OOS"]["worst_day"], 4), "stops": g[pk]["IS"]["stops"] + g[pk]["OOS"]["stops"], "status": "terminado"})
+        edge("experiment:stop_posicion", "risk:stop_posicion", "definió", 1.0)
+        edge("experiment:stop_posicion", f"sleeve:{stp['config']}", "evalúa", 0.8)
+        node("lesson:cortos_sin_techo", "lesson", "Un corto chico puede hacer el peor día", 1.8,
+             {"detail": "El peor día de la manga aceptada salió de un corto de 2 % del capital en una moneda que subió 350 % en un día. El tope de peso no acota esa pérdida; un stop por posición sí.",
+              "evidence": f"2026-11-13: {g['0']['OOS']['worst_day']:.1%} sin stop; con stop de {stp['pick']:.0%} el peor día OOS queda en {g[pk]['OOS']['worst_day']:.1%}.",
+              "source": "investigación"})
+        edge("lesson:cortos_sin_techo", "risk:stop_posicion", "sobre")
+        edge("lesson:cortos_sin_techo", f"sleeve:{stp['config']}", "sobre")
+        edge("experiment:stop_posicion", "lesson:cortos_sin_techo", "enseñó", 0.8)
     known = {r["id"] for r in store.q("SELECT id FROM kg_nodes")}
     for lid, title, detail, evidence, related in _lessons(rows, summ, nq):
         node(lid, "lesson", title, 1.8, {"detail": detail, "evidence": evidence, "source": "investigación"})

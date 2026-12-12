@@ -1,6 +1,7 @@
 """Control de riesgo: lo único que puede pasar entre una señal y una orden.
 
 Orden de aplicación: interruptor > pausa > escala de riesgo (humano × supervisor) > tope por activo > tope de apalancamiento.
+El límite diario frena órdenes nuevas por el resto del día UTC y deja aviso; no cierra posiciones (eso lo hace el interruptor).
 Los topes HARD de settings.py no se pueden superar desde el panel ni desde el supervisor.
 """
 from __future__ import annotations
@@ -13,9 +14,14 @@ from ..settings import HARD
 @dataclass
 class RiskState:
     day: str = ""                 # fecha UTC del día en curso
-    day_start_equity: float = 0.0
+    day_start_equity: float = 0.0 # equity al cierre del día anterior (el P&L del día es de cierre a cierre)
     peak_equity: float = 0.0
     paused_until_day: str = ""    # pausa automática por límite diario
+    last_equity: float = 0.0      # última valuación vista
+
+    @classmethod
+    def load(cls, d: dict | None) -> "RiskState":
+        return cls(**{k: v for k, v in (d or {}).items() if k in cls.__dataclass_fields__})
 
 
 def clamp_targets(weights: dict[str, float], settings: dict) -> dict[str, float]:
@@ -35,8 +41,9 @@ def clamp_targets(weights: dict[str, float], settings: dict) -> dict[str, float]
 def check_equity(state: RiskState, equity: float, day: str, settings: dict) -> list[tuple[str, str]]:
     """Actualiza el estado y devuelve acciones [(acción, motivo)]: 'pause_day' o 'kill'."""
     actions: list[tuple[str, str]] = []
-    if day != state.day:
-        state.day, state.day_start_equity = day, equity
+    if day != state.day:                                  # el día arranca desde la última valuación del anterior
+        state.day, state.day_start_equity = day, (state.last_equity or equity)
+    state.last_equity = equity
     state.peak_equity = max(state.peak_equity, equity)
     if state.day_start_equity > 0:
         dd_day = equity / state.day_start_equity - 1.0

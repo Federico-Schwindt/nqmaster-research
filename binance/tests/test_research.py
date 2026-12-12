@@ -89,6 +89,28 @@ def test_engine_accounting_long_with_costs():
     assert np.allclose(res.ret, res.gross + res.funding - res.cost)
 
 
+def test_engine_position_stop_exits_at_the_given_price_and_stays_out():
+    px = np.array([[100.0, 100.0], [400.0, 100.0], [400.0, 100.0]])      # S0 se cuadruplica en el primer día
+    sp = _mini(px)                                                        # Hi/Lo del panel = precio de cada fila
+    W = np.array([[-0.1, 0.1], [-0.1, 0.1], [-0.1, 0.1]])
+    rank = np.ones((3, 2))
+    cm = CostModel(fee=0.0005, slip_bps=(1, 1, 1, 1))
+    base = simulate(sp, W, rank, cm)
+    assert base.gross[0] == pytest.approx(-0.30)                          # sin stop: −10 % × +300 %
+    calls = []
+
+    def exit_at(r, i, x, is_short):
+        calls.append((r, i, x, is_short))
+        return 220.0                                                      # cierre de la vela que tocó +100 %
+
+    res = simulate(sp, W, rank, cm, stop=1.0, stop_exit=exit_at)
+    assert calls == [(0, 0, 1.0, True)] and len(res.meta["stops"]) == 1
+    assert res.gross[0] == pytest.approx(-0.12)                           # sale en 220: −10 % × +120 %
+    assert res.cost[0] == pytest.approx(0.2 * 0.0006 + 0.1 * 2.2 * (0.0005 + 4 * 0.0001))
+    assert res.turnover[1] == pytest.approx(0.1, rel=0.2)                 # al día siguiente vuelve a entrar desde cero
+    assert simulate(sp, W, rank, cm, stop=5.0, stop_exit=exit_at).gross[0] == pytest.approx(-0.30)
+
+
 def test_engine_funding_sign_long_pays_short_collects():
     px = [[100.0, 100.0], [100.0, 100.0], [100.0, 100.0]]
     G = [[0.001, 0.001], [0.0, 0.0], [0.0, 0.0]]
