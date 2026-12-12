@@ -14,6 +14,7 @@ Informe: `docs/experimentos/18_reglas_nuevas.md`. Caja de $1.000, una plaza. Cif
 - **MFFU Rapid EOD 25K y Builder 25K:** no cumplen (la caja se agota en más del 25 % de los caminos).
 - **FTMO Growth 50K** (cuota mensual de $119): pista fuerte (63,4 / 60,4 % y neto 8.187 / 6.263 con eval a 2 contratos) pero con las reglas por tamaño inferidas. Verificar en su configurador antes de considerarla.
 - El cupón de 30 % de Lucid baja mucho el riesgo de quedarse sin caja: 4,0 / 7,1 %.
+- **¿Y poner los $1.000 en una cuenta propia?** No: [[Descartado/Cuenta propia de 1000 sola (12-dic)]] (experimento 19). Con −35 % de edge se queda sin plata en 71,8 / 78,2 % de los caminos; la plaza prop, en 6,8 / 15,7 %.
 
 | Cuenta | Tamaño | Aprobación en ≤20 días | Aprobación sin límite | Quema | Días medianos |
 |---|---|---|---|---|---|

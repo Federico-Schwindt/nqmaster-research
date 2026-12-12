@@ -339,6 +339,25 @@ Los tres casos del preset nuevo (2020-22 / 2023-26): edge completo 66,9 / 60,2 %
 - **Observaciones que la regla no decide** (leídas después de ver los dos períodos, no confirmadas): la variante con el adicional de 50 % ($104) cobra en 44 días 45,9 / 44,4 %; FTMO Growth 50K con eval a 2 contratos da 63,4 / 60,4 % y neto 8.187 / 6.263, pero su mapeo de reglas por tamaño es inferido y hay que verificarlo en su configurador antes de considerarla.
 - **Sin medir:** MFFU Rapid 100K y 150K (la fondeada sigue el drawdown intradía y el motor de la fondeada es diario).
 
+## Experimento 19 (2026-12-12, nube): cuenta propia de $1.000 contra la plaza prop — la cuenta sola no; el híbrido queda condicional
+
+Informe: `docs/experimentos/19_capital_propio.md`. Pre-registro: `docs/PLAN_2026-12-12_exp19_capital_propio.md`. Código: `research/mine/exp19_own_capital.py` (el autotest corre antes de cada corrida: 0 diferencias contra una referencia minuto a minuto; reproduce las 66 cifras publicadas del experimento 12).
+
+- **Qué se midió:** los mismos $1.000 en una cuenta propia de futuros (1 MNQ por entrada, margen intradía $100 por contrato, parada por margen minuto a minuto) contra la plaza prop del experimento 12, y tres híbridos. Mismos 1.000 caminos por período y por edge.
+
+| 2020-22 / 2023-26 | Edge completo | Edge −35 % | Edge cero |
+|---|---|---|---|
+| La ruta se queda sin plata en 12 meses, plaza prop | 0,4 / 2,2 % | 6,8 / 15,7 % | 63,2 / 72,1 % |
+| La ruta se queda sin plata en 12 meses, cuenta propia sola | 47,3 / 63,5 % | 71,8 / 78,2 % | 98,4 / 98,1 % |
+| Neto mediano a 12 meses, plaza prop | 8.767 / 7.149 | 4.750 / 3.796 | −979 / −979 |
+| Neto mediano a 12 meses, cuenta propia sola | 8.808 / −239 | −452 / −472 | −669 / −678 |
+| Neto mediano a 12 meses, híbrido (prop primero, cuenta propia con cobros) | 21.995 / 16.147 | 8.803 / 5.092 | −979 / −979 |
+
+- **Veredicto por la regla: complementario, condicional.** En la práctica **no cambia nada hoy**: los primeros $1.000 van a la plaza prop y el runbook no se toca.
+- **La cuenta propia sola no es elegible:** con $1.000 el problema es el capital, no el margen (sin ninguna regla de margen igual quiebra 62,0 / 70,2 % con −35 %). Lo único que hace mejor es cobrar antes (primer retiro de $500 al día 4 mediano), dejando los $1.000 expuestos.
+- **El híbrido que pasa** (abrir la cuenta propia con $1.000 de cobros cuando el bolsillo llega a $2.000) es más exposición al mismo edge, no diversificación: con edge cero es peor que la plaza sola (media del neto −146 / −425 contra +104 / −172) y con −35 % sube la probabilidad de un año en pérdida a 12,0 / 25,3 % contra 9,6 / 20,5 %. No se sostiene en 2 de las 3 lecturas adversas (umbral estricto de margen; retiro $30 + depósito $40).
+- **Si algún día se quiere el híbrido:** confirmar margen intradía y costos con el bróker elegido, construir el tamaño plano de 1 MNQ por entrada en `NQMaster.cs` (hoy no existe fuera del modo prop) y recalcularlo sobre la plaza del experimento 18. Informativo: la cuenta propia sola recién cumple los topes de ruina con $5.000 (ruina con −35 % 2,5 / 10,4 %).
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.
