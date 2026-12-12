@@ -88,7 +88,7 @@ def generate(days: int = 34, seed: int = 12, now: datetime | None = None) -> Pat
             pin = round((px + rng.gauss(0, 40)) * 4) / 4
             pout = round((pin + dr * (pnl + 2.9) / 2.0) * 4) / 4
             day_tr.append((tin, tout, dr, pnl))
-            emit(tin, "fill", sig=sig, dir=dr, qty=1, px=pin)
+            emit(tin, "fill", sig=sig, dir=dr, qty=1, px=pin, hist=False)
             state(tin, day0, pos=dr)
             emit(tout, "exit", sig=sig, name="Profit target" if win else "Stop loss", qty=1, px=pout)
             if tout <= now:

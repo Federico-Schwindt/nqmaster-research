@@ -177,6 +177,16 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     if a is not None and started:
         day0 = utc_ms_from_et((day - timedelta(days=1)).isoformat() + " 18:00:00")
         beats = [r["ts"] for r in store.q("SELECT ts FROM state WHERE account=? AND ts>=? AND ts<=? ORDER BY ts", (a["account"], day0, now))]
+    # setups con una entrada de hoy que todavía no cerró: su último evento es una entrada real (no virtual) y hay una posición que lo respalda
+    # (o la entrada es más nueva que la última foto). Solo con telemetría: el log de texto no trae el cierre de cada operación.
+    opened: set[str] = set()
+    if a is not None and started and a.get("state_ts"):
+        last: dict[str, tuple[str, int]] = {}
+        for e in store.q("SELECT ts, ev, message FROM events WHERE account=? AND ts>=? AND ts<=? AND src LIKE 't:%' AND ev IN ('fill','trade','virtual') "
+                         "ORDER BY ts, id", (a["account"], day0, now)):
+            last[(e["message"] or "").split(" ", 1)[0]] = (e["ev"], e["ts"])
+        held = bool(a.get("pos") or a.get("spos"))
+        opened = {s for s, (ev, ts) in last.items() if ev == "fill" and (held or ts >= a["state_ts"])}
     rows = []
     unexpected = sorted(k for k in done if k not in (PLAN.get("setups") or {}))
     for sig, w in (PLAN.get("setups") or {}).items():
@@ -189,10 +199,11 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         hw = (a or {}).get(HW_QTY.get(sig, ""))
         if hw:                                              # MOM1030 y CPI09: el tamaño exacto que informa la estrategia
             qty = float(hw)
+        gated = hw == 0 and hw is not None                  # la estrategia informa 0: hoy ese módulo está apagado (marcha segura de la cuenta)
         unit = qty * scale
-        if sig in done:                                     # lo que pasó manda: si operó algo que el plan no esperaba, se ve
-            status = "operó"
-            if sig in off or fomc or (sig == "CPI09" and not cpi):
+        if sig in opened or sig in done:                    # lo que pasó manda: si operó algo que el plan no esperaba, se ve
+            status = "abierta" if sig in opened else "operó"
+            if (sig in off or fomc or (sig == "CPI09" and not cpi)) and sig not in unexpected:
                 unexpected.append(sig)
         elif sig in off:
             status = "apagado"
@@ -200,6 +211,8 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
             status = "no opera"
         elif sig == "CPI09" and not cpi:
             status = "no aplica"
+        elif gated:
+            status = "apagado hoy"
         elif not started or now_min < _minutes(w["from"]):
             status = "pendiente"
         elif now_min <= _minutes(w["to"]) + 1:
@@ -209,7 +222,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         elif not covered(beats, utc_ms_from_et(f"{iso} {w['from']}:00"), utc_ms_from_et(f"{iso} {w['to']}:00"), now):
             status = "no corría"                            # la estrategia no escribió durante esa ventana: no pudo operar ese setup
         else:
-            status = "sin datos" if blind else "sin señal"
+            status = "sin señal"                            # la estrategia escribió durante toda la ventana y no entró: vale aunque ahora esté callada
         rows.append({"sig": sig, "session": session_of(w["mid"]), "from": w["from"], "to": w["to"], "mid": w["mid"], "hold_min": w.get("hold_min"),
                      "long": w.get("long"), "day_freq": 1.0 if sig == "CPI09" and cpi else (0.0 if sig == "CPI09" else w.get("day_freq")),
                      "rule": rule, "source": src, "grade": g, "grade_why": why, "status": status, "done": done.get(sig),
@@ -218,7 +231,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                      "typ_loss": round(real["avg_loss"] * unit, 0) if real.get("avg_loss") is not None else None,
                      "typ_win": round(real["avg_win"] * unit, 0) if real.get("avg_win") is not None else None})
     rows.sort(key=lambda r: (_minutes(r["mid"]), r["sig"]))
-    armed = [r for r in rows if r["status"] in ("pendiente", "en ventana", "operó", "sin señal", "sin datos")]
+    armed = [r for r in rows if r["status"] in ("pendiente", "en ventana", "abierta", "operó", "sin señal", "sin datos")]
     dly = (PLAN.get("daily") or {}).get("REAL") or {}
     k = base * scale
     expect = None
@@ -229,11 +242,14 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     if a is not None and started and market_open(now) and blind:
         flags.append({"level": "warn", "title": "Sin señal reciente de la estrategia",
                       "detail": ("La última foto es de hace " + (f"{int(age // 60)} min" if age is not None else "más de un día") if a.get("state_ts") else "Esta cuenta no tiene telemetría")
-                                + ": el panel no sabe qué pasó desde entonces. Los setups ya vencidos figuran como «no corría» o «sin datos»."})
+                                + ": el panel no sabe qué pasó desde entonces. Los setups cuya ventana quedó sin cubrir figuran como «no corría»."})
     if any(r["status"] == "no corría" for r in rows):
         flags.append({"level": "info", "title": "La estrategia no estuvo corriendo en parte de la sesión",
                       "detail": "Setups cuya ventana pasó sin telemetría: " + ", ".join(r["sig"] for r in rows if r["status"] == "no corría")
                                 + ". No es que no hubo señal: la estrategia no estaba activa (o no escribía) a esa hora."})
+    if any(r["status"] == "apagado hoy" for r in rows):
+        flags.append({"level": "info", "title": "Módulos que la estrategia tiene apagados hoy: " + ", ".join(r["sig"] for r in rows if r["status"] == "apagado hoy"),
+                      "detail": "La estrategia informa tamaño 0 para esos módulos: los apagó la marcha segura de la cuenta (colchón bajo) o el apagado automático tras una mala racha. Vuelven solos cuando esa condición se levanta."})
     if base != contracts:
         flags.append({"level": "info", "title": f"Tamaño actual: {base} por entrada",
                       "detail": f"El parámetro Contracts es {contracts}, pero la regla de tamaño de la fase (final de la evaluación, escalera de la fondeada o tamaño adaptativo) "

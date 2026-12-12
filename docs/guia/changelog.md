@@ -28,6 +28,18 @@
   - La revisión programada del supervisor corre en su propio hilo: una revisión lenta ya no frena la lectura. Una línea con tipos inesperados cuenta como ilegible y no traba el archivo. La API devuelve 400 ante un cuerpo mal formado. La escritura de la telemetría usa un candado compartido entre cuentas.
   - Sin corregir, documentado: la escritura es sincrónica y los archivos viejos no se borran solos (`docs/guia/panel-local.md`).
   - 121 tests del panel y la telemetría (84 + 31 + 6); 140 en total con `bash tools/run_tests.sh --rapido`.
+
+- **Segunda revisión adversarial del panel y de la telemetría (12-dic, c):** 14 hallazgos, uno alto; los 14 corregidos con test.
+  - **Alto:** con *Wait until flat*, una entrada tomada en tiempo real mientras la estrategia seguía virtual (esperando que su posición histórica cierre) salía como real y entraba en el P&L del panel. Ahora `hist: true` cubre todo lo que entra antes del primer momento plano en tiempo real, y la entrada (`fill`) lleva la misma marca.
+  - `q_mom1030` / `q_cpi09` informan lo que la entrada usaría de verdad: 0 con el módulo apagado (el plan lo muestra como *apagado hoy*), el tamaño normal sin refuerzo. El saldo entra en la clave de cambio del estado: el efectivo de un cierre que llega una barra tarde ya no queda sin escribir hasta 5 minutos.
+  - Una copia del archivo del día (`... - copia.jsonl`) ya no duplica operaciones: solo se leen `<cuenta>_<fecha>.jsonl`, y la misma operación en otro archivo de telemetría no suma.
+  - Una base ocupada o un disco que falla ya no pierde líneas: el archivo no avanza, el lote se deshace entero y se reintenta en la pasada siguiente, con aviso. Antes la línea se contaba como ilegible y se salteaba para siempre.
+  - La migración de la base vieja se retoma sola si el proceso muere a la mitad (antes el panel arrancaba con cero operaciones y la tabla vieja huérfana).
+  - Plan del día: *abierta* para un setup que entró y sigue en posición (antes *sin señal*); una ventana ya cubierta por latidos queda en *sin señal* aunque la estrategia se calle después (antes pasaba a *sin datos*).
+  - Avisos: *pausa ajena* ya no salta justo después de Reanudar; *posición distinta* pide dos fotos seguidas; una posición solo virtual no deja la cuenta "activa" para siempre ni convierte el silencio en error.
+  - Pausa: un nombre guardado por una versión anterior que hoy no es válido ya no bloquea Pausar / Reanudar (se usa el de fábrica y se avisa); pausar se niega a escribir a través de un enlace y nunca pisa un archivo existente.
+  - El gráfico se llama *Saldo con lo abierto*, que es lo que dibuja.
+  - 131 tests del panel y la telemetría (93 + 31 + 7); 150 en total con `bash tools/run_tests.sh --rapido`. La telemetría sigue **sin F5**.
 - **Experimento 17, módulo de día de NFP: descartado** (`docs/experimentos/17_nfp.md`, pre-registrado en `docs/PLAN_2026-12-12_exp17_nfp.md`). Una celda elegida solo con IS, fechas oficiales del BLS: PF 2,62 en IS, 1,14 en C24, 1,04 en REAL, 1,14 en 2010-14 y 0,93 en 2015-19. No se toca `NQMaster.cs`.
 - **Relevamiento de firmas (12-dic, `research/mine/propfirms_2026-12-12.md`):** la Lucid Flex 25K ya no cuesta $89: lista $76 con límite diario y $97 sin él, con **consistencia de 40 % en la eval** y mínimo de 3 días (50 % y 2 días es un adicional pago). El día que califica de la Flex 25K fondeada es **$100** (página de Lucid; `reglas-prop.md` corregido). El experimento 12 se corrió con $89, 50 % y sin mínimo de días: el experimento 18 lo repite con las reglas nuevas.
 

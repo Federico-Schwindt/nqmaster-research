@@ -87,7 +87,7 @@ export function createEquityPanel(root) {
     const X = (t) => m.l + ((t - x0) / (x1 - x0 || 1)) * pw;
     const Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * ph;
     const chg = last - first;
-    const what = kind === 'saldo' ? 'Saldo de la cuenta' : 'P&L cerrado acumulado';
+    const what = kind === 'saldo' ? 'Saldo con lo abierto' : 'P&L cerrado acumulado';
 
     hero.append(
       h('span', { class: 'v', text: kind === 'saldo' ? usd(last, 2) : usdSigned(last, 2) }),

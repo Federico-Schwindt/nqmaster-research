@@ -10,7 +10,7 @@ DEFAULTS = {
     "llm_every_hours": 0,            # 0 = solo a mano; si no, una revisión cada tantas horas mientras el panel está abierto
     "llm_can_pause": False,          # permiso para que el supervisor cree el archivo de pausa (nunca lo borra)
     "bankroll_start": 1000.0,        # caja inicial para evals
-    "seat": "",                      # configuración de campaña que se muestra (vacío = la elegida por el experimento 12)
+    "seat": "",                      # configuración de campaña que se muestra (vacío = la elegida por el experimento vigente)
     "stale_minutes": 15,             # sin telemetría por más de esto con el mercado abierto = aviso
     "pause_file": "pause_trading.txt",
 }
@@ -76,6 +76,8 @@ def validate(key: str, value: Any) -> Any:
 def load(store) -> dict:
     s = dict(DEFAULTS)
     s.update({k: v for k, v in store.all_settings().items() if k in DEFAULTS})
+    if pause_name_error(s["pause_file"]):        # un nombre guardado por una versión anterior que hoy no pasa la validación: vuelve el de fábrica
+        s["pause_file"] = DEFAULTS["pause_file"]
     return s
 
 

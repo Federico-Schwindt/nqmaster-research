@@ -155,16 +155,75 @@ class Ingest(PanelCase):
                  '{"t":"2026-12-09T07:30:04Z","ev":"state","acct":["SIM-1"],"eq":"x"}', '"solo un texto"', "12", "null",
                  '{"t":"2026-12-09T07:30:05Z","ev":"trade","acct":"SIM-1","sig":"X","dir":1,"qty":1,"in_px":1,"out_px":2,"pnl":1,"in_et":"ayer","out_et":"hoy"}']
         self.write(weird + [line("2026-12-09T15:40:01Z", "trade", **TRADE)])
-        with mock.patch.object(I, "_log_line", side_effect=RuntimeError("no debería llamarse")):
-            st = I.scan(self.store, self.nt)
-        self.assertEqual(st["trades"], 1)                                                       # la última línea, la buena, entró
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], st["errors"]), (1, 0))                                  # la última línea, la buena, entró
+        self.assertGreaterEqual(st["bad"], 4)                                                   # los cuatro que no son un objeto con cuenta de texto
+        self.assertEqual([a["account"] for a in self.store.q("SELECT account FROM accounts")], ["SIM-1"])       # una cuenta que no es texto no crea una cuenta fantasma
         self.assertEqual(self.store.q("SELECT offset FROM files")[0]["offset"], self.tele().stat().st_size)      # y el archivo quedó leído entero
         s = self.store.q("SELECT pos, contracts, mode, spos, qty FROM state WHERE account='SIM-1'")[0]
         self.assertEqual(s, {"pos": 0, "contracts": 0, "mode": None, "spos": None, "qty": None})
-        with mock.patch.object(I, "_tele_line", side_effect=RuntimeError("explota")):           # aun si el lector mismo fallara
-            self.write([line("2026-12-09T16:00:00Z", "log", msg="otra")], mode="a")
+        self.write([line("2026-12-09T16:00:00Z", "log", msg="otra")], mode="a")
+        with mock.patch.object(I, "_tele_line", side_effect=ValueError("explota")):             # una falla de datos dentro del lector: se cuenta y el archivo avanza
             st = I.scan(self.store, self.nt)
-        self.assertEqual((st["bad"], st["files"]), (1, 1))
+        self.assertEqual((st["bad"], st["files"], st["errors"]), (1, 1, 0))
+
+    def test_a_busy_database_or_a_reader_failure_loses_nothing(self):
+        import sqlite3
+        self.write([line("2026-12-09T07:30:01Z", "state", **STATE), line("2026-12-09T15:40:01Z", "trade", **TRADE)])
+        self.write([line("2026-12-10T07:30:01Z", "state", acct="SIM-2", **STATE)], name="SIM-2_20261210.jsonl")
+        real = I._tele_line
+        for exc in (sqlite3.OperationalError("database is locked"), OSError("disco lleno"), RuntimeError("explota")):
+            def flaky(store, src, pos, text, stats, exc=exc):
+                if "SIM-1_" in src and '"trade"' in text:            # falla en la segunda línea del primer archivo
+                    raise exc
+                return real(store, src, pos, text, stats)
+            with mock.patch.object(I, "_tele_line", side_effect=flaky):
+                st = I.scan(self.store, self.nt)
+            self.assertEqual((st["errors"], st["bad"], st["trades"]), (1, 0, 0), repr(exc)); self.assertIn(str(exc), st["last_error"])
+            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM files WHERE path LIKE '%SIM-1_%'")[0]["n"], 0)      # el archivo no avanzó
+            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM state WHERE account='SIM-1'")[0]["n"], 0)           # ni quedó la primera línea a medias
+            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM state WHERE account='SIM-2'")[0]["n"], 1)           # el otro archivo se leyó igual
+            self.assertIn(("ingesta", "warn"), {(a["code"], a["level"]) for a in OV.build_overview(self.store, WED_10ET)["alerts"]})
+        st = I.scan(self.store, self.nt)                                 # la pasada siguiente, ya sin la falla, lo lee entero
+        self.assertEqual((st["errors"], st["trades"], st["state"]), (0, 1, 1))
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM events WHERE ev='trade'")[0]["n"], 1)
+        self.assertNotIn("ingesta", {a["code"] for a in OV.build_overview(self.store, WED_10ET)["alerts"]})
+
+    def test_batch_is_all_or_nothing(self):
+        with self.assertRaises(RuntimeError):
+            with self.store.batch():
+                self.store.set("prueba", 1)
+                with self.store.batch():                                 # anidado: decide el de afuera
+                    self.store.set("otra", 1)
+                raise RuntimeError("corte")
+        self.assertEqual((self.store.get("prueba"), self.store.get("otra")), (None, None))
+        with self.store.batch():
+            self.store.set("prueba", 2)
+        self.assertEqual(self.store.get("prueba"), 2)
+
+    def test_a_copy_of_the_day_file_is_not_read_twice(self):
+        self.day(); I.scan(self.store, self.nt)
+        for name in ("SIM-1_20261209 - copia.jsonl", "SIM-1_20261209-DESKTOP-7F3K2.jsonl", "SIM-1_20261209 (1).jsonl", "notas.jsonl"):
+            shutil.copy(self.tele(), self.tele(name))
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["skipped"], st["trades"], st["events"], st["files"]), (4, 0, 0, 0))       # un nombre que no es <cuenta>_<fecha>.jsonl no se lee
+        self.assertIn(("copias", "info"), {(a["code"], a["level"]) for a in OV.build_overview(self.store, WED_10ET)["alerts"]})
+        shutil.copy(self.tele(), self.tele("SIM-1_20261210.jsonl"))      # una copia con nombre válido: las operaciones repetidas no suman
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n, SUM(pnl) AS p FROM trades")[0]), (0, {"n": 1, "p": 38.1}))
+        two = [line("2026-12-11T15:40:01Z", "trade", **dict(TRADE, in_et="2026-12-11 10:05:00", out_et="2026-12-11 10:40:00"))] * 2
+        self.write(two, name="SIM-1_20261211.jsonl"); self.write(two, name="SIM-1_20261212.jsonl")
+        self.assertEqual(I.scan(self.store, self.nt)["trades"], 2)       # dos idénticas en un archivo valen dos; su copia entera, cero
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 3)
+
+    def test_entry_taken_while_still_virtual_is_shown_as_virtual(self):
+        self.write([line("2026-12-09T15:05:00Z", "fill", sig="MOM1030", dir=1, qty=4, px=21500.25, hist=True),
+                    line("2026-12-09T15:06:00Z", "fill", sig="ORB60", dir=1, qty=1, px=21500.25, hist=False),
+                    line("2026-12-09T15:40:01Z", "trade", **{**TRADE, "sig": "MOM1030", "qty": 4, "pnl": -487.6, "hist": True})])
+        st = I.scan(self.store, self.nt)
+        ev = self.store.q("SELECT ev, message FROM events ORDER BY id")
+        self.assertEqual([e["ev"] for e in ev], ["virtual", "fill", "virtual"]); self.assertIn("no llegó a la cuenta", ev[0]["message"])
+        self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"]), (0, 0))       # ni la entrada ni su cierre cuentan como reales
 
     def test_virtual_trade_from_the_loaded_history_is_not_counted(self):
         self.write([line("2026-12-09T15:40:01Z", "trade", **{**TRADE, "hist": True}), line("2026-12-09T15:50:01Z", "trade", **{**TRADE, "sig": "MOM11", "hist": False})])
@@ -258,7 +317,20 @@ class Ingest(PanelCase):
         (self.nt / "carpeta.txt").mkdir()
         with self.assertRaises(PermissionError):
             I.set_pause(self.nt, False, "test", pause_file="carpeta.txt")                 # una carpeta con ese nombre tampoco
-        self.assertTrue(issubclass(PermissionError, OSError))                             # el servidor y el supervisor atrapan OSError
+        outside = self.tmp / "afuera.txt"
+        os.symlink(outside, self.nt / "pause_trading.txt")                               # un enlace que no apunta a nada, hacia fuera de la carpeta
+        with self.assertRaises(PermissionError):
+            I.set_pause(self.nt, True, "test")
+        self.assertFalse(outside.exists())                                               # pausar no escribió a través del enlace
+        os.unlink(self.nt / "pause_trading.txt")
+        real_open = open
+        def racing(path, mode="r", *a, **k):                                             # otro proceso crea el archivo justo antes: no se pisa
+            if "x" in mode:
+                Path(path).write_text("nota ajena", encoding="utf-8")
+            return real_open(path, mode, *a, **k)
+        with mock.patch("builtins.open", side_effect=racing):
+            self.assertTrue(I.set_pause(self.nt, True, "test", "mía"))
+        self.assertEqual((self.nt / "pause_trading.txt").read_text(encoding="utf-8"), "nota ajena")
 
 
 CSV_US = ('Trade number,Instrument,Account,Strategy,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time,Entry name,Exit name,Profit,Cum. net profit,Commission\n'
@@ -498,13 +570,24 @@ class Guard(PanelCase):
         self.assertNotIn("abierto_viejo", {c for c, _ in self.codes(now=WED_10ET + 30 * 60_000)})
 
     def test_account_and_strategy_positions(self):
-        self.write([line("2026-12-09T14:59:30Z", "state", **dict(STATE, pos=0, spos=1))]); I.scan(self.store, self.nt)
-        self.assertIn(("posicion", "warn"), self.codes())                                              # posición virtual del historial
-        self.assertFalse(OV.build_overview(self.store, G.utc_ms_from_et("2026-12-16 10:00:00"))["accounts"][0]["inactive"])
-        self.write([line("2026-12-09T14:59:40Z", "state", **dict(STATE, pos=-1, spos=1))], mode="a"); I.scan(self.store, self.nt)
+        add = lambda t, mode="a", **k: (self.write([line(t, "state", **dict(STATE, **k))], mode=mode), I.scan(self.store, self.nt))
+        add("2026-12-09T14:58:30Z", mode="w", pos=0, spos=1)
+        self.assertNotIn("posicion", {c for c, _ in self.codes()})                                     # una sola foto distinta: puede ser el instante entre el fill y la cuenta
+        self.assertEqual(OV.build_overview(self.store, WED_10ET)["accounts"][0]["pos_mismatch_n"], 1)
+        add("2026-12-09T14:59:30Z", pos=0, spos=1)
+        self.assertIn(("posicion", "warn"), self.codes())                                              # dos seguidas: posición virtual del historial
+        late = G.utc_ms_from_et("2026-12-09 10:30:00")                                                 # media hora sin escribir, con la cuenta plana
+        self.assertIn(("sin_senal", "warn"), self.codes(now=late))                                     # aviso, no error: no hay nada abierto en la cuenta
+        self.assertIn("posición virtual", [a for a in OV.build_overview(self.store, late)["alerts"] if a["code"] == "sin_senal"][0]["detail"])
+        self.assertTrue(OV.build_overview(self.store, G.utc_ms_from_et("2026-12-16 10:00:00"))["accounts"][0]["inactive"])       # y días después es historia
+        add("2026-12-09T14:59:40Z", pos=-1, spos=1)
         self.assertIn(("posicion", "error"), self.codes())
-        self.write([line("2026-12-09T14:59:50Z", "state", **dict(STATE, pos=1, spos=1))], mode="a"); I.scan(self.store, self.nt)
+        self.assertIn(("sin_senal", "error"), self.codes(now=late))                                    # con una posición en la cuenta el silencio sí es grave
+        self.assertFalse(OV.build_overview(self.store, G.utc_ms_from_et("2026-12-16 10:00:00"))["accounts"][0]["inactive"])
+        add("2026-12-09T14:59:50Z", pos=1, spos=1)
         self.assertNotIn("posicion", {c for c, _ in self.codes()})
+        add("2026-12-09T14:59:52Z", pos=1, spos=0)
+        self.assertNotIn("posicion", {c for c, _ in self.codes()})                                     # la cuenta de fotos distintas arranca de nuevo
         self.write([line("2026-12-09T14:59:55Z", "state", **dict(STATE, pos=1))], mode="a"); I.scan(self.store, self.nt)     # telemetría vieja, sin spos
         self.assertNotIn("posicion", {c for c, _ in self.codes()})
 
@@ -528,6 +611,11 @@ class Guard(PanelCase):
         self.assertEqual(got, {"yes": ["A"], "no": ["B"], "unknown": ["C", "D"], "foreign": []})       # C: la foto es de antes de que pudiera verlo
         got = G.pause_ack({"paused": False}, [acct("A", 1005 * m, True), acct("B", 1005 * m, False), acct("D", 990 * m, True, age=3600)], 900, 1006 * m)
         self.assertEqual(got, {"yes": [], "no": [], "unknown": [], "foreign": ["A"]})
+        # recién reanudado: la última foto todavía dice "en pausa" y es anterior a que la estrategia pudiera ver que el archivo ya no está
+        resumed = {"paused": False, "pause_seen": 1005 * m}
+        self.assertEqual(G.pause_ack(resumed, [acct("A", 1005 * m, True)], 900, 1006 * m)["foreign"], [])
+        self.assertEqual(G.pause_ack(resumed, [acct("A", 1007 * m, True)], 900, 1008 * m)["foreign"], [])      # 2 minutos después: todavía dentro del margen
+        self.assertEqual(G.pause_ack(resumed, [acct("A", 1008 * m, True)], 900, 1009 * m)["foreign"], ["A"])   # sigue diciéndolo pasado el margen: es otro archivo
 
     def test_alert_folder_missing_and_cash(self):
         with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
@@ -542,7 +630,11 @@ class Metrics(PanelCase):
     def test_clock_going_backwards_gives_no_negative_age(self):
         self.write([line("2026-12-09T15:00:30Z", "state", **STATE)]); I.scan(self.store, self.nt)
         a = OV.build_overview(self.store, WED_10ET)["accounts"][0]       # el panel cree que son las 15:00:00 y la foto dice 15:00:30
-        self.assertEqual(a["age_s"], 0.0); self.assertFalse(a["open_stale"])
+        self.assertEqual(a["age_s"], 0.0)
+        self.write([line("2026-12-09T15:00:40Z", "state", **dict(STATE, pos=1, spos=1))], mode="a"); I.scan(self.store, self.nt)
+        a = OV.build_overview(self.store, WED_10ET)["accounts"][0]       # con una posición abierta y la foto "del futuro" tampoco figura como vieja
+        self.assertEqual((a["pos"], a["age_s"], a["open_stale"]), (1, 0.0, False))
+        self.assertTrue(OV.build_overview(self.store, WED_10ET + 10 * 60_000)["accounts"][0]["open_stale"])      # y diez minutos después sí
 
     def test_kpis(self):
         k = M.kpis([100.0, -50.0, 30.0, -80.0, 60.0])
@@ -717,6 +809,40 @@ class DayPlan(PanelCase):
                          ("sin señal", "sin señal", "no corría", "no corría", "no corría", "sin señal", "operó"))
         flag = [f for f in p["flags"] if f["title"].startswith("La estrategia no estuvo corriendo")]
         self.assertEqual(len(flag), 1); self.assertIn("NF05", flag[0]["detail"]); self.assertNotIn("MOM11", flag[0]["detail"])
+
+    def test_an_entry_still_open_is_not_a_missing_signal(self):
+        self.normal_day()
+        more = lambda *ls: (self.write(list(ls), name="SIM-1_20261208.jsonl", mode="a"), I.scan(self.store, self.nt))
+        row = lambda now: {r["sig"]: r for r in DP.build(self.store, now=self.at(now))["rows"]}["MOM11"]
+        self.assertEqual(row("2026-12-08T16:30:00Z")["status"], "sin señal")
+        more(line("2026-12-08T16:31:00Z", "fill", sig="MOM11", dir=1, qty=2, px=21500.25, hist=False))
+        self.assertEqual(row("2026-12-08T16:31:30Z")["status"], "abierta")               # la entrada es más nueva que la última foto
+        more(line("2026-12-08T16:32:00Z", "state", **{**STATE, "contracts": 2, "pos": 2, "spos": 2, "un": 15}))
+        p = DP.build(self.store, now=self.at("2026-12-08T16:33:00Z"))
+        self.assertEqual(({r["sig"]: r["status"] for r in p["rows"]}["MOM11"], p["armed"]), ("abierta", 22))
+        self.assertEqual(p["traded"], {"n": 1, "pnl": 38.1})                             # abierta no es operada: todavía no tiene resultado
+        more(line("2026-12-08T16:50:00Z", "trade", **{**TRADE, "sig": "MOM11", "in_et": "2026-12-08 11:31:00", "out_et": "2026-12-08 11:50:00"}),
+             line("2026-12-08T16:50:01Z", "state", **{**STATE, "contracts": 2}))
+        self.assertEqual(row("2026-12-08T16:51:00Z")["status"], "operó")
+        # una entrada virtual (la estrategia todavía esperaba quedar plana) no abre nada en la cuenta
+        more(line("2026-12-08T16:52:00Z", "fill", sig="VOLB", dir=1, qty=2, px=21500.25, hist=True))
+        self.assertNotEqual({r["sig"]: r["status"] for r in DP.build(self.store, now=self.at("2026-12-08T16:53:00Z"))["rows"]}["VOLB"], "abierta")
+
+    def test_module_the_strategy_switched_off_today(self):
+        self.normal_day(qty=2, q_mom1030=0, q_cpi09=0)                       # marcha segura: la estrategia informa tamaño 0 para los de winrate alto
+        p = DP.build(self.store, now=self.at("2026-12-08T16:30:00Z"))
+        st = {r["sig"]: r["status"] for r in p["rows"]}
+        self.assertEqual((st["MOM1030"], st["CPI09"], st["MOM11"]), ("apagado hoy", "no aplica", "sin señal"))
+        self.assertEqual(p["armed"], 21)                                     # no cuenta como armado
+        self.assertIn("Módulos que la estrategia tiene apagados hoy: MOM1030", [f["title"] for f in p["flags"]])
+
+    def test_a_covered_window_stays_without_signal_when_the_strategy_goes_quiet(self):
+        self.normal_day()
+        p = DP.build(self.store, now=self.at("2026-12-08T17:30:00Z"))        # una hora después de la última foto
+        st = {r["sig"]: r["status"] for r in p["rows"]}
+        self.assertEqual((st["LON"], st["MOM11"], st["ORB60"]), ("sin señal", "sin señal", "operó"))      # esas ventanas quedaron cubiertas: lo visto no cambia
+        self.assertNotIn("sin datos", set(st.values()))
+        self.assertIn("Sin señal reciente de la estrategia", [f["title"] for f in p["flags"]])
 
     def test_sizes_come_from_what_the_strategy_reports(self):
         self.normal_day(qty=3, q_mom1030=8, q_cpi09=8)                       # final de la evaluación: 3 por entrada, 8 en los de winrate alto
@@ -1085,6 +1211,27 @@ class Migration(unittest.TestCase):
         st2 = Store(tmp / "nqpanel.sqlite"); self.addCleanup(st2.close)  # abrirla otra vez no cambia nada
         self.assertEqual(st2.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 4)
         self.assertEqual(st2.q("SELECT name FROM sqlite_master WHERE name='trades_old'"), [])
+
+    def test_migration_cut_halfway_is_resumed(self):
+        import sqlite3
+        from nqpanel import store as S
+        tmp = Path(tempfile.mkdtemp(prefix="nqpanel_mig_")); self.addCleanup(shutil.rmtree, tmp, True)
+        # (a) el proceso murió entre el cambio de nombre y la copia: trades_old tiene todo y la tabla nueva está vacía
+        db = sqlite3.connect(str(tmp / "a.sqlite")); db.executescript(self.OLD); db.execute("ALTER TABLE trades RENAME TO trades_old"); db.executescript(S.SCHEMA); db.commit(); db.close()
+        st = Store(tmp / "a.sqlite"); self.addCleanup(st.close)
+        self.assertEqual([(t["id"], t["sig"], t["pnl"], t["src"]) for t in st.q("SELECT * FROM trades ORDER BY id")], [(1, "ORB60", 38.1, None), (2, "VW13", -63.8, None)])
+        self.assertEqual(st.q("SELECT name FROM sqlite_master WHERE name='trades_old'"), [])
+        self.assertEqual(st.q("SELECT name FROM sqlite_master WHERE type='index' AND name='ix_trades_day'"), [{"name": "ix_trades_day"}])
+        # (b) después del corte el panel siguió andando y cargó operaciones en la tabla nueva, con los mismos números de fila
+        db = sqlite3.connect(str(tmp / "b.sqlite")); db.executescript(self.OLD); db.execute("ALTER TABLE trades RENAME TO trades_old"); db.executescript(S.SCHEMA)
+        db.execute("INSERT INTO trades (id, account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source, src, pos, dup) VALUES "
+                   "(1,'SIM-1','MOM11',1,1,21600,21610,18.1,1.9,'2026-12-11 11:00:00','2026-12-11 11:30:00','2026-12-11','Exit on session close','telemetry','t:SIM-1_20261211.jsonl',0,0),"
+                   "(2,'Sim101','VW13',-1,2,21510,21525,-63.8,3.8,'2026-12-10 13:05:00','2026-12-10 13:20:00','2026-12-10','Stop loss','telemetry','t:Sim101_20261210.jsonl',0,0)")
+        db.commit(); db.close()
+        st = Store(tmp / "b.sqlite"); self.addCleanup(st.close)
+        got = sorted((t["sig"], t["pnl"], t["src"] is None) for t in st.q("SELECT * FROM trades"))
+        self.assertEqual(got, [("MOM11", 18.1, False), ("ORB60", 38.1, True), ("VW13", -63.8, False)])      # la vieja que faltaba entra; la que ya estaba no se duplica
+        self.assertEqual(st.q("SELECT name FROM sqlite_master WHERE name='trades_old'"), [])
 
 
 class Static(unittest.TestCase):

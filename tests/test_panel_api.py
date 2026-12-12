@@ -154,11 +154,17 @@ class Control(ApiCase):
         prop = self.nt / "nqmaster_prop_SIM-1.txt"; prop.write_text("25400.00;20261209;25100.00;250.00", encoding="utf-8")
         for name in ("nqmaster_prop_SIM-1.txt", "Config.xml", "db.sqlite"):
             self.assertEqual(self.c.post("/api/settings", json={"key": "pause_file", "value": name}).status_code, 422, name)
-        self.store.set("pause_file", "nqmaster_prop_SIM-1.txt")                      # aunque el ajuste quedara mal guardado de una versión anterior
-        self.assertEqual(self.c.post("/api/resume").status_code, 409)
-        self.assertEqual(self.c.post("/api/pause", json={}).status_code, 409)
-        self.assertTrue(prop.exists())
+        for saved in ("nqmaster_prop_SIM-1.txt", "pausa", "../afuera.txt"):          # un ajuste mal guardado por una versión anterior
+            self.store.set("pause_file", saved)
+            self.assertEqual(self.c.post("/api/resume").status_code, 200, saved)     # no bloquea: vale el nombre de fábrica
+            self.assertEqual(self.c.post("/api/pause", json={}).status_code, 200, saved)
+            self.assertEqual(sorted(p.name for p in self.nt.iterdir() if p.is_file()), ["nqmaster_prop_SIM-1.txt", "pause_trading.txt"], saved)
+            self.assertIn("archivo_pausa", {a["code"] for a in self.c.get("/api/state").json()["alerts"]})      # y se avisa que el nombre guardado no sirve
+            self.assertEqual(self.c.post("/api/resume").status_code, 200, saved)
+            self.assertEqual(prop.read_text(encoding="utf-8"), "25400.00;20261209;25100.00;250.00")            # el archivo de la cuenta, intacto
+            self.assertFalse((self.tmp / "afuera.txt").exists())
         self.store.set("pause_file", "pause_trading.txt")
+        self.assertNotIn("archivo_pausa", {a["code"] for a in self.c.get("/api/state").json()["alerts"]})
         big = self.nt / "pause_trading.txt"; big.write_text("x" * 10_000, encoding="utf-8")          # un archivo grande con ese nombre no es una nota de pausa
         r = self.c.post("/api/resume")
         self.assertEqual(r.status_code, 409); self.assertIn("no parece un archivo de pausa", r.json()["detail"]); self.assertTrue(big.exists())
@@ -182,8 +188,13 @@ class Control(ApiCase):
         self.assertEqual((st["live"]["pause_ack"]["yes"], st["live"]["pause_ack"]["no"]), (["SIM-9"], []))
         self.assertNotIn("pausa_no_tomada", {a["code"] for a in st["alerts"]})
         self.assertEqual(self.c.post("/api/resume").status_code, 200)
-        self.assertEqual(self.c.get("/api/state").json()["live"]["pause_ack"]["foreign"], ["SIM-9"])  # dice pausa y el archivo del panel ya no está
-        self.assertIn("pausa_ajena", {a["code"] for a in self.c.get("/api/state").json()["alerts"]})
+        st = self.c.get("/api/state").json()                             # recién reanudado: la última foto todavía dice "en pausa" y no es una pausa ajena
+        self.assertEqual(st["live"]["pause_ack"]["foreign"], []); self.assertNotIn("pausa_ajena", {a["code"] for a in st["alerts"]})
+        self.store.set("pause_seen_ts", now - 400_000)                   # el panel dejó de ver su archivo hace rato y la estrategia sigue diciendo "en pausa"
+        self.write([line(iso(now - 10_000), "state", acct="SIM-9", **{**STATE, "paused": True, "eq": 25301})], name=name, mode="a")
+        I.scan(self.store, self.nt)
+        st = self.c.get("/api/state").json()
+        self.assertEqual(st["live"]["pause_ack"]["foreign"], ["SIM-9"]); self.assertIn("pausa_ajena", {a["code"] for a in st["alerts"]})
 
     def test_pause_and_resume_touch_only_the_pause_file(self):
         before = self.files()

@@ -12,6 +12,7 @@ import csv
 import io
 import json
 import re
+import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -30,6 +31,11 @@ WARN_RE = re.compile(r"WARNING|ATENCI|OVERFILL|reject|refuses|halt|flatten|ROLL 
 FILL_RE = re.compile(r"^(\w+) filled @ ([\d.,]+)")
 EXIT_RE = re.compile(r"^(\w+) exit fill: (.+?) x(\d+) @ ([\d.,]+)")
 LIVE_RE = re.compile(r"^LIVE on (.+?) \| profile (\w+) \| contracts (\d+) \| prop (\w+)")
+TELE_NAME_RE = re.compile(r"^.+_\d{8}\.jsonl$")        # <cuenta>_<yyyyMMdd>.jsonl y nada más: una copia ("... - copia.jsonl") no se lee
+# una línea rara (JSON válido con un tipo inesperado, o un valor que la base no acepta): se cuenta y se saltea. Una base ocupada o un disco
+# que falla (sqlite3.OperationalError, OSError) no entra acá: ahí el archivo no avanza y se reintenta.
+DATA_ERRORS = (TypeError, ValueError, KeyError, AttributeError, IndexError, OverflowError, RecursionError,
+               sqlite3.IntegrityError, sqlite3.DataError, sqlite3.InterfaceError, sqlite3.ProgrammingError)
 
 
 # ---------------------------------------------------------------------------- utilidades
@@ -133,6 +139,13 @@ def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None
         if old:                              # la misma operación, leída antes de que reemplazaran el archivo: vuelve a su línea, no se duplica
             store.x("UPDATE trades SET src=?, pos=? WHERE id=?", (src, pos, old[0]["id"]))
             return False
+        # la misma operación ya cargada desde OTRO archivo de telemetría (una copia del archivo del día): una operación real está en un solo
+        # archivo, así que la repetida es de la copia. Dos idénticas dentro de un mismo archivo siguen entrando las dos.
+        here = store.q(f"SELECT COUNT(*) AS n FROM trades WHERE src=? AND {_SAME}", (src, *_same_args(t)))[0]["n"]
+        other = store.q(f"SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM trades WHERE src LIKE 't:%' AND src<>? AND src NOT LIKE ? AND {_SAME} GROUP BY src)",
+                        (src, "%" + OLD, *_same_args(t)))[0]["n"] or 0
+        if other > here:
+            return False
         if not store.ins(f"INSERT OR IGNORE INTO trades ({cols}, src, pos, dup) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)", (*row, src, pos)):
             return False
         twin = store.q(f"SELECT id FROM trades WHERE src IS NULL AND {_SAME} ORDER BY dup DESC LIMIT 1", _same_args(t))
@@ -155,7 +168,7 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
     except (ValueError, KeyError, TypeError, RecursionError):
         stats["bad"] += 1
         return
-    if not isinstance(o, dict):
+    if not isinstance(o, dict) or not isinstance(o.get("acct") or "", str):
         stats["bad"] += 1
         return
     acct = str(o.get("acct") or "acct")
@@ -181,6 +194,9 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
         msg = f"En vivo en {o.get('instrument')} · perfil {o.get('profile')} · {o.get('mode')} · preset {o.get('preset')} · {o.get('contracts')} contrato(s)"
     elif ev == "fill":
         msg = f"{o.get('sig')} entrada {'larga' if (_int(o.get('dir')) or 0) > 0 else 'corta'} x{o.get('qty')} @ {o.get('px')}"
+        if o.get("hist") is True:              # entrada tomada mientras la estrategia todavía era virtual (esperaba quedar plana): no llegó a la cuenta
+            ev = "virtual"
+            msg += " (virtual: no llegó a la cuenta)"
     elif ev == "exit":
         msg = f"{o.get('sig')} salida ({o.get('name')}) x{o.get('qty')} @ {o.get('px')}"
     elif ev == "trade":
@@ -249,7 +265,7 @@ def _log_line(store: Store, src: str, pos: int, line: str, acct: str, day: str, 
 
 def scan(store: Store, nt: Path) -> dict:
     """Una pasada sobre la carpeta de NinjaTrader. Idempotente: repetirla no duplica nada."""
-    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "nt_dir": str(nt), "ok": nt.is_dir()}
+    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "nt_dir": str(nt), "ok": nt.is_dir()}
     if not nt.is_dir():
         store.beat("ingest", stats)
         return stats
@@ -257,20 +273,27 @@ def scan(store: Store, nt: Path) -> dict:
     stems = set()
     if tele.is_dir():
         for p in sorted(tele.glob("*.jsonl")):
+            if not TELE_NAME_RE.match(p.name):
+                stats["skipped"] += 1         # una copia o un archivo con otro nombre: leerlo repetiría las operaciones del original
+                continue
             stems.add(p.stem)
+            snap = dict(stats)
             try:
                 lines, off = _tail(store, p, f"t:{p.name}")
-                with store.batch():           # las filas y el offset del archivo se confirman juntos
+                with store.batch():           # las filas y el offset del archivo se confirman juntos; si algo falla no se confirma nada
                     for pos, line in lines:
                         if line.strip():
                             try:
                                 _tele_line(store, f"t:{p.name}", pos, line, stats)
-                            except Exception:          # una línea rara (JSON válido con un tipo inesperado) se cuenta y se saltea: no frena el archivo
+                            except DATA_ERRORS:        # una línea rara (JSON válido con un tipo inesperado) se cuenta y se saltea: no frena el archivo
                                 stats["bad"] += 1
                     if lines:
                         _mark(store, p, off, "telemetry")
                         stats["files"] += 1
-            except OSError:
+            except Exception as e:             # disco o base ocupados, o una falla del lector: el archivo queda sin avanzar y se reintenta en la próxima pasada
+                stats.update(snap)             # lo contado de este archivo se deshizo junto con el lote
+                stats["errors"] += 1
+                stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
                 continue
     logs = nt / LOG_DIR
     if logs.is_dir():
@@ -280,18 +303,22 @@ def scan(store: Store, nt: Path) -> dict:
             acct, day = p.stem.rsplit("_", 1)
             if not re.fullmatch(r"\d{8}", day):
                 continue
+            snap = dict(stats)
             try:
                 lines, off = _tail(store, p, f"l:{p.name}")
                 with store.batch():
                     for pos, line in lines:
                         try:
                             _log_line(store, f"l:{p.name}", pos, line, acct, day, stats)
-                        except Exception:
+                        except DATA_ERRORS:
                             stats["bad"] += 1
                     if lines:
                         _mark(store, p, off, "log")
                         stats["files"] += 1
-            except OSError:
+            except Exception as e:
+                stats.update(snap)
+                stats["errors"] += 1
+                stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
                 continue
     store.beat("ingest", stats)
     return stats
@@ -351,8 +378,14 @@ def set_pause(nt: Path, on: bool, who: str, reason: str = "", pause_file: str = 
         raise PermissionError(bad)
     p = nt / pause_file
     if on:
+        if p.is_symlink():                    # un enlace (aunque apunte a nada) haría escribir fuera de la carpeta de NinjaTrader
+            raise PermissionError(f"{p.name} es un enlace, no un archivo: borralo a mano y volvé a pausar")
         if not p.exists():
-            p.write_text(f"pausa pedida por {who} el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n{reason}\n", encoding="utf-8")
+            try:
+                with open(p, "x", encoding="utf-8") as f:      # creación exclusiva: nunca escribe sobre algo que ya esté ahí
+                    f.write(f"pausa pedida por {who} el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n{reason}\n")
+            except FileExistsError:
+                pass                          # otro lo creó en el medio: la pausa ya está puesta
         return True
     if p.exists():
         if not p.is_file() or p.is_symlink() or p.stat().st_size > MAX_PAUSE_BYTES:

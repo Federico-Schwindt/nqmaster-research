@@ -181,7 +181,7 @@ export function resumenView(root, app) {
     acct.body.append(stack(12,
       kv([['Modo', MODE[a.mode] || a.mode || '—'], ['Preset', a.preset || '—'], ['Perfil', a.profile || '—'], ['Instrumento', a.instrument || '—'],
         ['Contratos', a.contracts != null ? String(a.contracts) + (a.qty != null && a.qty !== a.contracts ? ` (hoy entra con ${a.qty})` : '') : '—'],
-        ['Posición de la cuenta', pos, differs ? 'down' : a.pos ? (a.pos > 0 ? 'up' : 'down') : ''],
+        [a.spos == null ? 'Posición' : 'Posición de la cuenta', pos, differs ? 'down' : a.pos ? (a.pos > 0 ? 'up' : 'down') : ''],
         ['Estado', a.status || '—'], ['Última señal', a.age_s != null ? ago(a.age_s) : 'sin telemetría'],
         ['Tipo de cuenta', a.sim ? 'simulada' : 'real'], p && p.best_day != null ? ['Mejor día del ciclo', usd(p.best_day, 0)] : null,
         e ? ['Monitor de borde', e.alarm ? 'ALARMA' : 'normal', e.alarm ? 'down' : ''] : null]),
@@ -349,7 +349,7 @@ const hm = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const tlPos = (m) => Math.max(0, Math.min(100, ((m - TL_FROM) / (TL_TO - TL_FROM)) * 100));
 const PLAN_ST = {
   pendiente: ['', '◷ Pendiente'], 'en ventana': ['warn', '● En ventana'], 'operó': ['ok', '✓ Operó'], 'sin señal': ['', '– Sin señal'],
-  'sin datos': ['', '· Sin datos'], 'no corría': ['warn', '✕ No corría'], apagado: ['', '○ Apagado'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
+  'sin datos': ['', '· Sin datos'], 'no corría': ['warn', '✕ No corría'], apagado: ['', '○ Apagado'], abierta: ['ok', '● Abierta'], 'apagado hoy': ['', '○ Apagado hoy'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
 };
 const GRADE = { firme: ['ok', 'Firme'], positiva: ['', 'Positiva'], floja: ['warn', 'Floja'], 'pocas operaciones': ['', 'Pocas ops'] };
 function freqText(r) {

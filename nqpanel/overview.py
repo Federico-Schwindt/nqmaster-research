@@ -25,6 +25,12 @@ def build_overview(store: Store, now: int | None = None) -> dict:
     now = now or now_ms()
     s = ST.load(store)
     live = I.read_live(nt_dir(), s["pause_file"])
+    # última vez que el panel vio su archivo de pausa: una foto de la estrategia anterior a eso que diga "en pausa" no es una pausa ajena
+    seen = int(store.get("pause_seen_ts", 0) or 0)
+    if live.get("paused") and not 0 <= now - seen <= 20_000:      # a lo sumo una escritura cada 20 s; un reloj que retrocedió se corrige
+        seen = now
+        store.set("pause_seen_ts", now)
+    live["pause_seen"] = seen
     accts = [M.account_view(store, a, live, now) for a in store.q("SELECT * FROM accounts ORDER BY last_ts DESC")]
     live["pause_ack"] = G.pause_ack(live, accts, float(s.get("stale_minutes", 15)) * 60, now)      # qué cuentas confirmaron (o no) la pausa
     scales = {a["account"]: M.scale_of(a.get("instrument")) for a in accts}

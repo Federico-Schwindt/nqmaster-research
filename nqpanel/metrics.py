@@ -116,8 +116,15 @@ def account_view(store: Store, a: dict, live: dict, now: int | None = None) -> d
     """Una cuenta: su última foto de la telemetría (o lo que se sepa por operaciones) con las cuentas hechas."""
     now = now or now_ms()
     acct = a["account"]
-    st = store.q("SELECT * FROM state WHERE account=? ORDER BY ts DESC LIMIT 1", (acct,))
+    st = store.q("SELECT * FROM state WHERE account=? ORDER BY ts DESC LIMIT 3", (acct,))
     s = st[0] if st else {}
+    # fotos seguidas (de la última hacia atrás) en que la posición de la cuenta y la de la estrategia no coinciden: una sola puede ser el
+    # desfase de una barra entre el fill y la cuenta
+    mismatch = 0
+    for r in st:
+        if r.get("spos") is None or r["spos"] == (r.get("pos") or 0):
+            break
+        mismatch += 1
     tr = store.q("SELECT pnl, day FROM trades WHERE account=? ORDER BY out_et, id", (acct,))
     k = kpis([t["pnl"] for t in tr])
     start = s.get("start") if s.get("start") else a.get("start")
@@ -135,8 +142,11 @@ def account_view(store: Store, a: dict, live: dict, now: int | None = None) -> d
         "qty": s.get("qty"), "q_mom1030": s.get("q_mom1030"), "q_cpi09": s.get("q_cpi09"),
         "status": s.get("status"), "state_ts": s.get("ts"), "age_s": age, "last_ts": a.get("last_ts"),
         "source": a.get("source"), "trades": k, "days": len({t["day"] for t in tr}),
-        # una cuenta plana que no escribe hace días es historia (eval terminada, estrategia apagada): no genera avisos. Con posición abierta nunca.
-        "inactive": bool(s) and not pos and not spos and (now - s["ts"]) > INACTIVE_DAYS * 86_400_000,
+        # una cuenta plana que no escribe hace días es historia (eval terminada, estrategia apagada): no genera avisos. Con posición abierta
+        # nunca. Cuenta la posición de la CUENTA: una posición solo de la estrategia (virtual, del historial) no la mantiene activa. La
+        # telemetría anterior a `spos` mandaba en `pos` la de la estrategia: ahí es lo único que se sabe.
+        "inactive": bool(s) and not pos and (now - s["ts"]) > INACTIVE_DAYS * 86_400_000,
+        "pos_mismatch_n": mismatch,
         # hay posición y la foto es vieja: el colchón y el resultado del día pueden estar lejos de lo real
         "open_stale": bool(s) and bool(pos or spos) and age > OPEN_STALE_S,
     }

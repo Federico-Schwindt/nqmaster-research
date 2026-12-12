@@ -1,8 +1,10 @@
 """Guardia: avisos calculados con reglas fijas sobre lo que el panel ve. No usa IA y no toca nada: solo avisa."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 
+from .settings import DEFAULTS, pause_name_error
 from .store import Store, now_ms
 
 
@@ -75,8 +77,10 @@ def pause_ack(live: dict, accounts: list[dict], stale_s: float, now: int) -> dic
                 out["no"].append(a["account"])
             else:
                 out["unknown"].append(a["account"])
-        elif a.get("paused") and fresh:
-            out["foreign"].append(a["account"])      # la estrategia ve un archivo de pausa que el panel no ve
+        elif a.get("paused") and fresh and a["state_ts"] >= (live.get("pause_seen") or 0) + PAUSE_ACK_S * 1000:
+            # la estrategia ve un archivo de pausa que el panel no ve. Solo cuenta una foto posterior al momento en que el panel dejó de ver
+            # el suyo (más el tiempo que la estrategia tarda en mirar): recién reanudado, la última foto todavía dice "en pausa" y no es ajena
+            out["foreign"].append(a["account"])
     return out
 
 
@@ -91,6 +95,11 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
         add("error", "carpeta", "No encuentro la carpeta de NinjaTrader", f"Busqué en {live.get('nt_dir')}. Corregila en Ajustes o con NQPANEL_NT_DIR.")
         return out
     stale = float(settings.get("stale_minutes", 15)) * 60
+    saved = store.get("pause_file")
+    if saved is not None and pause_name_error(saved):
+        add("warn", "archivo_pausa", "El nombre guardado del archivo de pausa no sirve",
+            f"«{str(saved)[:60]}» no es un nombre válido: el panel usa {DEFAULTS['pause_file']}. Si en NQMaster cambiaste el parámetro PauseFile, "
+            "poné en Ajustes el mismo nombre (terminado en .txt); si no, la estrategia no va a ver la pausa del panel.")
     ack = pause_ack(live, accounts, stale, now)
     if live.get("paused"):
         add("warn", "pausa", "Trading en pausa", "Existe el archivo de pausa: NQMaster no abre operaciones nuevas hasta que lo quites (botón Reanudar)."
@@ -116,18 +125,20 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
         acct = a["account"]
         if a.get("inactive"):
             continue
-        held = a.get("pos") or a.get("spos")
+        held = bool(a.get("pos"))                    # posición de la cuenta (con telemetría vieja, la de la estrategia: es lo que hay)
+        virtual = not held and bool(a.get("spos"))   # la cuenta está plana y la estrategia sigue una posición propia (virtual)
         # el silencio se cuenta desde la reapertura de las 18:00: el corte diario y el fin de semana no son una falla
         quiet = min(a["age_s"], opened) if a.get("state_ts") and opened is not None else None
         if quiet is not None and quiet > stale:
             add("error" if held else "warn", "sin_senal", f"{acct}: sin señal hace {int(quiet // 60)} min",
                 "El mercado está abierto y la estrategia no escribe. Revisá que NinjaTrader esté conectado y la estrategia activa"
-                + (" — hay una posición abierta." if held else "."), acct)
+                + (" — hay una posición abierta." if held else " — la cuenta estaba plana; la estrategia seguía una posición virtual." if virtual else "."), acct)
         elif a.get("open_stale") and opened is not None:
             add("warn", "abierto_viejo", f"{acct}: posición abierta con datos de hace {int(a['age_s'] // 60)} min",
                 "Con una posición abierta la estrategia manda una foto por minuto. El colchón y el resultado del día que ves no incluyen lo que se movió desde entonces.", acct)
         sp = a.get("spos")
-        if sp is not None and sp != (a.get("pos") or 0) and a.get("age_s") is not None and a["age_s"] <= stale:
+        # hacen falta dos fotos seguidas con la diferencia: la estrategia misma tolera una barra de desfase entre el fill y la cuenta
+        if sp is not None and sp != (a.get("pos") or 0) and a.get("age_s") is not None and a["age_s"] <= stale and (a.get("pos_mismatch_n") or 0) >= 2:
             if not a.get("pos"):
                 add("warn", "posicion", f"{acct}: la estrategia sigue una posición que no está en la cuenta",
                     f"La cuenta está plana y la estrategia cree tener {sp:+d}. Pasa al activarla con una posición virtual del historial: hasta que esa posición "
@@ -169,6 +180,18 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
         fee = float(seat.get("fee") or 0)
         if fee and ledger["cash"] < fee:
             add("warn", "caja", "La caja no alcanza para otra eval", f"Quedan {_usd(ledger['cash'])} y la eval de {seat.get('plaza')} cuesta {_usd(fee)}.")
+    hb = store.q("SELECT info FROM heartbeat WHERE component='ingest'")
+    try:
+        ing = json.loads(hb[0]["info"]) if hb and hb[0]["info"] else {}
+    except ValueError:
+        ing = {}
+    if ing.get("error") or ing.get("errors"):
+        add("warn", "ingesta", "El panel no pudo guardar parte de la telemetría",
+            f"Última falla: {ing.get('last_error') or ing.get('error')}. Lo que faltó se vuelve a leer solo en la próxima pasada; si el aviso no se va, "
+            "revisá el espacio en disco y que ningún otro programa tenga abierta la base del panel.")
+    if ing.get("skipped"):
+        add("info", "copias", f"{ing['skipped']} archivo(s) de nqmaster_telemetry sin leer",
+            "Su nombre no es <cuenta>_<fecha>.jsonl (suelen ser copias que deja Windows o OneDrive). No se leen para no contar dos veces las mismas operaciones; se pueden borrar.")
     n_warn = store.q("SELECT COUNT(*) AS n FROM events WHERE level IN ('warn','error') AND ev IN ('warn','log') AND ts>=?", (now - 86_400_000,))[0]["n"]
     if n_warn:
         add("warn" if n_warn < 10 else "error", "avisos", f"{n_warn} avisos de NQMaster en las últimas 24 h", "Están en Bitácora, filtrando por avisos.")

@@ -78,8 +78,24 @@ class Store:
             # la tabla vieja tenía UNIQUE por contenido dentro del CREATE: SQLite no deja quitarlo, se rearma la tabla
             self._db.execute("ALTER TABLE trades RENAME TO trades_old")
             self._db.executescript(SCHEMA)
-            self._db.execute(f"INSERT INTO trades ({TRADE_COLS}, src, pos, dup) SELECT {TRADE_COLS}, NULL, NULL, 0 FROM trades_old")
-            self._db.execute("DROP TABLE trades_old")
+        if self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='trades_old'").fetchone():
+            # la copia y el borrado van en una sola transacción, y un corte en cualquier punto se retoma acá en el arranque siguiente:
+            # mientras exista trades_old, sus filas que falten en trades se copian
+            self._db.commit()
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                rest = TRADE_COLS.replace("id, ", "", 1)
+                # una fila vieja falta si no hay otra con el mismo contenido (la tabla vieja era única por contenido); conserva su id si está libre
+                missing = ("NOT EXISTS (SELECT 1 FROM trades t WHERE t.account IS o.account AND t.sig IS o.sig AND t.in_et IS o.in_et AND t.out_et IS o.out_et "
+                           "AND t.qty IS o.qty AND t.in_px IS o.in_px AND t.out_px IS o.out_px)")
+                self._db.execute(f"INSERT INTO trades ({TRADE_COLS}, src, pos, dup) SELECT {TRADE_COLS}, NULL, NULL, 0 FROM trades_old o "
+                                 f"WHERE o.id NOT IN (SELECT id FROM trades) AND {missing}")
+                self._db.execute(f"INSERT INTO trades ({rest}, src, pos, dup) SELECT {rest}, NULL, NULL, 0 FROM trades_old o WHERE {missing}")
+                self._db.execute("DROP TABLE trades_old")
+                self._db.commit()
+            except BaseException:
+                self._db.rollback()
+                raise
 
     def q(self, sql: str, args: Iterable = ()) -> list[dict]:
         with self._lock:
@@ -108,7 +124,12 @@ class Store:
             self._defer += 1
             try:
                 yield self
-            finally:
+            except BaseException:            # un error a mitad de camino no deja la mitad escrita: se deshace todo el lote
+                self._defer -= 1
+                if not self._defer:
+                    self._db.rollback()
+                raise
+            else:
                 self._defer -= 1
                 if not self._defer:
                     self._db.commit()
