@@ -103,3 +103,40 @@ el parámetro se elige solo en IS y se declara que la comprobación OOS no es li
   OOS mejora. Con las tres, el stop pasa a ser el valor por defecto en vivo. Si falla alguna,
   queda apagado por defecto, disponible como ajuste, y se informa cuánto cuesta la protección.
 - **Se reportan los tres `X`** con IS y OOS, cantidad de stops y el peor día de cada uno.
+
+## Anexo H (2026-12-12, antes de calcular): NQMaster por módulo sobre el perpetuo del Nasdaq
+
+**Motivo.** Federico pide operar solo Nasdaq, sobre la base de NQMaster, y con winrate alto.
+El anexo F midió el conjunto entero y no pasa: el costo de Binance supera al edge bruto medio.
+Queda una pregunta que el anexo F no responde: si existe un subconjunto de módulos cuyo edge
+por trade alcance para pagar ese costo, elegido sin mirar 2024-26.
+
+- **Trades.** El set de seis años de NQMaster (`ultra_d4`, NQ real de Databento, 2020-10-15 →
+  2026-10-08, con su filtro de conflictos y sus pesos `w`). Bruto por trade como fracción del
+  nocional = (`u` + 2,90) / (2 × precio de entrada), igual que en el anexo F.
+- **Períodos.** IS = trades hasta 2023-12-31. OOS = trades desde 2024-01-01.
+- **Costos ida y vuelta** (los del anexo F): T05 = 0,11 % (taker 0,05 % + 0,5 pb por lado),
+  T04 = 0,09 %, M0T4 = 0,045 % (una punta maker sin costo, otra taker 0,04 %).
+- **Elección por módulo, solo en IS y a costo T05:** al menos 60 trades, PF neto ≥ 1,30 y PF
+  neto ≥ 1,10 con el costo × 1,5.
+- **Aceptación del conjunto elegido, en OOS y a costo T05:** al menos 100 trades, PF neto ≥
+  1,20, PF neto ≥ 1,10 con el costo × 1,5, y cada año calendario del OOS (2024, 2025, 2026)
+  con resultado neto positivo. Si ningún módulo pasa la elección en IS, el veredicto es "no
+  pasa" sin mirar el OOS.
+- **Secundario, no cuenta como validación:** la misma regla a costo T04 y M0T4. M0T4 supone
+  que la orden límite se ejecuta siempre, cosa que un backtest no puede modelar.
+- **Se reporta** por módulo (IS y OOS): trades, bruto medio, PF y winrate neto a cada costo.
+  Del conjunto elegido: trades por año, winrate neto, retorno anual sobre el nocional base,
+  caída máxima sobre el nocional base, peso máximo simultáneo y los tres casos (edge completo,
+  bruto × 0,65, edge cero = solo costos). El winrate se informa; no es criterio: un winrate
+  alto con PF menor a 1 pierde plata.
+- **Referencia:** los mismos trades a costo de MNQ ($2,90 ida y vuelta), en IS y OOS.
+
+**Lo que esta comprobación no puede dar.** (1) QQQUSDT existe desde 2026-04-06: antes de esa
+fecha el resultado es "si hubiera existido un perpetuo con este costo que siguiera a NQ". El
+seguimiento real se midió en el anexo F sobre 592 trades. (2) No se modelan el funding ni los
+horarios del perpetuo TradFi; los módulos nocturnos cruzan horas de funding. (3) Los módulos
+de NQMaster se diseñaron conociendo 2020-26, así que el OOS no es limpio para los módulos;
+lo que se elige acá sin mirar el OOS es solo qué módulos pagan el costo. (4) La tabla por
+módulo de 2024-26 sobre MNQ ya existía (anexo F); los umbrales de este anexo son los de
+aceptación de NQMaster (1,2 y 1,1) más una barra más alta para la elección en IS.
