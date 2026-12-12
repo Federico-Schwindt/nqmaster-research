@@ -45,6 +45,62 @@ class CsMono(unittest.TestCase):
         self.assertEqual(out[-2], "True|20261028|20|True|250|REV06,MOM13")
         self.assertEqual(out[-1], "2026-10-28")
 
+    def test_declared_lucid_consistency(self):
+        """El cuerpo real de ApplyPreset(): un preset pisa lo cargado a mano; la consistencia declarada de la cuenta Lucid no."""
+        src = read("NQMaster.cs")
+        enums = "\n".join(l.strip() for l in src.split("\n") if l.strip().startswith(("public enum NQMasterPropMode", "public enum NQMasterPropPreset")))
+        self.assertEqual(enums.count("public enum"), 2)
+        code = """using System;
+%s
+class T {
+  string payoutHint = ""; bool presetQuiet = true;
+  public NQMasterPropPreset PropPreset; public NQMasterPropMode PropMode;
+  public bool EvalMode, AdaptiveSize, FundedHighFull, NewsBlackout;
+  public double EvalCushionFull, EvalDailyStop, FundedCushionSafe, FundedCushionFull, DailyLossLimit, FundedStepUpCushion, FundedLadderStep, DailyLossPerContract, LucidConsistencyPct;
+  public string HedgeGroup = "";
+  public double StartBalance, PropTrailingDD, ConsistencyPct, EvalTarget, EvalProfitStop, EvalRiskCapCushion, RiskCapPerContract, FundedRiskCapCushion, FundedPayoutAt, FundedProfitStop;
+  public int MaxOpenContracts, EvalHighWrMultiplier, Contracts = 1, FundedStepUpContracts = 2, FundedLadderMax = 4, Mom1030Multiplier = 4;
+  void PresetPrint(string m) { if (!presetQuiet) Console.WriteLine(m); }
+  string PayoutGeneric() { return "generic"; }
+  int HwQty(int m) { return m; }
+  %s
+  %s
+  static void Run(NQMasterPropPreset p, NQMasterPropMode m, double declared, double cons, double stop) {
+    T t = new T(); t.PropPreset = p; t.PropMode = m; t.LucidConsistencyPct = declared; t.ConsistencyPct = cons; t.EvalProfitStop = stop;
+    t.ApplyPreset(); t.ApplyPreset();
+    Console.WriteLine(p + " " + m + " " + declared + " -> " + t.ConsistencyPct.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + t.EvalProfitStop.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + t.EvalTarget);
+  }
+  static void Main() {
+    NQMasterPropMode E = NQMasterPropMode.Eval, F = NQMasterPropMode.Funded;
+    Run(NQMasterPropPreset.Lucid25K, E, 0, 50, 560); Run(NQMasterPropPreset.Lucid25K, E, 50, 0, 0); Run(NQMasterPropPreset.Lucid25K, E, 40, 0, 0);
+    Run(NQMasterPropPreset.Lucid50K, E, 0, 40, 1000); Run(NQMasterPropPreset.Lucid50K, E, 40, 0, 0); Run(NQMasterPropPreset.Lucid50K, E, 50, 0, 0);
+    Run(NQMasterPropPreset.Lucid150K, E, 0, 40, 3000); Run(NQMasterPropPreset.Lucid150K, E, 40, 0, 0); Run(NQMasterPropPreset.Lucid150K, E, 50, 0, 0);
+    Run(NQMasterPropPreset.Mffu50K, E, 40, 0, 0); Run(NQMasterPropPreset.LucidPro25K, E, 40, 0, 0); Run(NQMasterPropPreset.FundedNext25K, E, 40, 0, 0);
+    Run(NQMasterPropPreset.Manual, E, 40, 35, 777); Run(NQMasterPropPreset.Lucid150K, F, 40, 0, 123); Run(NQMasterPropPreset.Lucid150K, NQMasterPropMode.Off, 40, 35, 777);
+  }
+}""" % (enums, cs_method(src, "private bool LucidFlexPreset()"), cs_method(src, "private void ApplyPreset()"))
+        got = [l.strip() for l in mono_run(code).split("\n") if l.strip()]
+        self.assertEqual(got, [
+            "Lucid25K Eval 0 -> 40 450 1250",           # sin declarar: el preset pisa el 50 / 560 cargado a mano
+            "Lucid25K Eval 50 -> 50 562.5 1250",        # adicional de 50 % declarado: el corte medido en el experimento 18 (562,5)
+            "Lucid25K Eval 40 -> 40 450 1250",          # declarar lo que el preset ya trae no cambia nada
+            "Lucid50K Eval 0 -> 50 1350 3000",
+            "Lucid50K Eval 40 -> 40 1080 3000",         # la cuenta que Lucid vende por defecto
+            "Lucid50K Eval 50 -> 50 1350 3000",
+            "Lucid150K Eval 0 -> 50 4050 9000",
+            "Lucid150K Eval 40 -> 40 3240 9000",
+            "Lucid150K Eval 50 -> 50 4050 9000",
+            "Mffu50K Eval 40 -> 30 800 3000",           # no es una Lucid Flex: no se toca
+            "LucidPro25K Eval 40 -> 0 0 1250",
+            "FundedNext25K Eval 40 -> 0 0 1500",
+            "Manual Eval 40 -> 35 777 0",               # Manual: nada se pisa
+            "Lucid150K Funded 40 -> 40 123 0",          # en la fondeada no hay corte de eval que mover
+            "Lucid150K Off 40 -> 35 777 0"])
+        # el aviso al salir en vivo existe y se calla declarando la cuenta
+        self.assertIn('LucidConsistencyPct <= 0 && (PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K))', src)
+        self.assertIn('Warn("nqm_cons"', src)
+        self.assertIn("LucidConsistencyPct = 0;", src)
+
 
 if __name__ == "__main__":
     unittest.main()

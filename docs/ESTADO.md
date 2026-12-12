@@ -1,10 +1,10 @@
-# Estado de NQMaster (2026-10-26, noche)
+# Estado de NQMaster (actualizado el 2026-12-12)
 
 Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisiones en `docs/historia/`.
 
 ## Qué es hoy
 
-- Una sola estrategia de NinjaTrader 8 (`NQMaster.cs`, ~2.800 líneas) que opera NQ/MNQ en 1 minuto, con una serie interna de 5 minutos.
+- Una sola estrategia de NinjaTrader 8 (`NQMaster.cs`, ~3.450 líneas) que opera NQ/MNQ en 1 minuto, con una serie interna de 5 minutos.
 - Corre unos 20 módulos en paralelo: ORB60/90, MOM11, MOM1030, CRT11, ICT, VOLB, LON, módulos nocturnos (NF05, LF06, LF0430, ON07, REV06), CPI09 y cuatro módulos de seis años.
 - Solo NQ. GoldMaster está en `archive/legacy/` y no se usa.
 - Tiene panel en español, motor de ciclo de cuenta (`PropCycle`), guarda entre cuentas, monitor de ventaja y capas de seguridad operativa.
@@ -22,11 +22,13 @@ Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisi
 
 | Plan | Preset | Notas |
 |---|---|---|
+| Primera cuenta con caja de $1.000 | `Lucid25K` | Lucid Flex 25K sin límite diario, 1 contrato en eval y en fondeada (experimento 18) |
 | 5 cuentas Lucid Flex 150K | `Lucid150K` | Eval 6 contratos, fondeada 3. Tope de 5 fondeadas por hogar |
 | 3 cuentas MFFU Rapid EOD 50K | `Mffu50K` | Eval y fondeada a 1 contrato. Apagón de noticias en fondeada |
 | Alternativa de 50K rápida | `LucidPro50K` | Eval 4 contratos, no está en el plan base |
 
 - Misma firma, mismo perfil, misma PC. Lucid y MFFU prohíben posiciones opuestas entre cuentas propias.
+- **Consistencia de las Lucid Flex (12-dic):** Lucid las vende con 40 % por defecto y 50 % como adicional pago. `Lucid25K` trae 40 %; `Lucid50K` y `Lucid150K` traen 50 %. La cuenta comprada se declara en *Lucid Flex: consistencia de la cuenta comprada* (`LucidConsistencyPct`, 40 o 50): el preset usa ese valor y mueve el corte de la eval (0,9 × consistencia × objetivo). Cargar `ConsistencyPct` a mano con un preset puesto no queda, el preset lo pisa al habilitar. Las cifras del plan de la 150K son con 50 %; con 40 % no está medida.
 - Reglas exactas en `.claude/skills/prop-rules/SKILL.md`. Operación diaria en `RUNBOOK_OPERACION.md`.
 - Apex y Topstep quedaron fuera por prohibir automatización o exigir su plataforma.
 
@@ -149,6 +151,8 @@ Federico delegó las decisiones pendientes con el criterio de rendimiento del bo
 ## Siguiente paso
 
 Frentes 5A (paridad y fills), 5B (motor de campaña, experimentos 02-06) y 5C (régimen, experimentos 07-09) cerrados en la nube, todos con revisión adversarial. Decisiones delegadas D1-D6 en `docs/DECISIONES_2026-10-29.md`: función objetivo D1; reglas de pausa 1 y 6 retiradas y la 4 como señal de revisión (ninguna pausa automática: sin edge la campaña tiene valor esperado positivo); ICT ×1 con regla de salida; campaña sobre NQ. Ninguna palanca de política, de régimen ni de tamaño mejoró la función objetivo; lo que falla (ventanas de 60 días negativas sobre historia contigua y con −35 %) viene de tramos malos reales del mercado. Mejoras de operación listas para F5: control de reloj (plantilla y horario de verano) y riesgo abierto en el panel.
+
+> **Agregado el 12-dic:** la lista de abajo es del 30-oct y sigue valiendo. Lo nuevo desde entonces (telemetría del panel, preset `Lucid25K`, verificador de la primera sesión, consistencia declarada de las Lucid Flex) está resumido, en orden, en `Conocimiento/Proximos pasos.md`: F5 → Strategy Analyzer y paridad → instalar el panel → una sesión en Sim → `tools\abrir_panel.bat verificar` → simulacros → confirmar precio y reglas en el checkout → primera eval (Lucid Flex 25K sin límite diario).
 
 **Para la PC (Federico), en este orden:**
 1. **F5 de `NQMaster.cs` v4.4.** Trae:

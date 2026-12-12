@@ -18,6 +18,7 @@ así que lo más nuevo suele estar arriba en `changelog.md` y `reglas-prop.md`.
 2. Qué se hace a diario: `RUNBOOK_OPERACION.md`.
 3. Qué reglas usa cada firma: `.claude/skills/prop-rules/SKILL.md`.
 4. Cómo se valida una idea: `.claude/skills/validacion/SKILL.md`.
+5. Qué cuenta comprar primero con las reglas de hoy: `docs/ESTADO.md`, sección "Experimento 18" (informe `docs/experimentos/18_reglas_nuevas.md`). Las cifras del experimento 12 y las de las secciones de octubre de `reglas-prop.md` son con las reglas viejas.
 
 ## Otros documentos
 
@@ -27,7 +28,8 @@ así que lo más nuevo suele estar arriba en `changelog.md` y `reglas-prop.md`.
 - `archive/backups/`: copias `*_backup_pre_*.cs` de cada parche.
 - `archive/patches/`: los `patch_*.py` históricos. Desde el 4-nov, `NQMaster.cs` es la fuente única.
 - `tests/` y `tools/run_tests.sh`: tests del NinjaScript (estáticos y con mono), de la cadena de datos y de los motores de cuenta y de campaña.
-- `research/mine/*.md`: informes de cada experimento.
+- `docs/experimentos/`: informes de los experimentos numerados (desde el 26-oct). Los pre-registros están en `docs/PLAN_*.md`.
+- `research/mine/*.md`: informes de la investigación anterior y relevamientos de firmas (`propfirms_*.md`).
 
 ## Convenciones
 

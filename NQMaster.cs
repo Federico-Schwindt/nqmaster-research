@@ -272,6 +272,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			PullbackMaxRet = 0.44; StopCapAtr = 0.35; OrbPriorCloseAtr = 0.10; VolbBreakEven = true; MomAgreement = true; VolbTrendLastEntry = 1047; MinStopAtr = 0.10;
 			UseContextRules = true; UseConfluence = true; IctMultiplier = 1; Vw13Wide = true; Cpi09Multiplier = 4; Mom1030Multiplier = 4;
 		}
+		private bool LucidFlexPreset() { return PropPreset == NQMasterPropPreset.Lucid25K || PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K; }
 		private void ApplyPreset()
 		{
 			payoutHint = "";
@@ -299,8 +300,9 @@ namespace NinjaTrader.NinjaScript.Strategies
 			switch (PropPreset)
 			{
 				case NQMasterPropPreset.Lucid25K:
-					// Flex 25K as sold since 2026-10: 40 % consistency by default (the 50 % one is a paid add-on) -> profit stop 450, below the 500 a day may weigh.
-					// docs/experimentos/18_reglas_nuevas.md. With the 50 % add-on set ConsistencyPct 50 and EvalProfitStop 560 by hand.
+					// Flex 25K as sold since 2026-10: 40 % consistency by default (the 50 % one is a paid add-on) -> profit stop 450 = 0.9 x 40 % x 1,250.
+					// The stop acts when a minute closes, so a cut day can still end above 500 (12.8 / 17.3 % of the cut days in experiment 18, already inside its
+					// figures); the target then grows to best day / 0.4. docs/experimentos/18_reglas_nuevas.md. With the 50 % add-on: LucidConsistencyPct 50.
 					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 40;
 					if (ev) { EvalTarget = 1250; EvalProfitStop = 450; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
 					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1000; MaxOpenContracts = 10; FundedProfitStop = 0; }	// payout at 1,000 (was 1,500): docs/experimentos/12_cobro_rapido.md, first payout sooner with a $1,000 bankroll
@@ -356,6 +358,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 					payoutHint = string.Format("ganancia >= ${0:0} -> pedir el retiro y dejar ${1:0} de ganancia en la cuenta (es el colch\u00f3n)", FundedPayoutAt, Math.Max(0, FundedPayoutAt - 500));
 					break;
 			}
+			// the account as bought (2026-12-12): Lucid sells the Flex with 40 % consistency by default and 50 % as a paid add-on, and the switch above writes
+			// ConsistencyPct / EvalProfitStop on every enable and phase change, so a figure typed there does not stay. A declared figure replaces the preset's
+			// and moves the eval profit stop with it: 0.9 x consistency x target, the rule behind 450 / 1,350 / 4,050. 0 = the preset's figure.
+			if (LucidConsistencyPct > 0 && LucidFlexPreset()) { ConsistencyPct = LucidConsistencyPct; if (ev) EvalProfitStop = Math.Round(0.9 * LucidConsistencyPct / 100.0 * EvalTarget, 1); }
 			if (string.IsNullOrEmpty(payoutHint)) payoutHint = PayoutGeneric();	// FundedNext25K (and any preset without its own text)
 			if (FundedLadderStep > 0 && !ev && FundedStepUpCushion <= 0) PresetPrint("NQMaster | WARNING: the size ladder needs FundedStepUpCushion > 0 (first step); it is OFF");
 			PresetPrint(string.Format("NQMaster | preset {0} ({1}): balance {2:0}, trailing DD {3:0}, eval target {4:0}, profit stop {5:0}, consistency {6:0}%, risk cap {7:0} below cushion {8:0}, max open contracts {9}, MOM1030/CPI09 x{10}",
@@ -576,7 +582,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				OrbPriorCloseAtr = 0.10; VolbBreakEven = true; MomAgreement = true; VolbTrendLastEntry = 1047; VolbReArm = false; NewsBlackout = false; NewsTimes = "";
 				MinStopAtr = 0.10; RiskCapPerContract = 300; EvalRiskCapCushion = 1200; FundedRiskCapCushion = 2000;
 				WarmupDays = 15;
-				PropPreset = NQMasterPropPreset.Manual; CycleSim = true; EvalPrice = 0; ActivationFee = 0;
+				PropPreset = NQMasterPropPreset.Manual; CycleSim = true; EvalPrice = 0; ActivationFee = 0; LucidConsistencyPct = 0;
 				AccountSyncGuard = true; SkipShortSessions = true; MaxOpenContracts = 20; RollGuard = true; LogToFile = true; ModuleHealthReport = true; DisableModules = ""; InactivityAlarm = true; CrossAccountGuard = true; HedgeGroup = "";
 				UseOrderFlowBoost = false; OrderFlowCvdMin = 0.015; OrderFlowBoost = 2; OrderFlowStack = false;
 				FillSeries = NQMasterFillSeries.Off; TraceOrdersLog = false;
@@ -675,6 +681,8 @@ namespace NinjaTrader.NinjaScript.Strategies
 				if (atrCount < AtrMin || rthDaysSeen < WarmupDays) Warn("nqm_warmup", string.Format("NQMaster | WARNING: only {0} RTH days loaded, the warm-up needs {1}: modules stay idle until then (set Days to load >= 45).", rthDaysSeen, WarmupDays));
 				rollHalt = RollDue(); if (rollHalt) Warn("nqm_roll", "NQMaster | ROLL DATE reached for " + Instrument.FullName + ": no new entries. Move the strategy to the next contract (same settings).");
 				ClockCheck();	// patch_clock_check.py: the first live session started in history, where Warn only prints
+				if (PropMode == NQMasterPropMode.Eval && LucidConsistencyPct <= 0 && (PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K))
+					Warn("nqm_cons", "NQMaster | WARNING: this preset assumes the 50 % consistency add-on. Lucid sells the Flex with 40 % by default: without the add-on set 'Lucid Flex: consistencia de la cuenta comprada' to 40 (to 50 to confirm the add-on and silence this).");
 				Log(string.Format("LIVE on {0} | profile {1} | contracts {2} | prop {3} | max open contracts {4} | account sync guard {5} | IgnoreOverfill {6}", Instrument.FullName, Profile, Contracts, PropMode, MaxOpenContracts, AccountSyncGuard ? "on" : "off", IgnoreOverfill));
 				try { teleLiveAt = NowClock(); teleRealFrom = !StartBehavior.ToString().StartsWith("WaitUntilFlat") || Position.MarketPosition == MarketPosition.Flat ? teleLiveAt : DateTime.MaxValue; } catch { }	// panel telemetry: trades entered before this moment are virtual (loaded history), and so is everything until the strategy has been flat once
 				Tele("start", string.Format(CultureInfo.InvariantCulture, "\"instrument\":{0},\"profile\":\"{1}\",\"contracts\":{2},\"mode\":\"{3}\",\"preset\":\"{4}\",\"start\":{5},\"dd\":{6},\"target\":{7},\"payout_at\":{8},\"sim\":{9}",
@@ -3335,6 +3343,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		[NinjaScriptProperty][Display(Name = "Backtest: simular el ciclo (eval, fondeada, retiros, cuentas perdidas, recompra al día siguiente)", Order = 4, GroupName = "01. Perfil y cuenta")] public bool CycleSim { get; set; }
 		[NinjaScriptProperty][Range(0, double.MaxValue)][Display(Name = "Precio pagado por cada eval $ (0 = precio de lista; poné el precio con cupón)", Order = 5, GroupName = "01. Perfil y cuenta")] public double EvalPrice { get; set; }
 		[NinjaScriptProperty][Range(0, double.MaxValue)][Display(Name = "Costo de activación de la fondeada $", Order = 6, GroupName = "01. Perfil y cuenta")] public double ActivationFee { get; set; }
+		[NinjaScriptProperty][Range(0, 100)][Display(Name = "Lucid Flex: consistencia de la cuenta comprada % (0 = la del preset; 40 sin adicional, 50 con el adicional)", Order = 9, GroupName = "01. Perfil y cuenta")] public double LucidConsistencyPct { get; set; }
 		[NinjaScriptProperty][Display(Name = "ORB60 activo", Order = 1, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public bool UseOrb { get; set; }
 		[NinjaScriptProperty][Range(15, 120)][Display(Name = "ORB: minutos del rango (Custom)", Order = 2, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public int OrbRangeMin { get; set; }
 		[NinjaScriptProperty][Range(0.2, 5.0)][Display(Name = "ORB: objetivo en R (Custom)", Order = 3, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public double OrbTargetR { get; set; }

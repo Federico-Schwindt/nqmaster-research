@@ -7,9 +7,10 @@ Actualizado el 12-dic-2026. La lista larga y el porqué de cada paso están en `
 - [ ] **Strategy Analyzer** Off, 2024 → hoy, y `parity_check.py` contra la investigación.
 - [ ] **Instalar el panel local**: `tools\instalar_panel.ps1` (`docs/guia/panel-local.md`).
 - [ ] **Una sesión completa en Sim101** con el panel abierto: tiene que aparecer la cuenta, el *Plan del día* y las operaciones.
+- [ ] **Verificar esa sesión**: `tools\abrir_panel.bat verificar`. Contesta 14 puntos con PASA / FALLA / AVISO; no comprar una cuenta con alguna FALLA (sobre todo *Hora de Nueva York* y *Marca de lo virtual*). Probar también Pausar / Reanudar para que ese punto no quede en S/D.
 - [ ] **Simulacros del runbook** antes de comprar cuentas (desconexión, dos cuentas, deshabilitar con posición abierta).
 - [ ] **Confirmar con Lucid antes de pagar**: que la Flex 25K **sin límite diario** cueste $97 (o $67,90 con el cupón de 30 %) y tenga consistencia de 40 % con 3 días mínimo; que el día que califica en la fondeada sea de $100; y que permita varias cuentas con la misma estrategia automática. La variante con límite diario ($76) es más barata y rinde peor (experimento 18).
-- [ ] **Primera eval**: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día en 450), 1 contrato. Si se compra el adicional de 50 %: `ConsistencyPct` 50 y `EvalProfitStop` 560 a mano.
+- [ ] **Primera eval**: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día en 450), 1 contrato. Si se compra el adicional de 50 %, poner *Lucid Flex: consistencia de la cuenta comprada* en 50 (el preset pasa a 50 % y corte 562,5); sin declararlo sigue en 40 % y 450, más estricto que la firma. Cargar `ConsistencyPct` a mano con el preset puesto no queda: el preset lo vuelve a escribir al habilitar.
 - [ ] **Verificar FTMO Growth 50K** en su configurador (detrás del login): objetivo, drawdown, días que califican, mínimo y tope de retiro, cuota mensual. En el experimento 18 sale muy por encima, pero con reglas inferidas.
 
 ## Ya no vale (notas viejas)

@@ -2,6 +2,8 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+> **Leer antes (2026-12-12):** este archivo es la guía original en orden cronológico. Cada sección vale para su fecha, también las que dicen "READ THIS FIRST". Las reglas y los precios de las firmas cambiaron después de octubre: las Lucid Flex se venden con consistencia de 40 % por defecto (el 50 % es un adicional pago) y los precios de las evals son otros. Qué cuenta comprar primero con una caja de $1.000 y las reglas de hoy: `docs/ESTADO.md`, sección "Experimento 18" (Lucid Flex 25K sin límite diario, preset `Lucid25K`). Las cifras de las secciones de octubre y las del experimento 12 son con las reglas viejas. El plan de ingreso (5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K) sigue en `RUNBOOK_OPERACION.md`, con sus avisos del 12-dic. Reglas vigentes por firma: `.claude/skills/prop-rules/SKILL.md`.
+
 ## ★★★★★★★★★★★★★★★★★ 2026-10-21: plan de cuentas (ronda 5)
 
 Pedido de Federico: más pase en evals de 50K, más probabilidad de cobrar por cuenta, más ingreso con buen win rate y poco drawdown, sin overfitting. Solo NQ (sin GoldMaster). Insumos: `research/mine/prop_wf_report.md` (optimizador walk-forward de políticas: ninguna aceptada), `prop_survey_report.md` + `propfirms_2026-10-21.md` (firmas que permiten bots), `b13_report.md` (lote 13: 0 sobrevivientes). Pruebas de integración: bootstrap pareado, 1.000 caminos por corte, fees con cupón y de lista (`research/mine/integ_*.py` / `integ_*.json`). La configuración exacta de cada cuenta está en `RUNBOOK_OPERACION.md`, que manda sobre esta guía.
@@ -282,7 +284,7 @@ Script: `research/mine/month80.py` -> `month80.json`. Real Databento NQ futures,
 - The preset sets: balance 25,000; trailing DD 1,000; consistency 0; target 1,250 (Lucid Pro) or 1,500 (FundedNext); **Contracts 2**; no eval profit stop; no eval risk cap; MaxOpenContracts 20. Profile: **Ultra**. GoldMaster: off in the eval, because its fixed $2,000 DD does not fit a 25K account.
 - At checkout, choose **no daily loss limit** (Lucid Pro offers a no-DLL add-on). 2c Ultra can briefly hold up to about 20 micros. Lucid Pro 25K allows 20 micros in the eval, so MaxOpenContracts 20 is the guard.
 - **Bust -> buy the next eval the same evening and start it the next session.** This step is what produces the 90%. Waiting days between evals loses most of the gain.
-- When it passes, set PropMode = Funded. The same preset then sets the funded account to **1 contract**, a $150 per-contract risk cap below a $500 cushion, payout request at $1,500 profit, and no step-up. Funded income at 1 contract on a 25K account is about $670-700 per month per seat (earlier study `smallacct_life2.py`, Lucid Flex 25K). The money comes from stacking seats: Lucid allows 5 funded accounts.
+- When it passes, set PropMode = Funded. The same preset then sets the funded account to **1 contract**, a $150 per-contract risk cap below a $500 cushion, payout request at $2,100 profit on Lucid Pro 25K (buffer 1,100 + first payout 1,000; it was $1,500 until 2026-10-21) and at $1,500 on FundedNext, and no step-up. Funded income at 1 contract on a 25K account is about $670-700 per month per seat (earlier study `smallacct_life2.py`, Lucid Flex 25K). The money comes from stacking seats: Lucid allows 5 funded accounts.
 - Budget: about 2.4-3.5 evals per funded account, $200-400 in fees.
 
 **Caveats.**
@@ -331,7 +333,7 @@ MFFU pays best because payouts are uncapped and daily. Lucid caps each payout at
 |---|---|---|
 | Lucid25K | balance 25,000, drawdown 1,000, target 1,250, consistency 40 %, **profit stop 450** (was 50 % and 560 until 2026-12-12: experiment 18, rules sold since 2026-10), no risk cap, max 20 contracts | cap $150 below a $500 cushion, max 10 contracts, request payout at $1,000 (was $1,500 until 2026-12-12: experiment 12) |
 | Lucid50K | balance 50,000, drawdown 2,000, target 3,000, **profit stop 1,350**, no risk cap, max 40 | cap $300 below a $1,000 cushion, max 20, payout at $4,000 |
-| Mffu50K | target 3,000, consistency 30%, profit stop 800, no risk cap, max 30 | cap $300 below a $2,000 cushion, max 30, payout at $6,600 |
+| Mffu50K | target 3,000, consistency 30%, profit stop 800, no risk cap, max 30 | cap $300 below a $2,000 cushion, max 30, request payout at $4,600 and keep $4,100 (was $6,600, the level of the 2-contract step-up, until the fix of 2026-10-15) |
 
 - Choose Lucid **without** the daily loss limit (DLL off), `Contracts` 1.
 - The profit stop that enforces the consistency rule is best at about 0.9 × consistency % × target. The earlier text "700 with 1 contract" was too low: on Lucid 50K it cost about 9 points of 22-day pass rate (28 / 43% at $1,350 against 20 / 33% at $700).

@@ -10,7 +10,7 @@ Archivo: `NQMaster.cs` (fuente única; se compila con F5 en NinjaTrader 8). Esta
 
 - Solo NQ/MNQ. El oro (GoldMaster, perfil Gold) está retirado: `archive/legacy/`.
 - Primera cuenta con una caja de $1.000: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día de la eval en 450), 1 contrato en eval y en fondeada, retiro a $1.000 (experimentos 12, 12b, 15, 16 y 18).
-- Plan de ingreso: 5 × Lucid Flex 150K (`Lucid150K`) + 3 × MFFU Rapid 50K (`Mffu50K`).
+- Plan de ingreso: 5 × Lucid Flex 150K (`Lucid150K`) + 3 × MFFU Rapid EOD 50K (`Mffu50K`). El preset `Lucid150K` asume consistencia 50 %; Lucid vende hoy 40 % por defecto: la cuenta comprada se declara en *Lucid Flex: consistencia de la cuenta comprada* (avisos del 12-dic en `RUNBOOK_OPERACION.md`).
 
 ## Perfiles
 - **Ultra**: los 23 módulos. Cada uno entra solo si se da su condición en su ventana; en un día típico operan unos 5. Reglas: `docs/guia/modulos.md`. En el panel local, pantalla *Plan del día*.
