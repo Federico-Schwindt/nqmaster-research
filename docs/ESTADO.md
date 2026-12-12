@@ -243,13 +243,40 @@ Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `rese
 - Responde a "cobrar antes con poca caja". No reemplaza el plan de ingreso (5 × Lucid 150K): una 25K rinde menos por plaza.
 - **Pendiente:** F5 en la PC; confirmar con Lucid el mínimo de un día que califica en la Flex 25K (el código usa $100, `docs/guia/reglas-prop.md` cita $150) y el precio de la eval.
 
+## Experimento 13 (2026-12-12, nube): elegir setups según el contexto del día — descartado
+
+Informe: `docs/experimentos/13_router_contexto.md`. Pre-registro: `docs/PLAN_2026-12-12_exp13_exp14.md`. Código: `research/mine/exp13_router.py`.
+
+- **Qué se probó:** un modelo (árboles con gradiente, entrenado en 2020-22) que mira 29 variables del día y de la sesión sin ver el futuro (rango de la sesión, hueco de apertura, volatilidad, impulso de los últimos 30 y 60 minutos, posición contra VWAP y contra el día previo, CPI, NFP y víspera de FOMC, lo ya operado ese día, hora y día de la semana) y decide qué operaciones saltear o duplicar.
+- **Resultado en 2023-26, que el modelo nunca vio:** las operaciones que salteaba rindieron **más** que las que tomaba: $28,91 contra $18,65 por operación (p = 0,627). Sharpe diario 3,56 → 2,99; total $99.448 → $73.428 (−26,2 %). Lo mismo en las dos mitades del período y en el set de MNQ. AUC dentro de módulo 0,486 (0,5 es azar).
+- **Variantes informativas, todas peores que tomar todo:** regresión logística, duplicar el 20 % mejor según el modelo (más caída, menos Sharpe) y re-entrenar año por año.
+- **Veredicto:** falla los cuatro criterios pre-registrados. Se suma a los filtros por contexto ya descartados (por módulo, por régimen de volatilidad, por calendario, meta-labeling, tipo de día); la lista está en `Conocimiento/Descartado/`. `NQMaster.cs` no cambia.
+
+## Experimento 14 (2026-12-12, nube): escalera de cuentas con una caja de $1.000 — no confirmado
+
+Informe: `docs/experimentos/14_escalera_cuentas.md`. Código: `research/mine/exp14_ladder.py`.
+
+- **Qué se probó:** reinvertir los cobros en más plazas en vez de quedarse con una sola (experimento 12).
+- **Política elegida en 2020-22:** hasta 5 plazas Lucid Flex 25K, abrir otra cuando hay $500 por plaza. Tres casos, 2020-22 / 2023-26:
+
+| | Edge completo | Edge −35 % | Edge cero |
+|---|---|---|---|
+| Neto mediano a 12 meses (USD), escalera | 35.697 / 25.936 | 14.902 / 6.800 | −979 / −979 |
+| Neto mediano a 12 meses (USD), una plaza | 8.767 / 7.149 | 4.750 / 3.796 | −979 / −979 |
+| P(la caja no alcanza), escalera | 1,2 / 7,1 % | 19,3 / 35,9 % | 86,5 / 92,0 % |
+| P(la caja no alcanza), una plaza | 0,4 / 2,2 % | 6,8 / 15,7 % | 63,2 / 72,1 % |
+
+- **Veredicto:** con −35 % de edge la probabilidad de quedarse sin caja en 2023-26 es 35,9 %, por encima del tope pre-registrado de 25 %. **No se adopta.** Queda la plaza única.
+- **Observación, no validada:** las políticas que abren la segunda plaza solo con ganancias (caja ≥ $3.000) tuvieron la misma probabilidad de quedarse sin caja que la plaza única en los dos períodos, con más neto (4.114 contra 3.796 en 2023-26 con −35 %). No se eligió antes de mirar, así que no cuenta como resultado.
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.
 
 - **Telemetría en `NQMaster.cs`** (grupo *07. Panel*, encendida por defecto, solo en tiempo real): escribe `nqmaster_telemetry\<cuenta>_<fecha>.jsonl` con el estado de la cuenta, entradas, salidas y cada operación cerrada con su P&L. Es solo salida: no lee archivos ni toca órdenes (test `tests/test_telemetry.py`).
-- **Panel** en `http://127.0.0.1:8765`: resumen por cuenta (saldo, límite, colchón, meta), módulos contra la referencia, campaña con tres casos, mapa, supervisor, bitácora y ajustes. Lo único que escribe en la carpeta de NinjaTrader es el archivo de pausa.
+- **Panel** en `http://127.0.0.1:8765`: resumen por cuenta (saldo, límite, colchón, meta), plan del día, módulos contra la referencia, campaña con tres casos, mapa, supervisor, bitácora y ajustes. Lo único que escribe en la carpeta de NinjaTrader es el archivo de pausa.
 - **Supervisor sobre Claude** (apagado por defecto): revisión escrita con la suscripción de Claude Code o con la API. Sin herramientas. Con permiso explícito puede crear el archivo de pausa; nunca lo borra.
+- **Plan del día** (`nqpanel/dayplan.py`): qué setups están armados hoy según el perfil y el calendario de la estrategia (FOMC, CPI, noticias), su ventana horaria, regla, contratos, fiabilidad en IS / C24 / REAL y los tres casos del resultado de un día. Informa; no elige ni apaga setups (experimento 13). El supervisor lo recibe resumido.
 - **Instalación:** `tools\instalar_panel.ps1` y el acceso directo *Panel NQMaster*. Demo sin NinjaTrader: `python -m nqpanel demo`.
 - **Tests:** `tests/test_panel.py` y `tests/test_panel_api.py` (ingesta, contrato con `NQMaster.cs`, permisos del supervisor, API).
 - **No probado:** el F5 de la telemetría, los scripts de Windows y una exportación real de NinjaTrader. El supervisor corrió de verdad solo con el motor `claude_code` sobre datos de demostración.

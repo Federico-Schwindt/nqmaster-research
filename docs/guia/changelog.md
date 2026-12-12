@@ -12,6 +12,10 @@
 - **Telemetría** (`PanelTelemetry`, grupo *07. Panel*, no es parámetro del Strategy Analyzer): `nqmaster_telemetry\<cuenta>_<fecha>.jsonl` con los eventos `start`, `state`, `fill`, `exit`, `trade`, `warn` y `log`. Solo en tiempo real y solo salida.
 - **Panel local `nqpanel/`** (`docs/guia/panel-local.md`): FastAPI + SQLite en `127.0.0.1:8765`, siete pantallas, supervisor sobre Claude sin herramientas, instalador para Windows.
 
+- **Experimento 13, router de contexto: descartado** (`docs/experimentos/13_router_contexto.md`, pre-registrado en `docs/PLAN_2026-12-12_exp13_exp14.md`). Un modelo entrenado en 2020-22 con 29 variables del día y de la sesión para elegir qué operaciones tomar. En 2023-26 las operaciones que salteaba rindieron **más** que las que tomaba ($28,91 contra $18,65 por operación, p = 0,627), el Sharpe diario bajó de 3,56 a 2,99 y el total de $99.448 a $73.428. Falla los cuatro criterios. No se toca `NQMaster.cs`.
+- **Experimento 14, escalera de cuentas: no confirmado** (`docs/experimentos/14_escalera_cuentas.md`). La política elegida en 2020-22 (hasta 5 plazas Lucid Flex 25K, abrir con $500 por plaza) sube el neto mediano a 12 meses con −35 % de edge de $3.796 a $6.800 en 2023-26, pero la probabilidad de quedarse sin caja pasa a 35,9 % (tope pre-registrado: 25 %). Queda la plaza única del experimento 12.
+- **Pantalla *Plan del día*** en el panel (`nqpanel/dayplan.py`, `nqpanel/data/dayplan.json`): setups armados, ventana horaria, regla, contratos y fiabilidad por período; FOMC, CPI y noticias leídos de `NQMaster.cs`; tres casos del resultado de un día. El supervisor recibe el plan resumido y no elige setups. El panel pasa a ocho pantallas y 95 tests.
+
 ### Qué falta
 - F5 en la PC y una sesión en Sim para ver los archivos reales de telemetría.
 - Primera corrida de `tools\instalar_panel.ps1` en Windows.

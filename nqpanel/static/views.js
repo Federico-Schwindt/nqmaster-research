@@ -1,4 +1,4 @@
-// Las siete vistas del panel. Cada una arma su esqueleto una vez y después solo actualiza datos.
+// Las ocho vistas del panel. Cada una arma su esqueleto una vez y después solo actualiza datos.
 import { h, add, clear, num, usd, usdSigned, pct, signClass, fmtTs, fmtDate, ago, api, ApiError, toast, tipRow, glyph } from './util.js';
 import { createEquityPanel, renderCalendar, renderHBars } from './charts.js';
 import { createGraph, GROUPS, KINDS, kindInfo, kindColor } from './graph.js';
@@ -329,6 +329,126 @@ export function modulosView(root, app) {
     drawLive(d); drawRef(d); drawProf(d);
   }
   return { refresh, onState() {} };
+}
+
+// ================================================================== PLAN DEL DÍA
+const TL_FROM = 3 * 60, TL_TO = 16 * 60;      // de 03:00 a 16:00 de Nueva York: ahí entran todos los setups
+const hm = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const tlPos = (m) => Math.max(0, Math.min(100, ((m - TL_FROM) / (TL_TO - TL_FROM)) * 100));
+const PLAN_ST = {
+  pendiente: ['', '◷ Pendiente'], 'en ventana': ['warn', '● En ventana'], 'operó': ['ok', '✓ Operó'], 'sin señal': ['', '– Sin señal'],
+  'sin datos': ['', '· Sin datos'], apagado: ['', '○ Apagado'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
+};
+const GRADE = { firme: ['ok', 'Firme'], positiva: ['', 'Positiva'], floja: ['warn', 'Floja'], 'pocas operaciones': ['', 'Pocas ops'] };
+function freqText(r) {
+  if (r.sig === 'CPI09') return 'solo días de CPI';
+  const f = r.day_freq;
+  if (!(f > 0)) return '—';
+  return f >= 0.45 ? `${Math.round(f * 10)} de cada 10 días` : `1 de cada ${Math.round(1 / f)} días`;
+}
+const sideText = (l) => (l == null ? '—' : l >= 0.995 ? 'solo largos' : l <= 0.005 ? 'solo cortos' : `${num(l * 100, 0)} % largos`);
+
+export function planView(root, app) {
+  let last = null, account = '', accKey = '';
+  const picker = h('select', { 'aria-label': 'Cuenta', style: { width: 'auto', minWidth: '190px' }, onchange: () => { account = picker.value; last = null; refresh().catch(app.fail); } });
+  const pickWrap = h('div', { hidden: true }, picker);
+  const day = card('Sesión');
+  const exp = card('Qué esperar de un día');
+  const tl = card('Setups por horario', h('span', { class: 'note', text: 'hora de Nueva York' }));
+  const det = card('Cada setup: regla, historia y tamaño');
+  root.append(viewHead('Plan del día', 'Qué tiene armado NQMaster en la sesión, con qué historia y con qué tamaño. Describe lo validado; no predice el día.', pickWrap),
+    h('div', { class: 'grid g-3-2' }, day.el, exp.el), tl.el, det.el);
+
+  function drawDay(d) {
+    clear(day.body);
+    const chips = h('div', { class: 'chips' });
+    if (d.fomc) chips.append(h('span', { class: 'chip warn', text: '▲ FOMC: no opera' }));
+    if (d.cpi) chips.append(h('span', { class: 'chip', text: 'CPI 08:30' }));
+    if (d.paused) chips.append(h('span', { class: 'chip warn', text: '❚❚ En pausa' }));
+    if (d.sim) chips.append(h('span', { class: 'chip', text: 'Simulación' }));
+    chips.append(h('span', { class: 'chip', text: `Perfil ${d.profile}` }));
+    day.body.append(stack(12,
+      h('div', null, h('div', { class: 'plan-date', text: `${d.weekday} ${fmtDate(d.date)}` }),
+        h('p', { class: 'note', text: d.started ? `Sesión en curso · ${d.now_et.slice(11)} en Nueva York` : 'Próxima sesión: el mercado está cerrado o todavía no llegó ese día.' })),
+      chips,
+      kv([['Cuenta', d.account || 'sin cuenta'], ['Contratos por módulo', num(d.contracts, 0)], ['Setups armados', num(d.armed, 0)],
+        d.started ? ['Operado hoy', d.traded.n ? `${d.traded.n} · ${usdSigned(d.traded.pnl, 0)}` : 'nada todavía', d.traded.n ? signClass(d.traded.pnl) : ''] : null]),
+      d.flags.length ? h('div', { class: 'plan-flags' }, d.flags.map((f) => h('div', { class: 'plan-flag' }, levelChip(f.level), h('div', null, h('b', { text: f.title }), h('p', { class: 'note', text: f.detail }))))) : null));
+  }
+  function drawExp(d) {
+    clear(exp.body);
+    const e = d.expect;
+    if (!e) { exp.body.append(empty(d.fomc ? 'Día de FOMC: NQMaster no opera.' : 'Falta nqpanel/data/dayplan.json.')); return; }
+    exp.body.append(stack(12,
+      kv([['Edge completo', usdSigned(e.full, 0), signClass(e.full)], ['Edge −35 %', usdSigned(e.haircut, 0), signClass(e.haircut)], ['Edge cero', usd(0, 0)]]),
+      kv([['Día flojo (1 de cada 10)', usdSigned(e.p10, 0), 'down'], ['Día bueno (1 de cada 10)', usdSigned(e.p90, 0), 'up'], ['Peor día', usdSigned(e.worst, 0), 'down'],
+        ['Días ganadores', pct(e.win_days, 0)], ['Operaciones por día', num(e.trades, 1)]]),
+      note(`Promedio por día en MNQ real 2024-26 (${num(e.days, 0)} días con operaciones), por los ${num(d.contracts, 0)} contrato(s) de la cuenta. Los tres casos son el promedio de muchos días, no lo que va a pasar hoy: un día suelto cae casi siempre entre el flojo y el bueno. No es una promesa de ingreso.`)));
+  }
+  function drawTl(d) {
+    clear(tl.body);
+    if (!d.rows.length) { tl.body.append(empty('Falta nqpanel/data/dayplan.json: corré python -m nqpanel.build_data en el repo.')); return; }
+    const nowM = d.started ? hm(d.now_et.slice(11)) : null;
+    const ticks = [3, 5, 7, 9, 11, 13, 15];
+    const axis = h('div', { class: 'tl-row tl-axis', 'aria-hidden': 'true' }, h('span'),
+      h('div', { class: 'tl-ticks' }, ticks.map((t) => h('span', { style: { left: `${tlPos(t * 60)}%` }, text: `${String(t).padStart(2, '0')}:00` }))), h('span'));
+    const wrap = h('div', { class: 'tl', role: 'list', 'aria-label': 'Ventana horaria de cada setup' }, axis);
+    for (const r of d.rows) {
+      const a = tlPos(hm(r.from)), b = tlPos(hm(r.to));
+      const st = PLAN_ST[r.status] || ['', r.status];
+      const track = h('div', { class: 'tl-track' },
+        h('span', { class: 'rth', style: { left: `${tlPos(570)}%`, right: '0' } }),
+        h('i', { style: { left: `${a}%`, width: `${Math.max(0, b - a)}%` } }),
+        nowM != null && nowM >= TL_FROM && nowM <= TL_TO ? h('span', { class: 'now', style: { left: `${tlPos(nowM)}%` } }) : null);
+      const win = r.from === r.to ? r.from : `${r.from} a ${r.to}`;
+      const row = h('div', { class: 'tl-row', role: 'listitem', tabindex: '0', dataset: { st: r.status }, 'aria-label': `${r.sig}: ${win}, ${st[1]}` },
+        h('span', { class: 'n', text: r.sig }), track, h('span', { class: 'st', text: r.status === 'operó' && r.done ? `✓ ${usdSigned(r.done.pnl, 0)}` : st[1] }));
+      wrap.append(row);
+    }
+    tl.body.append(wrap, h('p', { class: 'note', style: { marginTop: '10px' },
+      text: 'Cada barra es la ventana en la que ese setup entró en la investigación (del 5 % al 95 % de sus entradas). La zona más clara es la sesión regular (09:30 a 16:00) y la línea vertical es la hora actual. Que un setup esté armado no quiere decir que vaya a entrar: entra solo si aparece su condición.' }));
+  }
+  function drawDet(d) {
+    clear(det.body);
+    if (!d.rows.length) { det.body.append(empty('sin datos')); return; }
+    const list = h('div', { class: 'plan-list' });
+    for (const r of d.rows) {
+      const st = PLAN_ST[r.status] || ['', r.status], g = GRADE[r.grade] || ['', r.grade];
+      const real = r.sets.REAL || r.sets.C24 || {};
+      const pf = ['IS', 'C24', 'REAL'].map((k) => (r.sets[k] && r.sets[k].pf != null ? num(r.sets[k].pf, 2) : '—')).join(' / ');
+      const off = ['apagado', 'no aplica', 'no opera'].includes(r.status);
+      list.append(h('article', { class: 'plan-item', dataset: off ? { off: '1' } : {} },
+        h('div', { class: 'hd' },
+          h('span', { class: 't', text: r.from === r.to ? r.from : `${r.from}–${r.to}` }), h('h3', { class: 'sig', text: r.sig }), h('span', { class: 'note', text: r.session }),
+          h('span', { class: 'grow' }),
+          h('span', { class: `chip ${st[0]}`, text: r.status === 'operó' && r.done ? `✓ Operó ${usdSigned(r.done.pnl, 0)}` : st[1] }),
+          h('span', { class: `chip ${g[0]}`, title: `Historia: ${r.grade_why}`, text: g[1] })),
+        h('p', { class: 'note', text: r.rule || 'sin descripción' }),
+        kv([['WR real', real.wr != null ? pct(real.wr, 0) : '—'], ['PF por período', pf], ['Frecuencia', freqText(r)], ['Dirección', sideText(r.long)],
+          ['Contratos', num(r.qty, 0)], ['Si pierde', r.typ_loss != null ? usdSigned(r.typ_loss, 0) : '—', 'down'], ['Si gana', r.typ_win != null ? usdSigned(r.typ_win, 0) : '—', 'up']])));
+    }
+    det.body.append(stack(12, list,
+      note(`PF por período = NQ 2020-23 / NQ 2024-26 / MNQ real 2024-26. ${d.grade_rule}`),
+      note('“Si pierde” y “Si gana” son el promedio de las perdedoras y de las ganadoras en MNQ real 2024-26, por los contratos de la cuenta; una operación suelta puede ser mayor. Un modelo que intentó elegir entre estas operaciones según el contexto del día se probó y se descartó (experimento 13): por eso el plan muestra la historia de cada setup y no un pronóstico.'),
+      note(`${d.note || ''} Fuente: ${d.source || ''}`)));
+  }
+  function syncPicker(st) {
+    const accts = (st && st.accounts) || [];
+    const key = JSON.stringify(accts.map((a) => [a.account, a.inactive]));
+    if (key === accKey) return;
+    accKey = key;
+    clear(picker).append(h('option', { value: '', text: 'La cuenta más reciente' }), ...accts.map((a) => h('option', { value: a.account, text: a.inactive ? `${a.account} (inactiva)` : a.account })));
+    if (!accts.some((a) => a.account === account)) account = '';
+    picker.value = account;
+    pickWrap.hidden = accts.length < 2;
+  }
+  async function refresh() {
+    const d = await api(`dayplan?account=${encodeURIComponent(account)}`);
+    if (same(d, last)) return;
+    last = d;
+    drawDay(d); drawExp(d); drawTl(d); drawDet(d);
+  }
+  return { refresh, onState: syncPicker };
 }
 
 // ================================================================== CAMPAÑA

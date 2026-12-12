@@ -127,6 +127,15 @@ class Views(ApiCase):
         self.assertEqual([e["message"] for e in ev], ["Order rejected by broker"])
         self.assertEqual(len(self.c.get("/api/events", params={"limit": 2}).json()["rows"]), 2)
 
+    def test_dayplan(self):
+        p = self.c.get("/api/dayplan").json()
+        self.assertEqual(len(p["rows"]), 23); self.assertEqual(p["account"], "SIM-1")
+        self.assertTrue(all(r["rule"] and r["grade"] and r["status"] for r in p["rows"]))
+        self.assertEqual(self.c.get("/api/dayplan", params={"account": "SIM-1"}).json()["account"], "SIM-1")
+        self.assertEqual(self.c.get("/api/dayplan", params={"account": "NO-EXISTE"}).status_code, 404)
+        from fastapi.testclient import TestClient
+        self.assertEqual(TestClient(self.app).get("/api/dayplan").status_code, 401)
+
     def test_json_is_strict(self):
         self.assertEqual(self.A._clean({"a": float("nan"), "b": [float("inf"), 1.5], 3: (None,)}), {"a": None, "b": [None, 1.5], "3": [None]})
 

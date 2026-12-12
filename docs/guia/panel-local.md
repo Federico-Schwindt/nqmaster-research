@@ -56,12 +56,25 @@ nqpanel/.venv/bin/python -m nqpanel open
 | Pantalla | Para qué |
 |---|---|
 | **Resumen** | Avisos, saldo contra el límite de pérdida, colchón, P&L del día, avance hacia el objetivo de la eval o el retiro, calendario y últimas operaciones |
+| **Plan del día** | Qué setups están armados hoy, a qué hora suele entrar cada uno, con qué regla, cuántos contratos y qué fiabilidad midió la historia (IS, C24 y REAL). Marca FOMC, CPI, noticias con hora, pausa y cualquier operación fuera del plan. Detalle más abajo |
 | **Módulos** | Cada módulo: operaciones, winrate y P&L por operación contra la referencia (REAL 2024-26, C24, IS). Con menos de 20 operaciones dice "pocas operaciones" y no opina |
 | **Campaña** | La configuración que cobra antes con caja de $1.000 (experimento 12) con sus **tres casos** (edge completo, −35 %, cero), tus días hábiles desde la primera eval y la caja |
 | **Mapa** | Grafo del sistema: perfiles, módulos, presets, reglas, experimentos y lo descartado |
 | **Supervisor** | La revisión escrita de Claude, sus alertas y verificaciones, y el historial |
 | **Bitácora** | Todo lo que NQMaster escribió y lo que hiciste desde el panel. Importar un CSV de operaciones |
 | **Ajustes** | Carpeta de NinjaTrader, caja inicial, motor y permisos del supervisor |
+
+### Plan del día
+
+Responde cuatro preguntas antes de la apertura y durante la sesión: **qué puede operar hoy, a qué hora, con cuánto y en base a qué**.
+
+- **Sesión:** fecha de la sesión (después de las 17:00 ET muestra la siguiente), perfil, modo y contratos que informa la estrategia, y las marcas del día: FOMC (NQMaster no opera mientras *No operar los días de FOMC* esté encendido, que es el valor por defecto; el panel no ve ese interruptor), CPI (habilita `CPI09`), noticias con hora, pausa activa.
+- **Qué esperar de un día:** los **tres casos** del resultado diario del set (edge completo, −35 % y cero), con el 10 % peor, el 10 % mejor, el peor día y el porcentaje de días positivos. Es la historia, no un pronóstico.
+- **Setups por horario:** una línea de tiempo de 03:00 a 16:00 ET. La barra de cada setup va del percentil 5 al 95 de sus horas de entrada históricas; el estado dice *pendiente*, *en ventana*, *operó*, *sin señal*, *apagado* (por el perfil), *no opera* (FOMC), *no aplica* (`CPI09` un día sin CPI) o *sin datos*.
+- **Cada setup:** la regla en una frase con el documento de donde sale, winrate en REAL, factor de beneficio por período, frecuencia, dirección, contratos, y cuánto gana y cuánto pierde una operación típica.
+- **Fiabilidad:** *pocas operaciones* = menos de 30 en alguno de los tres períodos (no se opina); con 30 o más en los tres, *firme* = factor de beneficio ≥ 1,15 en los tres, *positiva* = mayor que 1 en los tres, *floja* = alguno en 1 o menos. Es una etiqueta descriptiva: **no enciende ni apaga nada**.
+
+Los setups no están "siempre activos": cada uno entra solo si se da su condición en su ventana, y en un día típico operan unos 5 de los 23 (entre 3 y 8 en el 80 % de los días de REAL). Lo que el plan **no** hace es elegir entre ellos según el contexto del día. Eso se probó con un modelo entrenado (experimento 13, `docs/experimentos/13_router_contexto.md`) y quedó descartado: fuera de muestra, las operaciones que el modelo salteaba rindieron más que las que tomaba.
 
 ### Avisos (reglas fijas, sin IA)
 
@@ -78,7 +91,7 @@ Apagado por defecto. Se enciende en la pantalla Supervisor.
 | `claude_code` | El programa `claude` instalado en la PC, con tu suscripción de Claude Code | Consume de la suscripción |
 | `api` | El paquete `anthropic` con la variable de entorno `ANTHROPIC_API_KEY` | Por uso, con tope diario (1 USD por defecto) |
 
-- **Qué recibe:** un JSON con lo mismo que ves en el panel (cuentas, colchón, seguimiento por módulo, últimos avisos, caja, los tres casos de la campaña). El botón *Ver qué se le manda* lo muestra sin llamar a nadie.
+- **Qué recibe:** un JSON con lo mismo que ves en el panel (cuentas, colchón, seguimiento por módulo, últimos avisos, caja, los tres casos de la campaña y el plan del día resumido). Con el plan puede decir qué falta operar y avisar si algo operó fuera de lo esperado; **no elige ni apaga setups**. El botón *Ver qué se le manda* lo muestra sin llamar a nadie.
 - **Qué devuelve:** una lectura corta, un estado (`ok`, `atención`, `pausar`), hasta 5 alertas, 5 verificaciones y 3 preguntas.
 - **Qué puede hacer:** nada, salvo que enciendas *Puede pausar las entradas nuevas*. Con ese permiso, si devuelve `pausar` crea el archivo de pausa. **Nunca lo borra**: reanudar es tuyo. No tiene herramientas (`--tools ""`, sin MCP), no cambia ajustes y no ve el token ni la clave.
 - **Frecuencia:** a mano, o cada N horas mientras el panel está abierto.
@@ -106,8 +119,9 @@ El supervisor no predice el mercado y no tiene ventaja demostrada: sirve para de
 | Pausa, monitor de borde, posiciones entre cuentas | `pause_trading.txt`, `nqmaster_edge_*.txt`, `nqmaster_positions\*` |
 | Referencia por módulo | `nqpanel/data/reference.json`: `ultra_d4_mnq`, 1 contrato MNQ, $1,90 + 1 tick por lado, IS / C24 / REAL |
 | Campaña | `nqpanel/data/campaign.json`: experimento 12 (`docs/PLAN_2026-12-12_exp12.md`) |
+| Plan del día | `nqpanel/data/dayplan.json`: ventanas, frecuencia y tamaño por setup del set `ultra_d4_mnq`, resultado por día (IS / C24 / REAL) y el calendario de FOMC, CPI y noticias leído de `NQMaster.cs`. Perfil, modo y contratos: evento `state` |
 
-`python -m nqpanel.build_data` regenera la referencia, la campaña y el mapa desde la investigación (hace falta `research/data/`).
+`python -m nqpanel.build_data` regenera la referencia, la campaña, el mapa y el plan del día desde la investigación (hace falta `research/data/`). **Si cambiás el calendario (`BuiltinFomc`, `BuiltinCpi`, `BuiltinNews`) en `NQMaster.cs`, corrélo:** el test `DayPlan.test_data_matches_the_strategy_and_the_docs` falla si el plan quedó con un calendario distinto al de la estrategia.
 
 ## Problemas comunes
 
@@ -129,7 +143,7 @@ python3 -m nqpanel ingest                                          # una pasada 
 python3 -W ignore -m unittest tests.test_panel tests.test_panel_api    # o bash tools/run_tests.sh
 ```
 
-- `nqpanel/ingest.py` lee; `metrics.py` y `guard.py` calculan; `overview.py` arma el estado; `supervisor.py` llama a Claude; `app.py` sirve; `static/` es la interfaz (sin dependencias ni recursos externos).
+- `nqpanel/ingest.py` lee; `metrics.py` y `guard.py` calculan; `overview.py` arma el estado; `dayplan.py` arma el plan del día; `supervisor.py` llama a Claude; `app.py` sirve; `static/` es la interfaz (sin dependencias ni recursos externos).
 - El test `Contract` de `tests/test_panel.py` compara las claves que `NQMaster.cs` escribe con las que el panel lee: si cambiás una, falla ahí y no en la PC.
 - Variables de entorno: `NQPANEL_NT_DIR`, `NQPANEL_STATE_DIR`, `NQPANEL_PORT`, `NQPANEL_HOST`, `NQPANEL_TOKEN`, `NQPANEL_ALLOWED_HOSTS`.
 
@@ -139,4 +153,5 @@ python3 -W ignore -m unittest tests.test_panel tests.test_panel_api    # o bash 
 - **La telemetría no se compiló en NinjaTrader.** Pasa el stub de sintaxis y los tests con mono, que no sustituyen el F5. El formato real de los archivos se confirma con la primera sesión en Sim.
 - **El supervisor** se probó de punta a punta con el motor `claude_code` en Linux sobre los datos de demostración (cuatro revisiones reales: dos directas y dos pedidas desde el panel). El motor `api` solo con un cliente simulado.
 - **El importador de CSV** se probó con archivos armados a mano en los dos formatos regionales, no con una exportación real de NinjaTrader.
-- Los 86 tests del panel (60 en `tests/test_panel.py` y 26 en `tests/test_panel_api.py`) cubren la lectura, las cuentas, los permisos y la API; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.
+- **El plan del día** se revisó solo contra los datos de demostración. El perfil, el modo y los contratos salen del evento `state`, que todavía no se vio escrito por NinjaTrader. El calendario no tiene feriados: un feriado se muestra como un día normal.
+- Los 95 tests del panel (68 en `tests/test_panel.py` y 27 en `tests/test_panel_api.py`) cubren la lectura, las cuentas, los permisos, el plan del día y la API; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.

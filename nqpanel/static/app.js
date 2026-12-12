@@ -1,9 +1,9 @@
 // Arranque del panel: token, navegación por hash, franja de estado y refresco periódico.
 import { h, $, clear, api, ApiError, token, setUnauthorizedHandler, fmtTs, ago, hideTip } from './util.js';
-import { resumenView, modulosView, campanaView, mapaView, supervisorView, bitacoraView, ajustesView } from './views.js';
+import { resumenView, planView, modulosView, campanaView, mapaView, supervisorView, bitacoraView, ajustesView } from './views.js';
 
-const VIEWS = { resumen: resumenView, modulos: modulosView, campana: campanaView, mapa: mapaView, supervisor: supervisorView, bitacora: bitacoraView, ajustes: ajustesView };
-const TITLES = { resumen: 'Resumen', modulos: 'Módulos', campana: 'Campaña', mapa: 'Mapa', supervisor: 'Supervisor', bitacora: 'Bitácora', ajustes: 'Ajustes' };
+const VIEWS = { resumen: resumenView, plan: planView, modulos: modulosView, campana: campanaView, mapa: mapaView, supervisor: supervisorView, bitacora: bitacoraView, ajustes: ajustesView };
+const TITLES = { resumen: 'Resumen', plan: 'Plan del día', modulos: 'Módulos', campana: 'Campaña', mapa: 'Mapa', supervisor: 'Supervisor', bitacora: 'Bitácora', ajustes: 'Ajustes' };
 const STATE_MS = 5000, VIEW_MS = 20000;
 const mounted = {};
 let state = null, current = null, online = true, running = false, stateTimer = 0, viewTimer = 0;

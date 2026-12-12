@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, guard as G, ingest as I, metrics as M, settings as ST, supervisor as SUP
+from . import __version__, dayplan as DP, guard as G, ingest as I, metrics as M, settings as ST, supervisor as SUP
 from .config import LOCAL_HOSTS, STATIC, host as cfg_host, nt_dir, port as cfg_port, state_dir
 from .overview import CAMPAIGN, REF, build_overview, seat_of
 from .store import Store, now_ms
@@ -324,6 +324,10 @@ def create_app(store: Store | None = None, token: str | None = None, background:
     @api.get("/modules")
     def modules(account: str = ""):
         return ok(modules_view(store, known_account(account)))
+
+    @api.get("/dayplan")
+    def dayplan(account: str = ""):
+        return ok(DP.build(store, known_account(account)))
 
     @api.get("/campaign")
     def campaign():

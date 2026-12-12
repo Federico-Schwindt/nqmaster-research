@@ -13,7 +13,7 @@ from unittest import mock
 
 from tests._util import ROOT as _ROOT, read
 
-from nqpanel import demo as DEMO, guard as G, ingest as I, metrics as M, overview as OV, settings as ST, supervisor as SUP
+from nqpanel import dayplan as DP, demo as DEMO, guard as G, ingest as I, metrics as M, overview as OV, settings as ST, supervisor as SUP
 from nqpanel.store import Store
 
 STATE = dict(eq=25300.5, un=0, start=25000, thr=24400, peak=25400, day0=25100, best=250, mode="Eval", preset="Lucid25K", profile="Ultra", pos=0,
@@ -462,6 +462,114 @@ class Metrics(PanelCase):
 
 
 # ---------------------------------------------------------------------------- ajustes
+class DayPlan(PanelCase):
+    """El plan del día describe lo validado: fechas, ventanas, historia y tamaño. No predice."""
+
+    def at(self, iso):
+        return I.parse_utc(iso)
+
+    def normal_day(self):                                                # martes 8 de diciembre de 2026: ni FOMC ni CPI
+        tr = {**TRADE, "in_et": "2026-12-08 10:35:00", "out_et": "2026-12-08 11:10:00"}
+        self.write([line("2026-12-08T07:30:00Z", "start", **START), line("2026-12-08T07:30:01Z", "state", **{**STATE, "contracts": 2}),
+                    line("2026-12-08T16:10:01Z", "trade", **tr), line("2026-12-08T16:10:02Z", "state", **{**STATE, "contracts": 2, "eq": 25338.6})], name="SIM-1_20261208.jsonl")
+        I.scan(self.store, self.nt)
+
+    def test_trading_day(self):
+        td = lambda iso: (lambda d, et, started: (d.isoformat(), started))(*DP.trading_day(self.at(iso)))
+        self.assertEqual(td("2026-12-08T15:00:00Z"), ("2026-12-08", True))              # martes 10:00 de Nueva York
+        self.assertEqual(td("2026-12-08T22:30:00Z"), ("2026-12-09", False))             # 17:30: la sesión cerró, vale el día siguiente
+        self.assertEqual(td("2026-12-11T22:30:00Z"), ("2026-12-14", False))             # viernes después del cierre -> lunes
+        self.assertEqual(td("2026-12-12T15:00:00Z"), ("2026-12-14", False))             # sábado
+        self.assertEqual(td("2026-12-13T23:30:00Z"), ("2026-12-14", False))             # domingo 18:30: ya abrió, los setups son del lunes
+        self.assertEqual(td("2026-07-01T20:30:00Z"), ("2026-07-01", True))              # verano: 16:30 de Nueva York
+        self.assertEqual(td("2026-07-01T21:30:00Z"), ("2026-07-02", False))
+
+    def test_data_matches_the_strategy_and_the_docs(self):
+        from nqpanel import build_data as BD
+        self.assertEqual(DP.PLAN["calendar"], BD.strategy_calendar(), "NQMaster.cs cambió su calendario: corré python3 -m nqpanel.build_data")
+        cal = DP.PLAN["calendar"]
+        self.assertGreater(len(cal["fomc"]), 20); self.assertGreater(len(cal["cpi"]), 30)
+        self.assertTrue(all(d + " 08:30" in cal["news"] for d in cal["cpi"]))
+        self.assertEqual(set(DP.PLAN["setups"]), set(DP.SETUPS)); self.assertEqual(set(DP.PLAN["setups"]), set(OV.REF["modules"]))
+        for sig, (rule, src) in DP.SETUPS.items():
+            self.assertGreater(len(rule), 40, sig)
+            self.assertTrue((ROOT / src.removeprefix("encabezado de ")).is_file(), f"{sig}: no existe {src}")
+        src = read("NQMaster.cs")
+        for prof, off in DP.PROFILE_OFF.items():
+            self.assertIn(prof, re.search(r"public enum NQMasterProfile \{([^}]*)\}", src).group(1))
+            self.assertLessEqual(set(off), set(DP.SETUPS))
+        for w in DP.PLAN["setups"].values():
+            self.assertLessEqual(w["from"], w["mid"]); self.assertLessEqual(w["mid"], w["to"]); self.assertTrue("03:00" <= w["from"] and w["to"] <= "16:00")
+
+    def test_grade(self):
+        s = lambda n, pf: {"n": n, "pf": pf}
+        self.assertEqual(DP.grade({"IS": s(200, 1.3), "C24": s(150, 1.2), "REAL": s(100, 1.15)})[0], "firme")
+        self.assertEqual(DP.grade({"IS": s(200, 1.3), "C24": s(150, 1.05), "REAL": s(100, 1.4)})[0], "positiva")
+        self.assertEqual(DP.grade({"IS": s(200, 1.3), "C24": s(150, 0.98), "REAL": s(100, 1.4)})[0], "floja")
+        self.assertEqual(DP.grade({"IS": s(200, 2.0), "C24": s(29, 2.0), "REAL": s(100, 2.0)})[0], "pocas operaciones")
+        self.assertEqual(DP.grade({"IS": s(200, 2.0), "REAL": s(100, 2.0)})[0], "pocas operaciones")
+        self.assertEqual(DP.grade(None)[0], "pocas operaciones")
+
+    def test_plan_of_a_normal_day(self):
+        self.normal_day()
+        p = DP.build(self.store, now=self.at("2026-12-08T16:30:00Z"))        # 11:30 de Nueva York
+        self.assertEqual((p["date"], p["weekday"], p["started"], p["fomc"], p["cpi"], p["account"], p["contracts"], p["profile"]),
+                         ("2026-12-08", "martes", True, False, False, "SIM-1", 2, "Ultra"))
+        st = {r["sig"]: r for r in p["rows"]}
+        self.assertEqual((st["ORB60"]["status"], st["ORB60"]["done"]), ("operó", {"n": 1, "pnl": 38.1}))
+        self.assertEqual((st["LON"]["status"], st["MOM11"]["status"], st["VOLB"]["status"], st["LATE15"]["status"], st["CPI09"]["status"]),
+                         ("sin señal", "sin señal", "en ventana", "pendiente", "no aplica"))
+        self.assertEqual([r["mid"] for r in p["rows"]], sorted(r["mid"] for r in p["rows"]))
+        self.assertEqual((p["traded"], p["unexpected"], p["armed"]), ({"n": 1, "pnl": 38.1}, [], 22))
+        ref = OV.REF["modules"]["CRT11"]["REAL"]; w = DP.PLAN["setups"]["CRT11"]
+        self.assertEqual((st["CRT11"]["qty"], st["CRT11"]["typ_loss"]), (w["lots"] * 2, round(ref["avg_loss"] * w["lots"] * 2, 0)))    # lotes del setup x contratos de la cuenta
+        self.assertLess(st["CRT11"]["typ_loss"], 0); self.assertGreater(st["CRT11"]["typ_win"], 0)
+        e = p["expect"]; d = DP.PLAN["daily"]["REAL"]
+        self.assertEqual((e["full"], e["haircut"], e["zero"]), (round(d["avg"] * 2, 0), round(d["avg"] * 0.65 * 2, 0), 0.0))             # tres casos, siempre
+        self.assertLess(e["p10"], 0); self.assertGreater(e["p90"], e["full"])
+        self.assertEqual(p["flags"], [])
+
+    def test_before_the_session_and_without_telemetry(self):
+        self.normal_day()
+        p = DP.build(self.store, now=self.at("2026-12-12T15:00:00Z"))        # sábado: plan del lunes
+        self.assertEqual((p["date"], p["started"], p["traded"]["n"]), ("2026-12-14", False, 0))
+        self.assertEqual({r["status"] for r in p["rows"]}, {"pendiente", "no aplica"})
+        p = DP.build(self.store, now=self.at("2026-12-15T16:30:00Z"))        # una semana después sin telemetría: no se afirma que no hubo señal
+        self.assertEqual({r["sig"]: r["status"] for r in p["rows"]}["LON"], "sin datos")
+        empty = DP.build(Store(self.tmp / "vacia.sqlite"), now=self.at("2026-12-15T16:30:00Z"))
+        self.assertEqual((empty["account"], empty["contracts"], empty["profile"]), (None, 1, "Ultra"))
+
+    def test_fomc_cpi_pause_and_trades_outside_the_plan(self):
+        self.day(); I.scan(self.store, self.nt)                              # el 9 de diciembre de 2026 es día de FOMC y la cuenta de prueba operó ORB60
+        p = DP.build(self.store, now=self.at("2026-12-09T16:30:00Z"), accounts=[M.account_view(self.store, a, {}, self.at("2026-12-09T16:30:00Z"))
+                                                                               for a in self.store.q("SELECT * FROM accounts")], paused=True)
+        st = {r["sig"]: r["status"] for r in p["rows"]}
+        self.assertEqual((p["fomc"], p["expect"], st["ORB60"], st["MOM11"], p["unexpected"], p["news"]), (True, None, "operó", "no opera", ["ORB60"], ["14:00"]))
+        titles = [f["title"] for f in p["flags"]]
+        self.assertEqual(titles[:2], ["Día de FOMC", "Noticias con hora: 14:00"]); self.assertIn("Operaciones fuera del plan: ORB60", titles); self.assertIn("En pausa", titles)
+        p = DP.build(self.store, now=self.at("2026-12-10T12:00:00Z"))        # jueves 10: CPI a las 08:30
+        st = {r["sig"]: r for r in p["rows"]}
+        self.assertEqual((p["cpi"], st["CPI09"]["status"], st["CPI09"]["day_freq"], p["armed"]), (True, "pendiente", 1.0, 23))
+        self.assertEqual(DP.build(self.store, now=self.at("2030-01-08T15:00:00Z"))["flags"][0]["title"], "Calendario vencido")
+
+    def test_profiles_switch_setups_off(self):
+        self.write([line("2026-12-08T07:30:00Z", "start", **{**START, "profile": "WR70Plus"}), line("2026-12-08T07:30:01Z", "state", **{**STATE, "profile": "WR70Plus"})], name="SIM-1_20261208.jsonl")
+        I.scan(self.store, self.nt)
+        p = DP.build(self.store, now=self.at("2026-12-08T08:00:00Z"))
+        st = {r["sig"]: r["status"] for r in p["rows"]}
+        self.assertEqual((p["profile"], st["LON"], st["ON07"], st["MOM13"], st["SO04"], st["MOM11"]), ("WR70Plus", "apagado", "apagado", "apagado", "apagado", "pendiente"))
+        self.assertIn("Perfil WR70Plus", [f["title"] for f in p["flags"]])
+
+    def test_brief_for_the_supervisor(self):
+        self.normal_day()
+        snap = SUP.snapshot(self.store, self.at("2026-12-08T16:30:00Z"))
+        b = snap["plan_del_dia"]
+        self.assertEqual((b["fecha"], b["contratos"], b["operado_hoy"]["n"], b["fuera_del_plan"]), ("2026-12-08", 2, 1, []))
+        self.assertEqual(set(b["esperado_dia_usd"]) >= {"edge_completo", "edge_menos_35", "edge_cero"}, True)
+        self.assertEqual(len(b["setups"]), 23); self.assertLess(len(json.dumps(snap, ensure_ascii=False)), 16000)
+        self.assertIn("plan_del_dia", SUP.SYSTEM); self.assertIn("experimento 13", SUP.SYSTEM)
+
+
 class Settings(PanelCase):
     def test_validation(self):
         ok = [("llm_backend", "api", "api"), ("llm_every_hours", "6", 6), ("llm_daily_budget_usd", 2, 2.0), ("llm_can_pause", True, True),
@@ -800,7 +908,7 @@ class Static(unittest.TestCase):
         for p in sorted((ROOT / "nqpanel").glob("*.py")):
             src = p.read_text(encoding="utf-8")
             for w in ("NQMaster.cs", "AtmStrategy", "SubmitOrder", "EnterLong", "EnterShort"):
-                if p.name not in ("graph.py", "build_data.py"):          # esos dos arman el mapa leyendo la documentación del repo
+                if p.name not in ("graph.py", "build_data.py"):          # esos dos solo leen el repo: la documentación para el mapa y el calendario de la estrategia para el plan del día
                     self.assertNotIn(w, src.replace("NQMaster.cs desde", "").replace("que NQMaster.cs", "").replace("de NQMaster.cs", "")
                                      .replace("el NQMaster.cs", "").replace("con NQMaster.cs", ""), f"{w} en {p.name}")
             n = len(re.findall(r"\.unlink\(|os\.remove\(|\.write_text\(|\.write_bytes\(|open\([^)]*[\"'][wa]", src))

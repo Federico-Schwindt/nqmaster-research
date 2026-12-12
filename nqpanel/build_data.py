@@ -5,7 +5,9 @@
 - reference.json: por módulo, lo que hizo en la investigación (set de campaña `ultra_d4` sobre NQ 2020-26 y `ultra_d4_mnq`
   sobre MNQ real 2024-26), en USD por operación y por contrato MNQ, con los costos del proyecto ($1,90 + 1 tick por lado);
 - campaign.json: el experimento 12 (qué plaza cobra antes con caja de $1.000), los tres casos por configuración;
-- graph.json: el mapa de conocimiento armado con los documentos del repo (módulos, perfiles, firmas, experimentos, descartes).
+- graph.json: el mapa de conocimiento armado con los documentos del repo (módulos, perfiles, firmas, experimentos, descartes);
+- dayplan.json: lo que necesita el plan del día: por módulo, su ventana horaria, frecuencia, dirección y lotes en el set de campaña,
+  la distribución del resultado diario y el calendario (FOMC, CPI, noticias) leído de `NQMaster.cs`.
 
 El panel corre sin esto en la PC de NinjaTrader: solo lee los JSON ya generados.
 """
@@ -14,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import pickle
+import re
 import sys
 from datetime import date
 
@@ -106,17 +109,66 @@ def campaign() -> dict:
                        "Confirmar precio y reglas en la firma antes de pagar."]}
 
 
+def _hhmm(session_minute: float) -> str:
+    """Minuto de sesión (0 = 18:00 de Nueva York) -> 'HH:MM' de Nueva York."""
+    m = (int(round(float(session_minute))) + 1080) % 1440
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def strategy_calendar(src: str | None = None) -> dict:
+    """Las fechas que NQMaster.cs lleva adentro: días de FOMC (no opera), días de CPI (CPI09) y noticias con hora (bloqueo de 2 minutos)."""
+    src = src if src is not None else (REPO / "NQMaster.cs").read_text(encoding="utf-8-sig")
+    out = {}
+    for key, name in (("fomc", "BuiltinFomc"), ("cpi", "BuiltinCpi"), ("news", "BuiltinNews")):
+        m = re.search(r"private const string " + name + r"\s*=(.*?);", src, re.S)
+        out[key] = sorted(set(re.findall(r"\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?", m.group(1)))) if m else []
+    return out
+
+
+def dayplan() -> dict:
+    cwd = os.getcwd()
+    os.chdir(MINE)
+    sys.path.insert(0, str(MINE))
+    try:
+        from nt_compare import research_set
+        X6, _ = research_set("ultra_d4")
+        XR, _ = research_set("ultra_d4_mnq")
+    finally:
+        os.chdir(cwd)
+    ndays = int(X6.date.nunique())
+    setups = {}
+    for mod, G in X6.groupby("mod"):
+        t = G.tin.to_numpy(float)
+        act = int(G.date.nunique())
+        setups[str(mod)] = {"from": _hhmm(np.percentile(t, 5)), "mid": _hhmm(np.median(t)), "to": _hhmm(np.percentile(t, 95)),
+                            "hold_min": int(round(float(np.median(G.tout.to_numpy(float) - t)))), "long": round(float((G.d > 0).mean()), 3),
+                            "lots": round(float(np.median(G.w)), 2), "day_freq": round(act / ndays, 4), "per_active_day": round(len(G) / act, 2), "n": int(len(G))}
+    daily = {}
+    for k, X in (("IS", X6[X6.date < OOS_FROM]), ("C24", X6[X6.date >= OOS_FROM]), ("REAL", XR)):
+        d = (X.u * X.w).groupby(X.date).sum().to_numpy()
+        daily[k] = {"days": int(len(d)), "avg": round(float(d.mean()), 1), "p10": round(float(np.percentile(d, 10)), 0), "p50": round(float(np.median(d)), 0),
+                    "p90": round(float(np.percentile(d, 90)), 0), "worst": round(float(d.min()), 0), "best": round(float(d.max()), 0), "win_days": round(float((d > 0).mean()), 4),
+                    "trades": round(float(len(X) / len(d)), 2)}
+    return {"generated": date.today().isoformat(),
+            "source": "research/mine/nt_compare.research_set('ultra_d4'): set de campaña sobre NQ 2020-26, perfil Ultra. Calendario: constantes BuiltinFomc, BuiltinCpi y BuiltinNews de NQMaster.cs.",
+            "days": ndays, "setups": setups, "daily": daily, "calendar": strategy_calendar(),
+            "note": "Ventana = percentiles 5 y 95 de la hora de entrada. Frecuencia = días con al menos una operación del módulo sobre los días con operaciones. "
+                    "Resultado diario por contrato MNQ, solo días con operaciones."}
+
+
 def main() -> None:
     from .graph import build as build_graph
     DATA.mkdir(parents=True, exist_ok=True)
     ref = reference()
     camp = campaign()
-    for name, obj in (("reference.json", ref), ("campaign.json", camp)):
+    plan = dayplan()
+    for name, obj in (("reference.json", ref), ("campaign.json", camp), ("dayplan.json", plan)):
         (DATA / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
     g = build_graph(ref, camp)
     (DATA / "graph.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"reference.json: {len(ref['modules'])} módulos · campaign.json: {len(camp['candidates'])} configuraciones · "
-          f"graph.json: {len(g['nodes'])} nodos, {len(g['edges'])} enlaces")
+          f"graph.json: {len(g['nodes'])} nodos, {len(g['edges'])} enlaces · dayplan.json: {len(plan['setups'])} setups, "
+          f"{len(plan['calendar']['fomc'])} FOMC, {len(plan['calendar']['cpi'])} CPI")
 
 
 if __name__ == "__main__":

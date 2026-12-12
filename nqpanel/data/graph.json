@@ -1010,6 +1010,26 @@
    }
   },
   {
+   "id": "experimento:13_router_contexto",
+   "kind": "experiment",
+   "label": "Experimento 13: router de contexto con un modelo congelado — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/13_router_contexto.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp1314.md (commit b03b4d1). Script: research/mine/exp13router.py. Set de campaña ultrad4 sobre futuros reales de NQ: 2.609 operaciones puntuables en T1 (2020-10 a 2022-12, entrena) y 4.797 en T2 (2023-01 a 2026-10, prueba; 4.523 puntuables, LON siempre se toma). Resultado por operación en USD por contrato MNQ por los lotes del módulo."
+   }
+  },
+  {
+   "id": "experimento:14_escalera_cuentas",
+   "kind": "experiment",
+   "label": "Experimento 14: escalera de cuentas con una caja de $1.000 — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/14_escalera_cuentas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp1314.md (commit b03b4d1). Script: research/mine/exp14ladder.py. Caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge, todas las plazas de una política sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1136,7 +1156,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Machine learning.md",
-    "resumen": "Volver a 00 - MAPA - HistGradientBoosting walk-forward (34 variables, 111k muestras): sin ventaja 1:1 (PF ~1.0). - Meta-labeling sobre 16 estrategias de 5 minutos: inestable (PF 0.91 en 2026). - Miner (osciladores DT, doble timeframe): ventaja fina, PF ~1.06. - Stat-arb NQ/ES: negativo por los costos de dos patas."
+    "resumen": "Volver a 00 - MAPA - HistGradientBoosting walk-forward (34 variables, 111k muestras): sin ventaja 1:1 (PF ~1.0). - Meta-labeling sobre 16 estrategias de 5 minutos: inestable (PF 0.91 en 2026). - Miner (osciladores DT, doble timeframe): ventaja fina, PF ~1.06. - Stat-arb NQ/ES: negativo por los costos de dos patas. - Router de contexto con modelo congelado (12-dic, experimento 13): entrenado en 2020-22 y probado en 20…"
    }
   },
   {
@@ -1217,6 +1237,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/Ronda de mejoras 3-oct (techo del sistema).md",
     "resumen": "Código: research/mine/ (daystate.py, runner.py, seqstate.py, families4.py, lateport.py, trenddaypred.py, overnight.py, macro.py, runnertd.py, tday.py, cushion.py)."
+   }
+  },
+  {
+   "id": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "kind": "discarded",
+   "label": "Router de contexto y escalera de cuentas (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Router de contexto y escalera de cuentas (12-dic).md",
+    "resumen": "Dos experimentos con la regla escrita antes de calcular (docs/PLAN2026-12-12exp1314.md, commit b03b4d1)."
    }
   },
   {
@@ -2422,6 +2452,174 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:13_router_contexto",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LATE15",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:VOLB",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:VW13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:14_escalera_cuentas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -2704,6 +2902,12 @@
    "weight": 1.0
   },
   {
+   "src": "descartado:Machine learning",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:Mineria 16 anos futuros reales (9-oct)",
    "kind": "rechazó",
@@ -2874,6 +3078,24 @@
   {
    "src": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
    "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "dst": "preset:Mffu50KLadder",
    "kind": "trata de",
    "weight": 1.0
   },

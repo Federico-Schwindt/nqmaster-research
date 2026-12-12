@@ -70,6 +70,11 @@ problema por sí solo. `pnl_cerrado` suma las operaciones guardadas de esa cuent
 true, todo el estado (cuentas, operaciones y caja) es de demostración.
 - Cuentas con `inactiva: true` están planas y no escriben hace más de 4 días (una evaluación terminada, una estrategia \
 apagada): son historia, no un problema operativo, y no justifican "atencion".
+- `plan_del_dia` lista los setups que NQMaster tiene armados en la sesión: ventana horaria de Nueva York, historia en la \
+investigación, contratos y pérdida típica. No elegís ni apagás setups: un modelo que intentó elegirlos según el contexto del \
+día se probó y se descartó (experimento 13). Usalo para decir en una oración qué queda por delante hoy y para detectar lo que \
+no cuadra: un módulo `apagado` que operó, un día de FOMC con operaciones, una cuenta en pausa con setups pendientes. \
+`esperado_dia_usd` trae tres casos y el rango típico de un día: nunca lo presentes como lo que se va a ganar.
 - Escribí corto. Máximo 5 alertas, 5 verificaciones, 3 preguntas."""
 
 PRICE_PER_MTOK = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50),
@@ -102,6 +107,8 @@ def snapshot(store: Store, now: int | None = None) -> dict:
     ev = store.q("SELECT ts, account, ev, level, message FROM events WHERE level IN ('warn','error') ORDER BY ts DESC LIMIT 25")
     led = ov["ledger"]
     seat = ov.get("seat") or {}
+    from . import dayplan as DP
+    plan = DP.brief(DP.build(store, now=now, accounts=ov["accounts"], paused=ov["live"]["paused"]))
     return {
         "demo": bool(store.get("demo", False)), "ahora_utc_ms": now, "mercado_abierto": ov["market_open"], "pausa_activa": ov["live"]["paused"], "carpeta_ninjatrader_ok": ov["live"]["nt_ok"],
         "cuentas": accts,
@@ -113,6 +120,7 @@ def snapshot(store: Store, now: int | None = None) -> dict:
         "caja": {k: led.get(k) for k in ("start", "cash", "low", "spent", "paid", "net", "evals", "payouts", "first_fee", "first_payout")},
         "campania": {"configuracion": seat.get("id"), "precio_eval": seat.get("fee"), "casos": seat.get("r"),
                      "nota": "p22/p44/p66 = % de caminos con primer cobro en esos días hábiles; P_ruina = % en que la caja no alcanza; neto a 12 meses en USD."},
+        "plan_del_dia": plan,
         "permisos": {"puede_pausar": bool(ST.load(store).get("llm_can_pause"))},
     }
 
