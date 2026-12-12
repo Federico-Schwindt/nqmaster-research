@@ -44,6 +44,37 @@ nqpanel/.venv/bin/python -m nqpanel open
 
 `tools\abrir_panel.bat demo` (o `python -m nqpanel demo --abrir`) abre el panel con **datos de demostración**: una eval de Lucid Flex 25K que pasa y su cuenta fondeada, sorteadas con la frecuencia y el winrate de cada módulo. Usa otro puerto (8766) y otra base (`nqpanel/state_demo/`), y todas las pantallas llevan el cartel DEMO. Ningún número de la demo es un resultado.
 
+### Verificar la primera sesión en Sim
+
+Después de una sesión con la estrategia activa (o mientras corre), en una terminal:
+
+```
+tools\abrir_panel.bat verificar
+```
+
+(o `nqpanel\.venv\Scripts\python -m nqpanel verificar`). Lee los archivos de telemetría de los últimos 3 días de cada cuenta y contesta punto por punto con **PASA**, **FALLA**, **AVISO** o **S/D** (en esos archivos no pasó lo necesario para decidir, por ejemplo ninguna operación). **Solo lee:** no toca la base del panel ni escribe nada en la carpeta de NinjaTrader.
+
+| Punto | Qué comprueba | Si no pasa |
+|---|---|---|
+| Líneas legibles | Que cada línea sea un evento entero | Una sola cortada es un cierre brusco de NinjaTrader (aviso). Muchas: guardar el archivo |
+| Claves de cada evento | Que la estrategia escriba exactamente lo que el panel espera | El archivo compilado es anterior al del repo: copiar, F5 y reactivar |
+| Tipos de los valores | Números donde van números | Un saldo vacío: la estrategia no pudo leer la cuenta |
+| Arranque | Instrumento, perfil, fase, preset y contratos de la última activación | Leerlo: es lo que la estrategia cree que está operando |
+| Cadencia de las fotos | Una foto cada 5 minutos, cada minuto con posición | Huecos con el mercado abierto: NinjaTrader desconectado o sin barras |
+| Posición de la cuenta y de la estrategia | Que coincidan (dos fotos seguidas distintas ya cuenta) | FALLA si la cuenta tiene algo que la estrategia no: orden manual u otra estrategia. AVISO si es una posición del historial (*Wait until flat*) |
+| Entradas y cierres | Cada cierre con su entrada, y la misma marca virtual / real en las dos | La marca `hist` no está saliendo como se diseñó: mandar el archivo |
+| Saldo contra operaciones | Que el cambio del saldo entre fotos planas sea la suma de las operaciones | En una cuenta real detecta si la comisión no está descontada o lo está dos veces. En simulación solo prueba que no se perdió ninguna operación (la estrategia arma ese saldo con sus propias operaciones) |
+| Marca de lo virtual | Ninguna operación real con entrada anterior a la activación, ninguna virtual después del primer momento plano | Es el error que más plata falsa puede mostrar: no operar una cuenta hasta resolverlo |
+| Hora de Nueva York | Que la hora de cierre de cada operación coincida con el reloj | Una hora justa de diferencia: zona horaria. Minutos: sincronizar el reloj de Windows. **No operar con esto en FALLA**: los módulos de reloj entrarían a otra hora |
+| Comisión | Comisión por contrato contra los $1,90 de la investigación | $0: la cuenta Sim no tiene plantilla de comisiones y los resultados salen inflados |
+| Tamaños | Contratos por entrada y de los módulos de winrate alto | 0 en un módulo es "apagado hoy", no un error |
+| Pausa | Que la estrategia haya confirmado una pausa | S/D hasta probarla: Pausar en el panel, esperar dos minutos y volver a correr |
+| Límite de pérdida | Que no baje dentro de una activación ni sea cruzado | Revisar `PropPeakOverride` / `PropThresholdOverride` |
+
+Opciones: `--dias N` (0 = todos los archivos), `--cuenta NOMBRE`, y la carpeta de NinjaTrader como primer argumento si no es la configurada. Sale con 0 sin fallas, 1 con alguna y 2 si no encontró telemetría. En *Playback* no compara nada que dependa del reloj (la repetición tiene su propia hora).
+
+**Qué probar en esa primera sesión para que no queden S/D:** dejar que cierre al menos una operación; apretar *Pausar* y *Reanudar*; y, si se puede, activar la estrategia una vez con una posición del historial abierta para ver la marca de lo virtual.
+
 ## Uso diario
 
 - **Abrir:** acceso directo del Escritorio. Si ya estaba abierto, solo abre el navegador.
@@ -147,21 +178,22 @@ El supervisor no predice el mercado y no tiene ventaja demostrada: sirve para de
 ```bash
 python3 -m nqpanel demo                                            # panel con datos de demostración (puerto 8766)
 python3 -m nqpanel ingest                                          # una pasada de lectura y sale
+python3 -m nqpanel verificar nqpanel/state_demo/nt --dias 0        # el verificador sobre los datos de la demo (después de correr la demo una vez); da AVISO de cadencia porque la demo escribe menos fotos que la estrategia
 python3 -W ignore -m unittest tests.test_panel tests.test_panel_api tests.test_telemetry    # o bash tools/run_tests.sh
 ```
 
 - `nqpanel/ingest.py` lee; `metrics.py` y `guard.py` calculan; `overview.py` arma el estado; `dayplan.py` arma el plan del día; `supervisor.py` llama a Claude; `app.py` sirve; `static/` es la interfaz (sin dependencias ni recursos externos).
-- El test `Contract` de `tests/test_panel.py` compara las claves que `NQMaster.cs` escribe con las que el panel lee: si cambiás una, falla ahí y no en la PC.
+- El test `Contract` de `tests/test_panel.py` compara las claves que `NQMaster.cs` escribe con las que el panel lee: si cambiás una, falla ahí y no en la PC. El test `Verify` hace lo mismo con la tabla `KEYS` de `nqpanel/verify.py`.
 - Variables de entorno: `NQPANEL_NT_DIR`, `NQPANEL_STATE_DIR`, `NQPANEL_PORT`, `NQPANEL_HOST`, `NQPANEL_TOKEN`, `NQPANEL_ALLOWED_HOSTS`.
 
 ## Lo que no está probado
 
 - **Nada de esto corrió en Windows.** `tools/instalar_panel.ps1` y `tools/abrir_panel.bat` se escribieron y revisaron en la nube, sin PowerShell para ejecutarlos. La primera corrida en la PC es la prueba.
-- **La telemetría no se compiló en NinjaTrader.** Pasa el stub de sintaxis y los tests con mono, que no sustituyen el F5. El formato real de los archivos se confirma con la primera sesión en Sim.
+- **La telemetría no se compiló en NinjaTrader.** Pasa el stub de sintaxis y los tests con mono, que no sustituyen el F5. El formato real de los archivos se confirma con la primera sesión en Sim: `tools\abrir_panel.bat verificar` hace esa comprobación punto por punto (ver *Verificar la primera sesión en Sim*).
 - **El supervisor** se probó de punta a punta con el motor `claude_code` en Linux sobre los datos de demostración (cuatro revisiones reales: dos directas y dos pedidas desde el panel). El motor `api` solo con un cliente simulado.
 - **El importador de CSV** se probó con archivos armados a mano en los dos formatos regionales, no con una exportación real de NinjaTrader.
 - **El plan del día** se revisó solo contra los datos de demostración. El perfil, el modo y los contratos salen del evento `state`, que todavía no se vio escrito por NinjaTrader. El calendario no tiene feriados: un feriado se muestra como un día normal.
 - **La revisión del 12-dic (b)** agregó a la telemetría `spos`, `qty`, `q_mom1030`, `q_cpi09` y `hist`, el estado cada 55 segundos con posición abierta y el uso de `PositionAccount`. Todo eso está razonado sobre la API de NinjaTrader y cubierto por tests estáticos, **no visto en una sesión**: en la primera sesión en Sim hay que comprobar que `pos` y `spos` coinciden, que una operación histórica sale con `hist: true` y que la pausa aparece como confirmada.
 - **La revisión del 12-dic (c)** cambió cómo se marca lo virtual: con *Start behavior = Wait until flat* la estrategia sigue virtual hasta que su propia posición queda plana una vez en tiempo real, y todo lo que entra antes de ese momento sale con `hist: true` (también el `fill`). `q_mom1030` y `q_cpi09` valen 0 con el módulo apagado y el tamaño normal cuando el tamaño grande no está permitido. Igual que lo anterior, **razonado y no visto en una sesión**: en Sim, activá la estrategia con una posición histórica abierta y comprobá que las entradas previas al primer momento plano figuran como virtuales y las siguientes como reales.
 - **La escritura de la telemetría es sincrónica** (una línea por evento, en el hilo de la estrategia) y los archivos de días viejos no se borran solos: son unos pocos KB por día y por cuenta. Si el disco del VPS es chico, borrá a mano los de más de unos meses.
-- Los 131 tests del panel (93 en `tests/test_panel.py`, 31 en `tests/test_panel_api.py` y 7 en `tests/test_telemetry.py`) cubren la lectura, las cuentas, los permisos, el plan del día, la API y la forma de la telemetría; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.
+- Los 146 tests del panel (108 en `tests/test_panel.py`, 31 en `tests/test_panel_api.py` y 7 en `tests/test_telemetry.py`) cubren la lectura, las cuentas, los permisos, el plan del día, la API y la forma de la telemetría; no cubren la interfaz, que se revisó a mano con capturas en 1440 px y 390 px.

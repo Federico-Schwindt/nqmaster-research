@@ -4,6 +4,7 @@
     python -m nqpanel open          arranca el panel y abre el navegador ya con el token (lo que usa el acceso directo)
     python -m nqpanel ingest        una pasada de lectura de la carpeta de NinjaTrader y sale (para probar la instalación)
     python -m nqpanel token         muestra el enlace de entrada con el token
+    python -m nqpanel verificar     revisa la telemetría que escribió la estrategia, punto por punto (primera sesión en Sim); no cambia nada
     python -m nqpanel demo          arranca el panel con datos de DEMOSTRACIÓN (carpeta falsa, base aparte, puerto 8766); con --abrir abre el navegador
 """
 from __future__ import annotations
@@ -36,6 +37,9 @@ def main(argv: list[str]) -> int:
         scan(store, nt)
         print("[nqpanel] MODO DEMO: datos simulados, ningún número es un resultado.", flush=True)
         return serve(store, open_browser="--abrir" in argv)
+    if cmd in ("verificar", "verify"):
+        from .verify import main as verify_main
+        return verify_main(argv[1:])
     from .config import cfg_summary
     from .store import Store
     if cmd == "ingest":

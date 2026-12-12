@@ -13,7 +13,7 @@ from unittest import mock
 
 from tests._util import ROOT as _ROOT, read
 
-from nqpanel import dayplan as DP, demo as DEMO, guard as G, ingest as I, metrics as M, overview as OV, settings as ST, supervisor as SUP
+from nqpanel import dayplan as DP, demo as DEMO, guard as G, ingest as I, metrics as M, overview as OV, settings as ST, supervisor as SUP, verify as V
 from nqpanel.store import Store
 
 STATE = dict(eq=25300.5, un=0, start=25000, thr=24400, peak=25400, day0=25100, best=250, mode="Eval", preset="Lucid25K", profile="Ultra", pos=0,
@@ -1175,6 +1175,313 @@ class Demo(PanelCase):
         self.assertEqual(modes, {DEMO.ACCT_EVAL: "Eval", DEMO.ACCT_FUNDED: "Funded"})
 
 
+# ---------------------------------------------------------------------------- verificador de la primera sesión
+FULL = dict(STATE, spos=0, qty=1, q_mom1030=4, q_cpi09=4)
+
+
+class Verify(PanelCase):
+    """python -m nqpanel verificar: lee la telemetría de una sesión y dice qué está mal. No escribe nada."""
+
+    def rows(self, acct="SIM-1"):
+        """Una sesión limpia: activación 09:59:59 ET, una operación 10:05 → 10:40 con fotos cada minuto mientras está abierta."""
+        out = [("2026-12-09T14:59:59Z", "start", dict(START)), ("2026-12-09T15:00:00Z", "state", dict(FULL)),
+               ("2026-12-09T15:05:00Z", "fill", dict(sig="ORB60", dir=1, qty=1, px=21500.25, hist=False))]
+        out += [("2026-12-09T15:%02d:01Z" % m, "state", dict(FULL, pos=1, spos=1, un=10.0)) for m in range(5, 40)]
+        out += [("2026-12-09T15:40:00Z", "exit", dict(sig="ORB60", name="Profit target", qty=1, px=21520.25)),
+                ("2026-12-09T15:40:01Z", "trade", dict(TRADE, hist=False)),
+                ("2026-12-09T15:40:02Z", "state", dict(FULL, eq=25338.6)), ("2026-12-09T15:45:00Z", "state", dict(FULL, eq=25338.6))]
+        return [(t, ev, acct, b) for t, ev, b in out]
+
+    def put(self, rows, name="SIM-1_20261209.jsonl"):
+        self.write([line(t, ev, acct, **b) for t, ev, acct, b in rows], name)
+
+    def check(self, prefix, **kw):
+        rep = V.verify(self.nt, **kw)
+        got = [c for a in rep["accounts"] for c in a["checks"] if c["title"].startswith(prefix)]
+        self.assertEqual(len(got), 1, [c["title"] for a in rep["accounts"] for c in a["checks"]])
+        return got[0]
+
+    def test_keys_are_the_ones_the_strategy_writes(self):
+        tpl = cs_templates()
+        for ev in ("start", "state", "fill", "exit", "trade"):
+            self.assertEqual(tuple(re.findall(r'"(\w+)":"?\{\d+\}"?', tpl[ev])), V.KEYS[ev], ev)
+        src = read("NQMaster.cs")
+        self.assertIn('Tele("warn", "\\"id\\":" + Js(id) + ",\\"msg\\":" + Js(msg));', src); self.assertEqual(V.KEYS["warn"], ("id", "msg"))
+        self.assertIn('Tele("log", "\\"msg\\":" + Js(m));', src); self.assertEqual(V.KEYS["log"], ("msg",))
+        self.assertEqual(sorted(re.findall(r'Tele\("(\w+)"', src)), sorted(["exit", "fill", "log", "start", "state", "trade", "warn"]))
+        env = src[src.index("private void Tele(string ev, string body)"):src.index("// account snapshot:")]
+        self.assertEqual(tuple(re.findall(r'\\"(\w+)\\":', env)), V.ENVELOPE)
+        for group in (V.NUMBERS, V.INTS, V.BOOLS):                       # ninguna clave con tipo que no exista en el evento
+            for ev, keys in group.items():
+                self.assertLessEqual(set(keys), set(V.KEYS[ev]), ev)
+        self.assertLessEqual(V.NEW_KEYS, set(V.KEYS["state"]) | set(V.KEYS["fill"]) | set(V.KEYS["trade"]))
+
+    def test_a_clean_session_passes_every_point(self):
+        self.put(self.rows())
+        rep = V.verify(self.nt)
+        levels = {c["title"].split(":")[0]: c["level"] for c in rep["accounts"][0]["checks"]}
+        self.assertEqual(levels.pop("Pausa"), "nd")                       # no se probó: lo dice, no lo inventa
+        self.assertEqual(set(levels.values()), {"ok"}, levels)
+        self.assertEqual(len(levels), 13); self.assertEqual((rep["fails"], rep["warns"]), (0, 0))
+        c = self.check("Saldo")
+        self.assertIn("+$38,10", c["detail"]); self.assertIn("En simulación", c["detail"])       # ahí el saldo sale de las mismas operaciones: lo dice
+        self.assertEqual(self.check("Comisión")["title"], "Comisión: $1.90 por contrato (la investigación usa $1.90)")
+        txt = V.render(rep)
+        self.assertIn("Resultado: 0 falla(s), 0 aviso(s). Nada que corregir.", txt); self.assertIn("[PASA ] Hora de Nueva York", txt)
+        rows = self.rows()
+        rows[40:40] = [("2026-12-09T15:39:30Z", "state", "SIM-1", dict(FULL, pos=1, spos=1, paused=True))]
+        self.put(rows)
+        self.assertEqual(self.check("Pausa")["level"], "ok")
+
+    def test_it_only_reads(self):
+        self.put(self.rows()); self.put([l for l in self.rows()[:3]], "SIM-1_20261209 - copia.jsonl")
+        snap = lambda: sorted((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in self.tmp.rglob("*"))
+        before = snap()
+        import contextlib, io
+        from nqpanel import __main__ as CLI
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = CLI.main(["verificar", str(self.nt)])
+        self.assertEqual(code, 0); self.assertEqual(snap(), before)
+        self.assertIn("1 archivo(s) con otro nombre, sin leer: SIM-1_20261209 - copia.jsonl", out.getvalue())      # la copia no se cuenta dos veces
+        self.assertIn("42 líneas", out.getvalue())
+        src = (ROOT / "nqpanel" / "verify.py").read_text(encoding="utf-8")
+        for w in (".unlink(", "os.remove(", ".write_text(", ".write_bytes(", "Store(", "sqlite", "set_pause", "mkdir", "rename", "replace("):
+            self.assertNotIn(w, src.replace('.replace(",", "X").replace(".", ",").replace("X", ".")', ""), w)
+        self.assertEqual(re.findall(r"(?<![\w.])open\(", src), [])        # ni siquiera abre archivos con open: lee con read_bytes
+
+    def test_exit_codes(self):
+        import contextlib, io
+        from nqpanel import __main__ as CLI
+        def run(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                return CLI.main(["verificar", *args]), out.getvalue()
+        code, txt = run(str(self.tmp / "no_existe"))
+        self.assertEqual(code, 2); self.assertIn("todavía no escribió nada", txt)
+        code, txt = run(str(self.nt))
+        self.assertEqual(code, 2); self.assertIn("No hay archivos de telemetría", txt)
+        self.put(self.rows())
+        self.assertEqual(run(str(self.nt))[0], 0); self.assertEqual(run()[0], 0)                  # sin carpeta usa la configurada
+        self.assertEqual(run(str(self.nt), "--dias", "x")[0], 2)
+        self.assertEqual(run(str(self.nt), "--cuenta", "OTRA")[0], 2)
+        rows = self.rows(); rows[-1][3]["qty"] = 0
+        self.put(rows)
+        code, txt = run(str(self.nt), "--cuenta", "SIM-1")
+        self.assertEqual(code, 1); self.assertIn("[FALLA] Tamaños", txt); self.assertIn("Corregí las fallas antes de operar una cuenta.", txt)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(CLI.main(["verify", str(self.nt)]), 1)             # el nombre en inglés hace lo mismo
+
+    def test_a_file_compiled_before_the_last_changes(self):
+        rows = self.rows()
+        for _, ev, _, b in rows:
+            for k in ("hist", "spos", "qty", "q_mom1030", "q_cpi09"):
+                if ev in ("state", "fill", "trade") and not (ev != "state" and k == "qty"):
+                    b.pop(k, None)
+        self.put(rows)
+        c = self.check("Claves")
+        self.assertEqual(c["level"], "fail"); self.assertIn("fill.hist (1)", c["title"]); self.assertIn("state.spos (38)", c["title"]); self.assertIn("es anterior", c["detail"])
+        self.assertEqual(self.check("Posición")["level"], "nd"); self.assertEqual(self.check("Tamaños")["level"], "nd")
+        rows = self.rows(); del rows[0][3]["dd"]
+        self.put(rows)
+        c = self.check("Claves")
+        self.assertIn("start.dd (1)", c["title"]); self.assertIn("no son de la misma versión", c["detail"])
+        rows = self.rows(); rows[1][3]["nueva"] = 1; rows.append(("2026-12-09T15:46:00Z", "raro", "SIM-1", {}))
+        self.put(rows)
+        rep = V.verify(self.nt)
+        self.assertEqual(rep["fails"], 0)
+        self.assertEqual([c["level"] for c in rep["accounts"][0]["checks"] if "no conoce" in c["title"] and "state.nueva" in c["title"] and "evento raro" in c["title"]], ["warn"])
+
+    def test_unreadable_lines_and_wrong_types(self):
+        good = [line(t, ev, acct, **b) for t, ev, acct, b in self.rows()]
+        with open(self.tele(), "w", encoding="utf-8", newline="") as f:
+            f.write("\n".join(good) + "\n" + '{"t":"2026-12-09T15:46:00Z","ev":"state","acct":"SIM-1","eq":253')      # a medio escribir: no es un error
+        c = self.check("Líneas legibles")
+        self.assertEqual((c["level"], c["title"]), ("ok", "Líneas legibles: 42 de 42")); self.assertIn("a medio escribir", c["detail"])
+        with open(self.tele(), "w", encoding="utf-8", newline="") as f:
+            f.write("\r\n".join(good[:5] + ["basura {", '["lista"]', '{"t":"ayer","ev":"state","acct":"SIM-1"}', '{"t":"2026-12-09T15:02:00Z","ev":"state"}'] + good[5:]) + "\r\n")
+        c = self.check("Líneas legibles")
+        self.assertEqual((c["level"], c["title"]), ("fail", "Líneas legibles: 42 de 46")); self.assertIn("línea 6", c["detail"])
+        with open(self.tele(), "w", encoding="utf-8", newline="") as f:
+            f.write("\n".join(good[:5] + [good[5][:40] + good[5]] + good[6:]) + "\n")       # una sola, cortada por un cierre brusco: aviso, no falla
+        c = self.check("Líneas legibles")
+        self.assertEqual((c["level"], c["title"]), ("warn", "Líneas legibles: 41 de 42")); self.assertIn("se cerró de golpe", c["detail"])
+        rows = self.rows(); rows[1][3]["eq"] = float("nan"); rows[2][3]["qty"] = "1"; rows[3][3]["paused"] = 0; rows[3][3]["pos"] = True
+        self.put(rows)
+        c = self.check("Tipos")
+        self.assertEqual(c["level"], "fail")
+        for k in ("state.eq (1)", "fill.qty (1)", "state.paused (1)", "state.pos (1)"):
+            self.assertIn(k, c["title"])
+        rows = self.rows()
+        for r in rows:
+            if r[1] in ("state", "start"):
+                r[3]["mode"] = "Off"
+            if r[1] == "state":
+                r[3].update(thr=None, peak=None, day0=None, best=None)
+        self.put(rows)                                                    # sin modo prop esos cuatro no se calculan: vacíos no es un error
+        self.assertEqual(self.check("Tipos")["level"], "ok")
+        rows[1][3]["eq"] = None
+        self.put(rows)
+        self.assertIn("state.eq (1)", self.check("Tipos")["title"])
+
+    def test_positions_of_the_account_and_of_the_strategy(self):
+        rows = self.rows(); rows[10][3]["spos"] = 0                        # una sola foto distinta: la orden estaba en camino
+        self.put(rows)
+        self.assertEqual(self.check("Posición")["level"], "ok")
+        rows = self.rows(); rows[10][3]["spos"] = 0; rows[11][3]["spos"] = 0
+        self.put(rows)
+        c = self.check("Posición")
+        self.assertEqual(c["level"], "fail"); self.assertIn("la cuenta tiene +1 y la estrategia +0", c["detail"])
+        rows = self.rows()
+        for r in rows[3:38]:
+            r[3]["pos"] = 0                                                # posición del historial: la estrategia la sigue, la cuenta no la tiene
+        self.put(rows)
+        c = self.check("Posición")
+        self.assertEqual(c["level"], "warn"); self.assertIn("Wait until flat", c["detail"])
+
+    def test_entries_and_closes(self):
+        rows = self.rows(); rows[2][3]["hist"] = True                      # entrada virtual, cierre contado como real
+        self.put(rows)
+        c = self.check("Entradas")
+        self.assertEqual(c["level"], "fail"); self.assertIn("ORB60", c["detail"])
+        rows = self.rows(); del rows[2]
+        self.put(rows)
+        self.assertEqual(self.check("Entradas")["level"], "warn")
+        rows = self.rows()[:38]                                           # todavía abierta
+        self.put(rows)
+        c = self.check("Entradas")
+        self.assertEqual(c["level"], "ok"); self.assertIn("sin cerrar al final: ORB60 x1", c["title"])
+        self.put([r for r in self.rows() if r[1] in ("start", "state")][:2])
+        self.assertEqual(self.check("Entradas")["level"], "nd"); self.assertEqual(self.check("Saldo")["level"], "nd"); self.assertEqual(self.check("Hora")["level"], "nd")
+
+    def test_balance_against_trades(self):
+        def after(eq):
+            rows = self.rows(); rows[-1][3]["eq"] = eq; rows[-2][3]["eq"] = eq
+            self.put(rows)
+            return self.check("Saldo")
+        c = after(25300.5 + 38.1 - 1.9)
+        self.assertEqual(c["level"], "fail"); self.assertIn("no trae descontada la comisión", c["title"])
+        c = after(25300.5 + 38.1 + 1.9)
+        self.assertEqual(c["level"], "fail"); self.assertIn("dos veces", c["title"])
+        c = after(25300.5 + 538.1)
+        self.assertEqual(c["level"], "warn"); self.assertIn("+$500,00", c["title"])
+        def real_account(rows):
+            for r in rows:
+                if r[1] in ("state", "start"):
+                    r[3]["sim"] = False
+            return rows
+        rows = real_account(self.rows())
+        self.put(rows)
+        c = self.check("Saldo")
+        self.assertEqual(c["level"], "ok"); self.assertIn("efectivo de la cuenta", c["detail"]); self.assertIn("operaciones reales", c["detail"])
+        rows = real_account(self.rows()); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True; rows[-1][3]["eq"] = rows[-2][3]["eq"] = 25300.5
+        self.put(rows)                                                    # en una cuenta real una operación virtual no mueve el efectivo ni se compara
+        self.assertEqual(self.check("Saldo")["level"], "nd")
+        rows = self.rows(); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True
+        self.put(rows)                                                    # en simulación sí: la estrategia arma su saldo con todas
+        self.assertEqual(self.check("Saldo")["level"], "ok")
+        rows = real_account(self.rows()); rows[-2][3]["eq"] = 25300.5      # la foto a un segundo del cierre todavía no tiene el efectivo al día: no se usa de extremo
+        self.put(rows)
+        self.assertEqual(self.check("Saldo")["level"], "ok")
+        rows = real_account(self.rows()); del rows[-1]                    # y si es la única foto plana después del cierre, no hay con qué comparar
+        self.put(rows)
+        self.assertEqual(self.check("Saldo")["level"], "nd")
+
+    def test_virtual_mark(self):
+        rows = self.rows(); rows[-3][3]["in_et"] = "2026-12-09 09:55:00"   # entró antes de la activación y figura como real
+        self.put(rows)
+        c = self.check("Marca")
+        self.assertEqual(c["level"], "fail"); self.assertIn("antes del arranque", c["detail"])
+        rows = self.rows(); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True          # entró con la estrategia ya plana y figura como virtual
+        self.put(rows)
+        c = self.check("Marca")
+        self.assertEqual(c["level"], "fail"); self.assertIn("no la está contando", c["detail"])
+        rows = self.rows(); rows[1][3]["spos"] = -1; rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True; rows[-3][3]["in_et"] = "2026-12-09 09:55:00"
+        for r in rows[3:38]:
+            r[3]["pos"] = 0
+        self.put(rows)                                                    # la del historial, bien marcada
+        self.assertEqual(self.check("Marca")["level"], "ok")
+
+    def test_new_york_clock(self):
+        rows = self.rows(); rows[-3][3].update(in_et="2026-12-09 11:05:00", out_et="2026-12-09 11:40:00")
+        self.put(rows)
+        c = self.check("Hora")
+        self.assertEqual(c["level"], "fail"); self.assertIn("-60 min", c["detail"]); self.assertIn("hora justa", c["detail"]); self.assertIn("No operes", c["detail"])
+        rows = self.rows(); rows[-3][3].update(in_et="2026-12-09 10:10:00", out_et="2026-12-09 10:45:00")      # cinco minutos: no es la zona, es el reloj
+        self.put(rows)
+        c = self.check("Hora")
+        self.assertEqual(c["level"], "warn"); self.assertIn("corrido unos 5 min", c["title"]); self.assertIn("Sincronizar ahora", c["detail"])
+        rows = self.rows(); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True; rows[-3][3].update(in_et="2026-12-09 11:05:00", out_et="2026-12-09 11:40:00")
+        self.put(rows)                                                    # una virtual también cierra en tiempo real: sirve para medir la hora
+        self.assertEqual(self.check("Hora")["level"], "fail")
+        pb = self.rows("Playback101"); pb[-3][3].update(in_et="2026-11-03 10:05:00", out_et="2026-11-03 10:40:00"); del pb[10:20]
+        self.put(pb, "Playback101_20261209.jsonl")                        # una repetición de otro día: nada de reloj se compara
+        lv = {c["title"].split(":")[0]: c["level"] for c in V.verify(self.nt, account="Playback101")["accounts"][0]["checks"]}
+        self.assertEqual((lv["Hora de Nueva York"], lv["Cadencia de las fotos"], lv["Marca de lo virtual"], lv["Entradas y cierres"]), ("nd", "nd", "nd", "ok"))
+        self.assertNotIn("fail", lv.values())
+
+    def test_snapshot_gaps(self):
+        rows = self.rows(); del rows[10:20]                                # diez minutos sin fotos con una posición abierta
+        self.put(rows)
+        c = self.check("Cadencia")
+        self.assertEqual(c["level"], "warn"); self.assertIn("con una posición abierta", c["detail"]); self.assertIn("1 hueco(s)", c["title"])
+        rows = self.rows()
+        rows += [("2026-12-09T21:55:00Z", "state", "SIM-1", dict(FULL, eq=25338.6)), ("2026-12-09T23:02:00Z", "state", "SIM-1", dict(FULL, eq=25338.6))]
+        rows[-3:-3] = [("2026-12-09T%02d:%02d:00Z" % (h, m), "state", "SIM-1", dict(FULL, eq=25338.6)) for h in range(15, 22) for m in range(0, 60, 5) if (h, m) > (15, 45) and (h, m) < (21, 55)]
+        self.put(rows)                                                    # el corte diario de 17:00 a 18:00 de Nueva York no es un hueco
+        self.assertEqual(self.check("Cadencia")["level"], "ok")
+
+    def test_commission(self):
+        rows = self.rows(); rows[-3][3].update(comm=0, pnl=40.0); rows[-1][3]["eq"] = rows[-2][3]["eq"] = 25340.5
+        self.put(rows)
+        c = self.check("Comisión")
+        self.assertEqual(c["level"], "warn"); self.assertIn("no está cobrando comisión", c["title"]); self.assertIn("$1.90", c["detail"])
+        rows = self.rows(); rows[-3][3].update(comm=4.5)
+        self.put(rows)
+        self.assertIn("más que los $1.90", self.check("Comisión")["title"])
+        rows = self.rows(); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True
+        self.put(rows)
+        self.assertEqual(self.check("Comisión")["level"], "nd")
+
+    def test_sizes_and_loss_limit(self):
+        rows = self.rows(); rows[1][3]["q_mom1030"] = 0                    # módulo apagado hoy: vale
+        self.put(rows)
+        self.assertEqual(self.check("Tamaños")["level"], "ok")
+        rows = self.rows(); rows[1][3].update(qty=2, q_cpi09=1)
+        self.put(rows)
+        self.assertEqual(self.check("Tamaños")["level"], "fail")
+        rows = self.rows(); rows[-1][3]["thr"] = 24300
+        self.put(rows)
+        c = self.check("Límite")
+        self.assertEqual(c["level"], "warn"); self.assertIn("24,300", c["detail"])
+        rows = self.rows(); rows[-1][3]["eq"] = 24399.0
+        self.put(rows)
+        self.assertEqual(self.check("Límite")["level"], "warn")
+        rows = self.rows()
+        for r in rows:
+            if r[1] in ("state", "start"):
+                r[3]["mode"] = "Off"
+        self.put(rows)
+        self.assertEqual(self.check("Límite")["level"], "nd")
+
+    def test_accounts_days_and_the_demo(self):
+        self.put(self.rows()); self.put(self.rows("SIM-2"), "SIM-2_20261209.jsonl")
+        old = [(t.replace("12-09", "12-08"), ev, a, b) for t, ev, a, b in self.rows()]
+        old[-3][3].update(in_et="2026-12-08 10:05:00", out_et="2026-12-08 10:40:00"); old[1][3]["qty"] = 0
+        self.put(old, "SIM-1_20261208.jsonl")
+        rep = V.verify(self.nt, days=1)
+        self.assertEqual([a["account"] for a in rep["accounts"]], ["SIM-1", "SIM-2"]); self.assertEqual(rep["fails"], 0)
+        self.assertEqual(V.verify(self.nt, days=0)["fails"], 1)             # el día viejo solo se lee si lo pedís
+        self.assertEqual([a["account"] for a in V.verify(self.nt, account="SIM-2")["accounts"]], ["SIM-2"])
+        with mock.patch.object(DEMO, "DEMO_DIR", self.tmp / "demo"):
+            nt = DEMO.generate()
+        rep = V.verify(nt, days=0)
+        self.assertEqual(rep["fails"], 0, V.render(rep))
+        self.assertEqual({a["account"] for a in rep["accounts"]}, {DEMO.ACCT_EVAL, DEMO.ACCT_FUNDED})
+        for a in rep["accounts"]:
+            lv = {c["title"].split(":")[0]: c["level"] for c in a["checks"]}
+            for k in ("Líneas legibles", "Claves de cada evento", "Tipos de los valores", "Saldo contra operaciones", "Marca de lo virtual", "Hora de Nueva York", "Comisión", "Tamaños"):
+                self.assertEqual(lv[k], "ok", (a["account"], k))
+
+
 # ---------------------------------------------------------------------------- archivos estáticos y alcance del paquete
 class Migration(unittest.TestCase):
     """Una base creada por la versión anterior del panel se abre con la nueva sin perder nada."""
@@ -1271,10 +1578,10 @@ class Static(unittest.TestCase):
         text = bat.decode("ascii")
         for label in re.findall(r"goto :(\w+)", text):
             self.assertIn("\r\n:" + label + "\r\n", text, label)
-        for cmd in ("-m nqpanel %MODO%", "-m nqpanel demo --abrir", r"nqpanel\.venv\Scripts\python.exe"):
+        for cmd in ("-m nqpanel %MODO%", "-m nqpanel demo --abrir", "-m nqpanel verificar %2", r"nqpanel\.venv\Scripts\python.exe"):
             self.assertIn(cmd, text)
         from nqpanel import __main__ as CLI
-        for word in ("open", "run", "demo", "ingest", "token"):
+        for word in ("open", "run", "demo", "ingest", "token", "verificar"):
             self.assertIn(f'"{word}"', (ROOT / "nqpanel" / "__main__.py").read_text(encoding="utf-8"), word)
         import contextlib, io
         with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -1290,13 +1597,15 @@ class Static(unittest.TestCase):
                 if p.name not in ("graph.py", "build_data.py"):          # esos dos solo leen el repo: la documentación para el mapa y el calendario de la estrategia para el plan del día
                     self.assertNotIn(w, src.replace("NQMaster.cs desde", "").replace("que NQMaster.cs", "").replace("de NQMaster.cs", "")
                                      .replace("el NQMaster.cs", "").replace("con NQMaster.cs", ""), f"{w} en {p.name}")
-            n = len(re.findall(r"\.unlink\(|os\.remove\(|\.write_text\(|\.write_bytes\(|open\([^)]*[\"'][wa]", src))
+            n = len(re.findall(r"\.unlink\(|os\.remove\(|\.write_text\(|\.write_bytes\(|open\([^)]*[\"'][wax]", src))
             if n:
                 writers[p.name] = n
         self.assertEqual(set(writers), {"app.py", "build_data.py", "demo.py", "ingest.py", "supervisor.py"})
         ing = (ROOT / "nqpanel" / "ingest.py").read_text(encoding="utf-8")
         body = ing[ing.index("def set_pause("):ing.index("# ---------------------------------------------------------------------------- CSV")]
-        self.assertEqual(len(re.findall(r"\.unlink\(|\.write_text\(", ing)), len(re.findall(r"\.unlink\(|\.write_text\(", body)))
+        wr = r"\.unlink\(|\.write_text\(|\.write_bytes\(|os\.remove\(|open\([^)]*[\"'][wax]"                 # "x" cuenta: crear el archivo de pausa es escribir
+        self.assertEqual(len(re.findall(wr, ing)), len(re.findall(wr, body)))
+        self.assertGreaterEqual(len(re.findall(wr, body)), 2)             # crear y borrar la pausa
         self.assertEqual(writers["supervisor.py"], 1)                    # su propio archivo de instrucciones, en la carpeta de estado del panel
 
 
