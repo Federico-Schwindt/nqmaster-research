@@ -241,6 +241,7 @@ Regla escrita antes de calcular en `docs/PLAN_2026-12-12_exp12.md`. Motor: `rese
 
 - La base (`Lucid50K`, retiro a 4.000) con −35 %: 14,6 / 13,9 % en 44 días y día mediano 87 / 81.
 - Responde a "cobrar antes con poca caja". No reemplaza el plan de ingreso (5 × Lucid 150K): una 25K rinde menos por plaza.
+- **Sensibilidad (`docs/experimentos/12b_sensibilidad_reglas.md`):** lo que más pesa es el precio de la eval. Con −35 % de edge la caja no alcanza 6,8 / 15,7 % de las veces a $89, 15,6 / 29,2 % a $119 y 27,1 / 42,6 % a $149. El mínimo del día que califica pesa poco ($150 en vez de $100: 43,9 / 42,9 % de cobro en 44 días). El tope de 10 micros de la fondeada recorta 0,02 % de las entradas a 1 contrato: no mueve el resultado.
 - **Pendiente:** F5 en la PC; confirmar con Lucid el mínimo de un día que califica en la Flex 25K (el código usa $100, `docs/guia/reglas-prop.md` cita $150) y el precio de la eval.
 
 ## Experimento 13 (2026-12-12, nube): elegir setups según el contexto del día — descartado
