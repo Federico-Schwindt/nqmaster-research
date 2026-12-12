@@ -25,6 +25,7 @@
   - La revisión programada del supervisor corre en su propio hilo: una revisión lenta ya no frena la lectura. Una línea con tipos inesperados cuenta como ilegible y no traba el archivo. La API devuelve 400 ante un cuerpo mal formado. La escritura de la telemetría usa un candado compartido entre cuentas.
   - Sin corregir, documentado: la escritura es sincrónica y los archivos viejos no se borran solos (`docs/guia/panel-local.md`).
   - 121 tests del panel y la telemetría (84 + 31 + 6); 140 en total con `bash tools/run_tests.sh --rapido`.
+- **Experimento 17, módulo de día de NFP: descartado** (`docs/experimentos/17_nfp.md`, pre-registrado en `docs/PLAN_2026-12-12_exp17_nfp.md`). Una celda elegida solo con IS, fechas oficiales del BLS: PF 2,62 en IS, 1,14 en C24, 1,04 en REAL, 1,14 en 2010-14 y 0,93 en 2015-19. No se toca `NQMaster.cs`.
 - **Relevamiento de firmas (12-dic, `research/mine/propfirms_2026-12-12.md`):** la Lucid Flex 25K ya no cuesta $89: lista $76 con límite diario y $97 sin él, con **consistencia de 40 % en la eval** y mínimo de 3 días (50 % y 2 días es un adicional pago). El día que califica de la Flex 25K fondeada es **$100** (página de Lucid; `reglas-prop.md` corregido). El experimento 12 se corrió con $89, 50 % y sin mínimo de días: el experimento 18 lo repite con las reglas nuevas.
 
 ### Qué falta

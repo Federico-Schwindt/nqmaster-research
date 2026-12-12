@@ -307,6 +307,15 @@ Informe: `docs/experimentos/16_eval_segun_caja.md`. Pre-registro: `docs/PLAN_202
 
 - **Veredicto:** cumple las restricciones y cobra antes (día mediano 37 / 38 contra 45 / 44), pero con −35 % de edge el neto mediano de 2023-26 baja 20 % (tope pre-registrado: 10 %). **No se adopta.** Es un canje de plata por tiempo: con el edge completo gana en las dos cosas, con −35 % cobra antes y deja menos. La idea se formuló después de ver 2023-26 en el experimento 15.
 
+## Experimento 17 (2026-12-12, nube): módulo de día de NFP — descartado
+
+Informe: `docs/experimentos/17_nfp.md`. Pre-registro: `docs/PLAN_2026-12-12_exp17_nfp.md`. Código: `research/mine/exp17_nfp.py`.
+
+- **Qué se probó:** una sola celda elegida solo con IS (fade del movimiento 08:30 → 08:35 en días de NFP, stop 0,3 ATR, objetivo 2R, salida 11:00), con las fechas oficiales del BLS, sobre C24, REAL y NQ real 2010-19.
+- **Resultado (1 MNQ, $1,90 + 1 tick por lado):** PF 2,62 en IS; **1,14 en C24 y 1,04 en REAL** (pedía 1,2); 1,14 en 2010-14 y 0,93 en 2015-19. Winrate 36-43 % fuera de IS.
+- **Veredicto:** descartado. El resultado es 2021-23 solamente; 2010-19 neto −21 USD en 82 operaciones. `NQMaster.cs` sin cambios.
+- **Sin probar:** la familia de las 09:00 (necesita su propio pre-registro; C24 y REAL ya se miraron para ella).
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.
