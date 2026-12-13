@@ -2,6 +2,14 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: explorador de la ronda 9 (ideas sobre las operaciones)
+
+> Sección agregada el 2026-12-13. Informe sin revisión ni pre-registro: `docs/experimentos/revisiones/ideas_2026-12-13_r9/informe.md`.
+
+- Diagnóstico en IS: las ventanas negativas de 60 días vienen de que los días malos se agrupan en un régimen de mercado tranquilo que sube; pierden sobre todo los cortos del grupo de reloj. A 60 días los módulos sí se correlacionan (0,18; hasta 0,72 dentro del grupo de reloj).
+- Única idea nueva con mecanismo: una pata larga fija de NQ como cobertura (IS: 11,0 → 7,3 % de ventanas negativas, ingreso igual). Choca con la regla 3 del protocolo (baja el Sharpe diario) y con la posición neta única de `NQMaster.cs`; queda como decisión para Federico.
+- Lado de las operaciones: agotado para este objetivo según lo documentado y dos pruebas nuevas nulas.
+
 ## 2026-12-13: experimento 24, el plan de campaña con precios y reglas de diciembre
 
 > Sección agregada el 2026-12-13. Informe: `docs/experimentos/24_plan_diciembre.md`. Pre-registro: `docs/PLAN_2026-12-13_exp24.md` (commit `50543a5`).
