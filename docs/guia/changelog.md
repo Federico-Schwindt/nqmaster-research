@@ -7,7 +7,8 @@
 > Sección agregada el 2026-12-13. Informe: `docs/experimentos/23_modulos_por_firma.md`. Pre-registro: `docs/PLAN_2026-12-13_exp23.md` (commits `66734f3` y `af3164e`).
 
 - **Veredicto pre-registrado: sin cambio.** T1 elige A1 (Lucid con los 23 módulos, MFFU sin CAM3, ICT, LON, ON07, ORFAIL, RV11 y SO04). En T2 el M2 contiguo mejora 0,4 puntos con edge completo y empeora 0,7 con −35 % (se pedían 3), la correlación Lucid–MFFU baja de 0,57 a 0,52 (se pedía 0,20) y fallan también las reglas de diciembre y +4 ticks. Los caminos «no peores» (85,6 / 88,5 %) son casi todos empates: estrictamente mejores, 5,5 / 11,6 %.
-- Los repartos que sí separan las firmas (A2 y A3, MFFU solo con esos siete módulos) bajan la correlación a cero pero el ingreso con −35 % cae a 71-76 % de la base y el M2 sube; no pasan la restricción (a) en T1.
+- A2 y A3 (MFFU solo con esos siete módulos) no pasan la restricción (a) en T1: el ingreso con −35 % cae a 71-76 % de la base. No prueban el mecanismo: con ese conjunto las MFFU casi no producen y la correlación «cero» sale de una minoría de caminos.
+- Revisión adversarial del 23 archivada en `docs/experimentos/revisiones/exp23_2026-12-13/`: 48 celdas recalculadas con diferencia 0; corrigió la lectura de A2 y A3; con Q recalculado por las reglas de NinjaTrader el veredicto no cambia.
 - Controles: R0, R1 y R2 con diferencia 0; R3 (Q y C sin operaciones compartidas) pasa; S, 0 diferencias. Corrida de campaña: 78 s.
 - Revisión adversarial del experimento 22 archivada en `docs/experimentos/revisiones/exp22_2026-12-13/`: ningún hallazgo que cambie el veredicto; dos redacciones corregidas.
 - No cambia `NQMaster.cs`, los presets ni el runbook.

@@ -219,19 +219,35 @@ def n(x, d=0):
     s = f"{x:,.{d}f}"; return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-LECTURA = (                                    # escrita después de leer el resultado, sin tocar las cifras
+LECTURA = (                                    # escrita después de leer el resultado y corregida tras la revisión adversarial, sin tocar las cifras
     "El brazo elegido en T1 (A1: Lucid con los 23 módulos y MFFU sin los siete de C) casi no cambia el plan. Q conserva el 79 % "
     "de las operaciones de U, la correlación mensual Lucid–MFFU baja de 0,57 a 0,52 (hacía falta bajar 0,20) y el M2 contiguo en T2 "
     "mejora 0,4 puntos con edge completo y empeora 0,7 con −35 %. El 85,6 % y el 88,5 % de caminos «no peores» de la condición 2 son "
     "casi todos empates: los estrictamente mejores son 5,5 % y 11,6 %.\n\n"
-    "Los brazos que sí separan las firmas cumplen el mecanismo y fallan en lo que importa. A2 (Lucid Q, MFFU C) lleva la correlación "
-    "a −0,05 en T1, pero la mediana con −35 % cae de 8.824 a 6.259 $/mes (71 % de A0) y el M2 sube de 22,3 % a 25,9 %. A3 (Lucid U, "
-    "MFFU C) queda en 76 % y 24,8 %. Los dos fallan la restricción (a) en T1 y por eso no se leen en T2.\n\n"
-    "Lectura: la correlación entre las dos firmas existe y se puede romper, pero las rachas de caja negativa del plan no vienen de "
-    "ahí, sino de que todas las cuentas operan el mismo mercado en el mismo período. Repartir módulos baja el ingreso más de lo "
-    "que baja las rachas. Quedan descartados estos tres repartos; otros no se midieron. La diferencia declarada en el plan (Q "
-    "filtrado en vez de recalculado por NinjaTrader, unas 300 de 6.600 operaciones) difícilmente cambia el veredicto: esas "
-    "operaciones son el 4,5 % de las de MFFU y harían falta 2,6 y 3,7 puntos más de mejora para cumplir la condición 1."
+    "A2 y A3 no prueban el mecanismo. Con el conjunto C las MFFU casi no operan: C rinde unos $12,6 por día y contrato, contra $96 de Q. "
+    "En la historia contigua de 2020-22 aprueban 28 de 84 evals, no pierden ninguna, no cobran nada y en 56 la eval sigue abierta al "
+    "final; entre los días 20 y 252 su caja es cero en todos los caminos, por eso la correlación sale «—». En el bootstrap la caja de "
+    "MFFU es cero en 751 de 1.000 caminos de T1, y la correlación de −0,05 es la mediana de los 247 restantes. Con −35 % la mediana del "
+    "plan cae a 71 % (A2) y 76 % (A3) de A0: fallan la restricción (a) y no se leen en T2.\n\n"
+    "Lectura: A1 baja poco la correlación y no baja las rachas. A2 y A3 la «rompen» porque las MFFU dejan de producir, no porque dos "
+    "firmas productivas se separen. Este experimento no mide si dos conjuntos con edge parecido y poco correlacionados bajarían las "
+    "rachas: C es lo que UltraQ dejó afuera por débil y con los módulos de hoy no hay un segundo conjunto con edge parecido. Quedan "
+    "descartados estos tres repartos; otros no se midieron. La revisión probó además, sin pre-registro, el reparto inverso (Lucid Q, "
+    "MFFU U): también falla en T2 (M2 contiguo 23,6 contra 22,4 % con edge completo y 35,5 contra 27,5 % con −35 %).\n\n"
+    "La diferencia declarada en el plan (Q filtrado en vez de recalculado por NinjaTrader) se midió en la revisión: con Q recalculado "
+    "(271 operaciones solo en el recálculo, 17 solo en Q y 35 con otro lote) A1 da +0,4 / −0,7 en la condición 1, −0,5 / −0,1 en la 2, "
+    "0,05 en la 4, −0,2 / −1,2 en la 5 y +0,1 en la 6. El veredicto no cambia."
+)
+
+REVISION = (
+    "Revisión adversarial hecha por un agente con scripts propios (archivada en `docs/experimentos/revisiones/exp23_2026-12-13/`). "
+    "Recalculó las 48 celdas (4 brazos × 3 edges × 2 períodos × bootstrap y contiguo) con un motor propio armado con las primitivas "
+    "del 02: diferencia 0. Verificó el cableado de las cuentas (un A1 invertido a propósito da otras cifras), el oro sumado y restado "
+    "una vez, el emparejamiento de los caminos y la restricción (a) con tres bases de recorte distintas (en todas A2 y A3 quedan entre "
+    "64 y 76 %). Hallazgo medio: la lectura de A2 y A3 (corregida arriba). Hallazgos bajos: (1) el plan dice 89 y 137 arranques "
+    "contiguos; el código usa la ventana de 277 días del plan y da 84 y 132, igual que el experimento 02 (89 y 137 son los de una "
+    "cuenta de 252 días); (2) el control S corrió `selftest(50)`; la revisión lo repitió con 200 (2.400 cuentas): 0 diferencias; "
+    "(3) las tablas no decían sobre cuántos caminos sale la correlación: ahora lo dicen."
 )
 
 
@@ -266,6 +282,7 @@ def write_md(o):
         a(f"| 5. Reglas de diciembre: mejora de M2 contiguo ≥ 1,5 | {f2(V['5']['mejora_contiguo_reglas_dic'])} | {sn(V['5']['ok'])} |")
         a(f"| 6. +4 ticks por lado: mejora de M2 contiguo ≥ 1,5 (completo) | {n(V['6']['mejora_contiguo_estres'], 1)} | {sn(V['6']['ok'])} |\n")
     if LECTURA: a("## Lectura\n"); a(LECTURA + "\n")
+    if REVISION: a("## Revisión adversarial\n"); a(REVISION + "\n")
     a("## Elección en T1 (bootstrap)\n")
     a("| Brazo | Lucid | MFFU | M2 promedio (completo y −35 %) | Restricciones a · b · c |\n|---|---|---|---|---|")
     for v, (lu, mf) in ARMS.items():
@@ -278,10 +295,11 @@ def write_md(o):
         for v in ARMS:
             for e, en in (("completo", "completo"), ("menos_35", "−35 %"), ("cero", "cero")):
                 r1, r2 = o[src][v][f"{e} | T1"], o[src][v][f"{e} | T2"]
-                cr = lambda r: n(r["corr_firmas"], 2) if r["corr_firmas"] is not None else "—"
+                cr = lambda r: (n(r["corr_firmas"], 2) if r["corr_firmas"] is not None else "—") + ("" if r["corr_validos"] == r["n_caminos"] else f" ({r['corr_validos']} de {r['n_caminos']})")
                 a(f"| {v} | {en} | {n(r1['med_mes'])} / {n(r2['med_mes'])} | {n(r1['p10_mes'])} / {n(r2['p10_mes'])} | {n(r1['neg60'], 1)} / {n(r2['neg60'], 1)} | "
                   f"{n(r1['P_anio_neg'], 1)} / {n(r2['P_anio_neg'], 1)} | {n(r1['evals_perdidas_mes'], 2)} / {n(r2['evals_perdidas_mes'], 2)} | {cr(r1)} / {cr(r2)} |")
         a("")
+        if src == "boot": a("La correlación es la mediana sobre los caminos en que las dos firmas mueven caja entre los días 20 y 252; entre paréntesis, cuántos caminos son cuando no son todos. «—»: en ningún camino la caja de MFFU se mueve.\n")
     for key, tit in (("reglas_dic", "Reglas de diciembre (condición 5, historia contigua)"), ("estres", "+4 ticks por lado (condición 6, historia contigua)")):
         if o.get(key):
             a(f"## {tit}\n"); a("| Brazo | Edge | Mediana $/mes | p10 $/mes | M2 % |\n|---|---|---|---|---|")

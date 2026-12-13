@@ -1,0 +1,4 @@
+selftest: 2400 asientos, 0 diferencias contra prop_wf.seat (neto, evals, aprobadas, quiebres, retiros, primer retiro; caja = mtm al final; dias con flujo negativo = inicios de eval a -fee)
+selftest(200) differences: 0
+T1 H: 89 L: 84
+T2 H: 137 L: 132

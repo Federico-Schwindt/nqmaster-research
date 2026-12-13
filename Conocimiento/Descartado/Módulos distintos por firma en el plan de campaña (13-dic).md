@@ -5,7 +5,7 @@ Experimento 23. Regla escrita antes de calcular: `docs/PLAN_2026-12-13_exp23.md`
 
 - **Pregunta:** en el plan de campaña (5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K), ¿que las Lucid y las MFFU operen módulos distintos, a 1×, separa sus rachas y baja M2? Es lo que el diagnóstico 11 dejó sin probar. Sigue a [[Descartado/Cuentas escalonadas en el plan de Lucid 150K (13-dic)]].
 - **Conjuntos:** U = los 23 módulos; C = CAM3, ICT, LON, ON07, ORFAIL, RV11 y SO04 (lo que UltraQ no opera); Q = U menos C.
-- **Resultado:** T1 elige A1 (Lucid U, MFFU Q). En T2 la correlación Lucid–MFFU baja de 0,57 a 0,52 y el M2 contiguo casi no cambia (+0,4 puntos con edge completo, −0,7 con −35 %; se pedían 3). A2 (Lucid Q, MFFU C) y A3 (Lucid U, MFFU C) llevan la correlación a cero, pero la mediana con −35 % cae a 71-76 % de la base y el M2 sube.
+- **Resultado:** T1 elige A1 (Lucid U, MFFU Q). En T2 la correlación Lucid–MFFU baja de 0,57 a 0,52 y el M2 contiguo casi no cambia (+0,4 puntos con edge completo, −0,7 con −35 %; se pedían 3). En A2 (Lucid Q, MFFU C) y A3 (Lucid U, MFFU C) las MFFU casi no producen con C: la mediana con −35 % cae a 71-76 % de la base y la correlación «cero» sale de una minoría de caminos.
 - **Tres casos (bootstrap, mediana $/mes · M2; 2020-22 / 2023-26):**
 
 | | Edge completo | Edge −35 % | Edge cero |
@@ -15,4 +15,4 @@ Experimento 23. Regla escrita antes de calcular: `docs/PLAN_2026-12-13_exp23.md`
 | A2 (Lucid Q, MFFU C), solo T1 | 11.106 · 6,6 % | 6.259 · 25,9 % | −731 · 67,3 % |
 
 - **Veredicto:** ❌ sin cambio. Fallan la historia contigua, la mejora bootstrap, el mecanismo (correlación), las reglas de diciembre y +4 ticks.
-- **Lectura:** las rachas negativas vienen de que todas las cuentas operan el mismo mercado en el mismo período, no de la correlación entre firmas. Repartir módulos baja el ingreso más que las rachas. Es una simulación del plan, no promete ingresos.
+- **Lectura:** cambiar qué opera MFFU con estos conjuntos no baja las rachas. No se midió con dos conjuntos de edge parecido: con los módulos de hoy no lo hay. La revisión adversarial recalculó todo con diferencia 0 y probó Q recalculado por NinjaTrader y el reparto inverso: el veredicto no cambia. Es una simulación del plan, no promete ingresos.

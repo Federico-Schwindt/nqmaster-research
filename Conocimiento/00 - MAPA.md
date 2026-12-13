@@ -42,7 +42,7 @@
 - [[Descartado/Cuentas de 50K con las reglas de diciembre (13-dic)]]: Lucid Flex 50K, MFFU Rapid EOD 50K y FundedNext Flex 50K contra la Lucid Flex 25K; la elegida por la regla se queda sin caja en 33,3 % de los caminos de 2023-26
 - [[Descartado/FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)]]: con precio de lista, cargo de 3,5 % y día sin operar gana en robustez pero con edge cero pierde $994 contra $970 de la base (experimento 21)
 - [[Descartado/Cuentas escalonadas en el plan de Lucid 150K (13-dic)]]: tamaños o retiros distintos por cuenta bajan las compras el mismo día pero no las rachas negativas de la historia contigua (experimento 22)
-- [[Descartado/Módulos distintos por firma en el plan de campaña (13-dic)]]: Lucid y MFFU con módulos distintos a 1× bajan la correlación entre firmas pero no las rachas negativas, y bajan el ingreso (experimento 23)
+- [[Descartado/Módulos distintos por firma en el plan de campaña (13-dic)]]: Lucid y MFFU con módulos distintos a 1× no bajan las rachas negativas; separarlas más deja a las MFFU sin producir (experimento 23)
 - [[Plan 2026-2027 (19-oct)]]: default 2027 (Ultra + 6 años durables), cuentas grandes vs 25K de Lucid, alarmas trimestrales; descarte [[Descartado/Lote 9 WR alto RR negativo (19-oct)]]
 - [[Plan 250-300 por dia (17-oct)]]: $ por contrato y por conjunto de cuentas, escalera de tamaño para $200/día por cuenta; descartes en [[Descartado/Lote 8 y re-entradas (17-oct)]] y [[Descartado/RR negativo (19-oct)]]
 
