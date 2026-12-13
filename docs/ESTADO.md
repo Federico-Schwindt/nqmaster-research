@@ -434,6 +434,15 @@ Informe: `docs/experimentos/21_fundednext_flex_1c.md`. Pre-registro: `docs/PLAN_
 - **Las reglas de la firma no chocan con la estrategia:** ninguna salida después de las 16:10 ET (la última, 15:55 ET); de la ganancia de las operaciones ganadoras, 0 % viene de operaciones de una barra y 3,4 % de las de hasta 2 barras (la regla de micro-scalping descuenta arriba de 40 %, medido en segundos y por ciclo, que acá no se puede medir).
 - **Qué no cambia:** `NQMaster.cs`, los presets y el runbook. Primera cuenta: Lucid Flex 25K sin límite diario (preset `Lucid25K`).
 
+## Experimento 25 (2026-12-13, nube): tres ideas públicas sin probar — ninguna pasa
+
+Informe: `docs/experimentos/25_ideas_publicas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp25.md` (commit `c60ac2e`). Código: `research/mine/exp25_ideas_publicas.py` (controles sin futuro y máquina independiente con 0 diferencias). Origen: relevamiento de métodos de la ronda 10 (`docs/experimentos/revisiones/ideas_2026-12-13_r10/`). El método de Fede Esses (ICT con IFVG sobre NQ) es el origen del proyecto y ya estaba probado.
+
+- **C1, ORB de 5 minutos de Zarattini con las reglas del paper:** PF 1,09 / 1,06 / 1,03 (IS / C24 / REAL), 0,98 en REAL con +4 ticks. Baja el Sharpe del portafolio en T1 y T2. Tenía algo en 2010-19 (1,17 normalizado) y desde 2020 queda cerca de cero.
+- **C2, sin cortos en las semanas pares del ciclo FOMC:** los cortos que saca ganan $15.000-19.500 por período. El Sharpe baja en `ultra_d4` T1 (3,49 → 3,03), T2 (4,05 → 3,66) y `ultra_d4_mnq` (4,44 → 3,96). El control nulo no lo distingue del azar. En NQ 2020-26 las semanas pares no rinden más que las impares.
+- **C3, compra nocturna tras un día RTH bajista (18:00 → 02:59 ET):** la única con señal, PF 1,16 / 1,30 / 1,20 y 1,21 en 2010-19, casi sin correlación con el sistema. Falla el PF de IS (se pedía 1,2), IS con +4 ticks (1,08) y la regla 3 en T2: Sharpe 4,05 → 3,97, peor mes −5,2 %.
+- **Qué no cambia:** `NQMaster.cs`, los presets y el runbook. Queda pendiente la idea de la última media hora condicionada al gamma de los dealers, que necesita datos pagos.
+
 ## Experimento 24 (2026-12-13, nube): el plan de campaña con precios y reglas de diciembre — sin cambio en el plan
 
 Informe: `docs/experimentos/24_plan_diciembre.md`. Pre-registro: `docs/PLAN_2026-12-13_exp24.md` (commit `50543a5`). Código: `research/mine/exp24_diciembre.py` (motor del 02 sin tocar; los controles R0, R2, R4, R5, R6 y S pasan). Revisión adversarial: `docs/experimentos/revisiones/exp24_2026-12-13/`. Origen: el explorador de la ronda 8 (`docs/experimentos/revisiones/exp24_explorador/`).

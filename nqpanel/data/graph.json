@@ -1150,6 +1150,16 @@
    }
   },
   {
+   "id": "experimento:25_ideas_publicas",
+   "kind": "experiment",
+   "label": "Experimento 25: tres ideas públicas sin probar (ORB de Zarattini, ciclo FOMC, compra nocturna) — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/25_ideas_publicas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp25.md (commit c60ac2e). Script: research/mine/exp25_ideas_publicas.py → research/mine/exp25_ideas_publicas.json. Origen: el relevamiento de métodos de la ronda 10 (docs/experimentos/revisiones/ideas_2026-12-13_r10/informe_metodos.md), que buscó el método de Fede Esses y los de traders con evidencia pública. Fede Esses opera ICT con IFVG sobre NQ, el método con el que empe…"
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1297,6 +1307,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/IFVG y SMC.md",
     "resumen": "Volver a 00 - MAPA - IFVG Sniper (TradingView): 81% de acierto en el gráfico, pero con órdenes reales 42% y PF 0.71 (ilusión de ejecución). - Barrido + IFVG: 8,225 variantes, ninguna llega a 70% de acierto. FVG / Silver Bullet: sin ventaja. - SMC sniper (barrido, entrega en PDA de mayor timeframe, MSS, macro, IFVG): sin confluencias da PF 0.9–1.0; con todas las confluencias no quedan trades."
+   }
+  },
+  {
+   "id": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "kind": "discarded",
+   "label": "Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic).md",
+    "resumen": "Experimento 25. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp25.md (commit c60ac2e). Informe: docs/experimentos/25_ideas_publicas.md. Script: research/mine/exp25_ideas_publicas.py. Relevamiento de métodos (incluido Fede Esses): docs/experimentos/revisiones/ideas_2026-12-13_r10/informe_metodos.md."
    }
   },
   {
@@ -3212,6 +3232,30 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:25_ideas_publicas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -3545,6 +3589,18 @@
    "src": "regla:validacion",
    "dst": "descartado:IFVG y SMC",
    "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
    "weight": 1.0
   },
   {

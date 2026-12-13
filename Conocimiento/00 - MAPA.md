@@ -50,6 +50,7 @@
 ## Lo que NO funciona (descartado con datos)
 - [[IFVG y SMC]] · [[ICT Sniper y PO3]] · [[Estrategias TradingView]] · [[Order flow y perfil de volumen]]
 - [[Oro por horario]] · [[Filtros y optimizaciones rechazadas]] · [[Machine learning]]
+- [[Descartado/Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)]]: las tres ideas con evidencia pública que faltaban, con las reglas del paper; ninguna pasa (experimento 25)
 - [[Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)]]: tamaño de eval, retiro, presupuesto, pausas, contratos por volatilidad, partición de módulos entre plazas
 
 ## Resultados

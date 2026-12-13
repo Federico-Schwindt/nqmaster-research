@@ -2,6 +2,14 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 25 (ideas públicas) y servidor MCP de solo lectura para NinjaTrader
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/25_ideas_publicas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp25.md` (commit `c60ac2e`). Relevamientos: `docs/experimentos/revisiones/ideas_2026-12-13_r10/`.
+
+- Federico pidió buscar el método de Fede Esses y los de traders rentables. Fede Esses opera ICT con IFVG sobre NQ: es el origen del proyecto y ya estaba probado (PF 0,71 con fills reales; sobrevivió el módulo ICT). Casi todo lo que tiene evidencia pública ya está en el sistema o se descartó.
+- Se probaron las tres ideas que faltaban, con las reglas publicadas y sin grilla: el ORB de 5 minutos de Zarattini, sin cortos en las semanas pares del ciclo FOMC y la compra nocturna después de un día bajista. **Ninguna pasa.** La nocturna es la única con señal (PF 1,16 / 1,30 / 1,20), pero falla IS y la regla 3 en T2.
+- `ntmcp/`: servidor MCP propio, de solo lectura, entre Claude y NinjaTrader 8 (cuentas, operaciones, bitácora, barras exportadas, costo contra rango de otros activos y búsqueda en la documentación). No opera ni escribe: `tests/test_ntmcp.py` lo fija. Instalación: `tools/instalar_mcp.ps1`; guía: `docs/guia/mcp-ninjatrader.md`. No se usó uno de GitHub porque todos piden compilar un AddOn ajeno dentro de NinjaTrader.
+
 ## 2026-12-13: HELIX, anexo I: script "ZigZag PA V4.1" de TradingView sobre SOLUSDT
 
 > Sección agregada el 2026-12-13. Pre-registro: `binance/research/PROTOCOLO.md`, anexo I (commit `1eccf37`). Informe: `binance/research/ZIGZAG_PA.md`. Script: `binance/helix/research/zigzag_pa.py`.
