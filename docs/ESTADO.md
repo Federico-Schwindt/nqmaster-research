@@ -1,4 +1,4 @@
-# Estado de NQMaster (actualizado el 2026-12-12)
+# Estado de NQMaster (actualizado el 2026-12-13)
 
 Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisiones en `docs/historia/`.
 

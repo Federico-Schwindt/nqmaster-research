@@ -1,16 +1,19 @@
 # Próximos pasos
 Volver a [[00 - MAPA]]
 
-Actualizado el 12-dic-2026. La lista larga y el porqué de cada paso están en `docs/ESTADO.md` ("Siguiente paso") y en `RUNBOOK_OPERACION.md`.
+Actualizado el 13-dic-2026. La lista larga y el porqué de cada paso están en `docs/ESTADO.md` ("Siguiente paso") y en `RUNBOOK_OPERACION.md`.
 
 - [ ] **F5 en NinjaTrader** con el `NQMaster.cs` actual (trae la telemetría del panel). Si da error, copiar el texto.
 - [ ] **Strategy Analyzer** Off, 2024 → hoy, y `parity_check.py` contra la investigación.
 - [ ] **Instalar el panel local**: `tools\instalar_panel.ps1` (`docs/guia/panel-local.md`).
 - [ ] **Una sesión completa en Sim101** con el panel abierto: tiene que aparecer la cuenta, el *Plan del día* y las operaciones.
+- [ ] **En esa sesión, *Start behavior* en *Wait until flat*** (grupo *Setup* de la estrategia). Con otro valor la estrategia avisa `Start behavior is ..., not 'Wait until flat'` y el panel puede marcar como virtual una posición que sí está en la cuenta.
+- [ ] **La prueba que falta de la marca de lo virtual**: activar la estrategia con una posición histórica abierta y una orden de entrada en espera, y mirar qué anota el panel cuando esa orden se ejecuta. Receta paso a paso en `docs/guia/panel-local.md` ("La prueba que falta de la marca de lo virtual").
 - [ ] **Verificar esa sesión**: `tools\abrir_panel.bat verificar`. Contesta 14 puntos con PASA / FALLA / AVISO; no comprar una cuenta con alguna FALLA (sobre todo *Hora de Nueva York* y *Marca de lo virtual*). Probar también Pausar / Reanudar para que ese punto no quede en S/D.
 - [ ] **Simulacros del runbook** antes de comprar cuentas (desconexión, dos cuentas, deshabilitar con posición abierta).
 - [ ] **Confirmar con Lucid antes de pagar**: que la Flex 25K **sin límite diario** cueste $97 (o $67,90 con el cupón de 30 %) y tenga consistencia de 40 % con 3 días mínimo; que el día que califica en la fondeada sea de $100; y que permita varias cuentas con la misma estrategia automática. La variante con límite diario ($76) es más barata y rinde peor (experimento 18).
 - [ ] **Primera eval**: Lucid Flex 25K sin límite diario, preset `Lucid25K` (consistencia 40 %, corte del día en 450), 1 contrato. Si se compra el adicional de 50 %, poner *Lucid Flex: consistencia de la cuenta comprada* en 50 (el preset pasa a 50 % y corte 562,5); sin declararlo sigue en 40 % y 450, más estricto que la firma. Cargar `ConsistencyPct` a mano con el preset puesto no queda: el preset lo vuelve a escribir al habilitar.
+- [ ] **No comprar una cuenta de 50K como primera cuenta** (experimento 20): la Lucid Flex 50K a $177 se queda sin caja en 33,3 % de los caminos de 2023-26 con −35 % de edge; la MFFU Rapid EOD 50K cobra tarde. La FundedNext Flex 50K a $74,99 quedó como pista: antes de mirarla hay que confirmar por escrito su política de noticias, la hora de cierre y qué pasa con el piso después de un retiro, y que el precio de promoción siga.
 - [ ] **FTMO Growth 50K: preguntar por escrito al soporte** si operar la evaluación a 2 contratos y la fondeada a 1 cae en la práctica prohibida de "evaluación distinta de la fondeada". Las cifras (objetivo, drawdown, cuota, retiros) ya se confirmaron en ftmo.com el 12-dic (`research/mine/propfirms_ftmo_2026-12-12.md`); sin esa respuesta la cuenta no se puede considerar. De paso, mirar el precio y el código de 30 % en el configurador.
 
 ## Ya no vale (notas viejas)
