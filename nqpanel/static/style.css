@@ -469,10 +469,12 @@ input[type="date"], input[type="file"] { width: 100%; min-height: 38px; padding:
 .tl-track i { position: absolute; top: 4px; bottom: 4px; min-width: 8px; border-radius: 3px; background: var(--blue); }
 .tl-track .now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
 .tl-row[data-st="en ventana"] i { background: var(--amber); }
-.tl-row[data-st="operó"] i { background: var(--green); }
+.tl-row[data-st="operó"] i, .tl-row[data-st="abierta"] i { background: var(--green); }
+.tl-row[data-st="entró"] i { background: var(--amber); }
+.tl-row[data-st="virtual"] i { background: var(--axis); }
 .tl-row[data-st="sin señal"] i, .tl-row[data-st="sin datos"] i, .tl-row[data-st="no corría"] i { background: var(--axis); }
-.tl-row[data-st="apagado"], .tl-row[data-st="no aplica"], .tl-row[data-st="no opera"] { opacity: 0.5; }
-.tl-row[data-st="apagado"] i, .tl-row[data-st="no aplica"] i, .tl-row[data-st="no opera"] i { background: var(--axis); }
+.tl-row[data-st="apagado"], .tl-row[data-st="apagado hoy"], .tl-row[data-st="no aplica"], .tl-row[data-st="no opera"] { opacity: 0.5; }
+.tl-row[data-st="apagado"] i, .tl-row[data-st="apagado hoy"] i, .tl-row[data-st="no aplica"] i, .tl-row[data-st="no opera"] i { background: var(--axis); }
 @media (max-width: 720px) {
   .tl-row { grid-template-columns: 62px minmax(0, 1fr) 92px; gap: 7px; font-size: 11px; }
   .tl-ticks span:nth-child(even) { display: none; }

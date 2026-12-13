@@ -359,12 +359,35 @@ def check_account(acct: str, a: dict) -> list[dict]:
                     wrong_real.append(r)
                 if r[2].get("hist") is True and flat_at is not None and t_in > flat_at + START_SLACK_S * 1000:
                     wrong_virt.append(r)
+        # una operación marcada real durante la cual todas las fotos muestran a la estrategia con posición y a la cuenta plana (dos o más):
+        # es el caso que NinjaTrader no documenta, una orden de entrada ya puesta cuando la estrategia quedó plana por primera vez
+        flat_real = []
+        for r in real:
+            try:
+                a, b = utc_ms_from_et(str(r[2]["in_et"])), utc_ms_from_et(str(r[2]["out_et"]))
+            except (ValueError, TypeError, KeyError):
+                continue
+            inside = [x for x in states if a < x[0] < b and isinstance(x[2].get("spos"), int) and not isinstance(x[2].get("spos"), bool) and x[2]["spos"] != 0]
+            if len(inside) >= 2 and not any(x[2].get("pos") for x in inside):
+                flat_real.append((r, len(inside)))
+        startbeh = [r for r in by_ev.get("warn", []) if r[2].get("id") == "nqm_startbeh"]
         nf = sum(1 for r in fills if r[2].get("hist") is True)
         base = f"{len(real)} operación(es) real(es), {len(virt)} virtual(es); {len(fills) - nf} entrada(s) real(es), {nf} virtual(es)"
         if wrong_real:
             r = wrong_real[0]
             add("fail", f"Marca de lo virtual: {len(wrong_real)} operación(es) contada(s) como real(es) con la entrada anterior a la activación",
                 f"{r[2].get('sig')} entró {r[2].get('in_et')} ET, antes del arranque. Esa posición venía del historial y nunca estuvo en la cuenta. " + base + ".")
+        elif flat_real:
+            r, k = flat_real[0]
+            add("fail", f"Marca de lo virtual: {len(flat_real)} operación(es) contada(s) como real(es) con la cuenta plana",
+                f"{r[2].get('sig')} ({r[2].get('in_et')} a {str(r[2].get('out_et'))[11:]} ET): en las {k} fotos de ese rato la estrategia tenía la posición y la cuenta no. "
+                "Mirá la pestaña Executions de NinjaTrader: si esa operación no está en la cuenta, fue virtual y el panel la está contando (pasa si la orden "
+                "de entrada ya estaba puesta cuando la estrategia quedó plana por primera vez). Si sí está, hay otra estrategia u órdenes manuales en la "
+                "misma cuenta que la dejaron plana. " + base + ".")
+        elif startbeh:
+            add("warn", "Marca de lo virtual: la estrategia arrancó con un Start behavior distinto de «Wait until flat»",
+                "Con «Immediately submit» una posición que venía del historial manda sus órdenes a la cuenta enseguida, y el panel la marca virtual "
+                "(no la cuenta). Volvé a «Wait until flat», que es el valor por defecto, y activá de nuevo. " + base + ".")
         elif wrong_virt:
             r = wrong_virt[0]
             add("fail", f"Marca de lo virtual: {len(wrong_virt)} operación(es) marcada(s) virtual(es) que entraron con la estrategia ya plana",

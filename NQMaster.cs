@@ -447,10 +447,15 @@ namespace NinjaTrader.NinjaScript.Strategies
 		// the go-live moment is flagged "hist" (a virtual position from the loaded history: it never reached the account). All instances in this
 		// NinjaTrader process append under one lock, and an account name is cleaned of the characters a file name cannot hold.
 		// Review 2026-12-12 (c): with StartBehavior WaitUntilFlat (or WaitUntilFlatSynchronizeAccount) the strategy stays virtual until its own position has been flat once in real
-		// time, and an entry taken in that phase is virtual too -> "hist" covers every trade and fill entered before teleRealFrom (the first
-		// flat moment in real time). "q_mom1030" / "q_cpi09" are 0 while the module is off and the normal size while the x-size is not allowed
+		// time, and an entry taken in that phase is virtual too -> "hist" covers every trade and fill entered before the first flat moment in
+		// real time. "q_mom1030" / "q_cpi09" are 0 while the module is off and the normal size while the x-size is not allowed
 		// (noBoost), as the entry code does. The balance is part of the snapshot key: the cash of a closed trade can arrive a bar late.
-		private DateTime teleStateAt = DateTime.MinValue, teleLiveAt = DateTime.MinValue, teleRealFrom = DateTime.MaxValue, teleExitAt = DateTime.MinValue; private string teleStateKey = "";
+		// Review 2026-12-13 (r3): "hist" no longer compares clocks (the execution time against the PC clock). Each entry execution filled in real
+		// time is remembered with the phase it filled in (teleVirt: still waiting to get flat), and the closed trade looks its own entry up; a trade
+		// with no remembered entry was entered in the loaded history. What NinjaTrader does with an entry order that was already working when the
+		// strategy first got flat is not documented: the panel cross-checks every trade against the account position ("pos") it saw meanwhile.
+		private DateTime teleStateAt = DateTime.MinValue; private bool teleVirt = true; private string teleStateKey = "";
+		private readonly Dictionary<string, bool> teleEntryHist = new Dictionary<string, bool>();	// one small entry per live fill; a strategy instance lives days, not years
 		private static readonly object teleLock = new object();
 		private static string TeleName(string s)
 		{
@@ -515,10 +520,23 @@ namespace NinjaTrader.NinjaScript.Strategies
 		// the strategy's own position went flat in real time: from here on its entries reach the account (WaitUntilFlat keeps it virtual until then)
 		private void TeleFlat(MarketPosition mp)
 		{
-			if (!PanelTelemetry || State != State.Realtime || mp != MarketPosition.Flat || teleRealFrom != DateTime.MaxValue) return;
-			try { DateTime n = NowClock(); teleRealFrom = teleExitAt > n ? teleExitAt : n; } catch { }
+			if (!PanelTelemetry || State != State.Realtime || mp != MarketPosition.Flat) return;
+			teleVirt = false;
 		}
-		private bool TeleVirtual(DateTime entryTime) { return entryTime <= teleLiveAt || entryTime < teleRealFrom; }
+		// an entry execution filled in real time: remember whether the strategy was still virtual (the closed trade reads it back, see TeleTrade)
+		private void TeleEntry(Execution e)
+		{
+			if (!PanelTelemetry || State != State.Realtime || e == null) return;
+			try { teleEntryHist[TeleKey(e)] = teleVirt; } catch { }
+		}
+		private static string TeleKey(Execution e) { return (e.Name ?? "") + "|" + e.Time.Ticks.ToString(CultureInfo.InvariantCulture); }
+		// true = this trade never reached the account. Its own entry execution decides (every partial fill is an execution of its own); an entry
+		// that was never seen in real time was filled in the loaded history
+		private bool TeleVirtual(Execution entry)
+		{
+			bool h;
+			return !teleEntryHist.TryGetValue(TeleKey(entry), out h) || h;
+		}
 		private void TeleTrade(Trade t)
 		{
 			if (!PanelTelemetry || State != State.Realtime || t == null || t.Entry == null || t.Exit == null) return;
@@ -527,7 +545,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				Tele("trade", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"in_px\":{3},\"out_px\":{4},\"pnl\":{5},\"comm\":{6},\"in_et\":\"{7}\",\"out_et\":\"{8}\",\"exit\":{9},\"hist\":{10}",
 					Js(t.Entry.Name), t.Entry.MarketPosition == MarketPosition.Long ? 1 : -1, t.Quantity, Jn(t.Entry.Price), Jn(t.Exit.Price), Jn(t.ProfitCurrency), Jn(t.Commission),
 					ToEt(t.Entry.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), ToEt(t.Exit.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), Js(t.Exit.Name),
-					TeleVirtual(t.Entry.Time) ? "true" : "false"));
+					TeleVirtual(t.Entry) ? "true" : "false"));
 			}
 			catch { }
 		}
@@ -684,7 +702,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 				if (PropMode == NQMasterPropMode.Eval && LucidConsistencyPct <= 0 && (PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K))
 					Warn("nqm_cons", "NQMaster | WARNING: this preset assumes the 50 % consistency add-on. Lucid sells the Flex with 40 % by default: without the add-on set 'Lucid Flex: consistencia de la cuenta comprada' to 40 (to 50 to confirm the add-on and silence this).");
 				Log(string.Format("LIVE on {0} | profile {1} | contracts {2} | prop {3} | max open contracts {4} | account sync guard {5} | IgnoreOverfill {6}", Instrument.FullName, Profile, Contracts, PropMode, MaxOpenContracts, AccountSyncGuard ? "on" : "off", IgnoreOverfill));
-				try { teleLiveAt = NowClock(); teleRealFrom = !StartBehavior.ToString().StartsWith("WaitUntilFlat") || Position.MarketPosition == MarketPosition.Flat ? teleLiveAt : DateTime.MaxValue; } catch { }	// panel telemetry: trades entered before this moment are virtual (loaded history), and so is everything until the strategy has been flat once
+				bool waitFlat = StartBehavior.ToString().StartsWith("WaitUntilFlat");	// WaitUntilFlat and WaitUntilFlatSynchronizeAccount
+				teleVirt = waitFlat && Position.MarketPosition != MarketPosition.Flat;	// panel telemetry: with a position carried from the loaded history the strategy stays virtual until it has been flat once
+				if (!waitFlat)
+					Warn("nqm_startbeh", string.Format("NQMaster | WARNING: Start behavior is {0}, not 'Wait until flat' (the default). With a position carried from the loaded history its orders go to the account at once, whatever the account holds, and the panel marks that trade as virtual.", StartBehavior));
 				Tele("start", string.Format(CultureInfo.InvariantCulture, "\"instrument\":{0},\"profile\":\"{1}\",\"contracts\":{2},\"mode\":\"{3}\",\"preset\":\"{4}\",\"start\":{5},\"dd\":{6},\"target\":{7},\"payout_at\":{8},\"sim\":{9}",
 					Js(Instrument.FullName), Profile, Contracts, PropMode, PropPreset, Jn(StartBalance), Jn(PropTrailingDD), Jn(EvalTarget), Jn(FundedPayoutAt), SimAccount ? "true" : "false"));
 				wentLive = true; PrintModuleReport("loaded history");
@@ -2546,6 +2567,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			if (m != null)
 			{
 				if (execution.Order.Filled <= 0) return;
+				TeleEntry(execution);	// panel telemetry only
 				bool first = !m.InTrade;
 				m.InTrade = true; m.EntryPx = execution.Order.AverageFillPrice; m.OpenQty += quantity;
 				if (first)
@@ -2574,7 +2596,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				}
 				PlaceBrackets(m);
 				Log(string.Format("{0} filled @ {1}", m.Sig, Fmt(m.EntryPx)));
-				Tele("fill", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"px\":{3},\"hist\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleRealFrom == DateTime.MaxValue ? "true" : "false"));
+				Tele("fill", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"px\":{3},\"hist\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleVirt ? "true" : "false"));
 				return;
 			}
 			Mod exitMod = BySig(execution.Order.FromEntrySignal);
@@ -2584,7 +2606,6 @@ namespace NinjaTrader.NinjaScript.Strategies
 				{ Warn("nqm_overfill", string.Format("NQMaster | OVERFILL {0}: {1} x{2} with {3} lots open (modules: {4}) -> flattening this instrument (a reverse position would have no stop)", exitMod.Sig, execution.Order.Name, quantity, exitMod.OpenQty, OwnerList())); hedgeFlat = true; hedgeWhy = "overfill"; }
 				exitMod.OpenQty = Math.Max(0, exitMod.OpenQty - quantity); if (exitMod.OpenQty == 0) { exitMod.InTrade = false; CancelBrackets(exitMod); ExitDone(exitMod); }	// the sibling bracket, if NinjaTrader did not cancel it
 				Log(string.Format("{0} exit fill: {1} x{2} @ {3}{4}", exitMod.Sig, execution.Order.Name, quantity, Fmt(price), State == State.Realtime ? string.Format(" | account cash {0:0}", AcctCash()) : ""));
-				if (time > teleExitAt) teleExitAt = time;	// panel telemetry only: when the last exit filled (see TeleFlat)
 				Tele("exit", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"name\":{1},\"qty\":{2},\"px\":{3}", Js(exitMod.Sig), Js(execution.Order.Name), quantity, Jn(price)));
 				// research/mine/reentry_lab.py (2026-10-17): VOLB 2R re-armed once after a stop-out (not after the break-even stop), same levels, either
 				// side, before 15:00: 181 trades 2020-26, PF 1.52 / 1.32 (T1 / T2), +$58 per month per contract, Sharpe up in both periods, but max DD +6%

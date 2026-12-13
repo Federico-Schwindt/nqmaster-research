@@ -177,19 +177,30 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     if a is not None and started:
         day0 = utc_ms_from_et((day - timedelta(days=1)).isoformat() + " 18:00:00")
         beats = [r["ts"] for r in store.q("SELECT ts FROM state WHERE account=? AND ts>=? AND ts<=? ORDER BY ts", (a["account"], day0, now))]
-    # setups con una entrada de hoy que todavía no cerró: su último evento es una entrada real (no virtual) y hay una posición que lo respalda
-    # (o la entrada es más nueva que la última foto). Solo con telemetría: el log de texto no trae el cierre de cada operación.
+    # Qué hizo hoy cada setup según sus propios eventos (solo con telemetría: el log de texto no trae el cierre de cada operación):
+    #   abierta = su último evento es una entrada real y desde entonces ninguna foto mostró todo plano (cuenta y estrategia);
+    #   entró   = entrada real, después una foto con todo plano y ningún cierre anotado (el cierre se perdió o todavía no llegó);
+    #   virtual = lo único suyo de hoy es una entrada virtual (no llegó a la cuenta).
+    # Se mira por setup: que OTRO módulo tenga una posición abierta no vuelve a abrir este.
     opened: set[str] = set()
+    entered: set[str] = set()
+    virtual: set[str] = set()
     if a is not None and started and a.get("state_ts"):
         last: dict[str, tuple[str, int]] = {}
         for e in store.q("SELECT ts, ev, message FROM events WHERE account=? AND ts>=? AND ts<=? AND src LIKE 't:%' AND ev IN ('fill','trade','virtual') "
                          "ORDER BY ts, id", (a["account"], day0, now)):
             last[(e["message"] or "").split(" ", 1)[0]] = (e["ev"], e["ts"])
-        held = bool(a.get("pos") or a.get("spos"))
-        opened = {s for s, (ev, ts) in last.items() if ev == "fill" and (held or ts >= a["state_ts"])}
+        flat = store.q("SELECT MAX(ts) AS ts FROM state WHERE account=? AND ts>=? AND ts<=? AND COALESCE(pos,0)=0 AND COALESCE(spos,0)=0",
+                       (a["account"], day0, now))[0]["ts"] or 0
+        for s, (ev, ts) in last.items():
+            if ev == "virtual":
+                virtual.add(s)
+            elif ev == "fill":                 # una foto del mismo segundo de la entrada todavía puede decir plano: cuenta recién la posterior
+                (entered if flat > ts + 1000 else opened).add(s)
     rows = []
-    unexpected = sorted(k for k in done if k not in (PLAN.get("setups") or {}))
-    for sig, w in (PLAN.get("setups") or {}).items():
+    setups = PLAN.get("setups") or {}
+    unexpected = sorted({k for k in (*done, *opened, *entered) if k not in setups})
+    for sig, w in setups.items():
         rule, src = SETUPS.get(sig, ("", ""))
         sets = (ref.get("modules") or {}).get(sig) or {}
         g, why = grade(sets)
@@ -200,11 +211,15 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         if hw:                                              # MOM1030 y CPI09: el tamaño exacto que informa la estrategia
             qty = float(hw)
         gated = hw == 0 and hw is not None                  # la estrategia informa 0: hoy ese módulo está apagado (marcha segura de la cuenta)
+        if gated:
+            qty = 0.0                                       # apagado no arriesga nada: ni tamaño ni pérdida típica
         unit = qty * scale
-        if sig in opened or sig in done:                    # lo que pasó manda: si operó algo que el plan no esperaba, se ve
-            status = "abierta" if sig in opened else "operó"
+        if sig in opened or sig in done or sig in entered:  # lo que pasó manda: si operó algo que el plan no esperaba, se ve
+            status = "abierta" if sig in opened else ("operó" if sig in done else "entró")
             if (sig in off or fomc or (sig == "CPI09" and not cpi)) and sig not in unexpected:
                 unexpected.append(sig)
+        elif sig in virtual:
+            status = "virtual"
         elif sig in off:
             status = "apagado"
         elif fomc:
@@ -228,10 +243,10 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                      "rule": rule, "source": src, "grade": g, "grade_why": why, "status": status, "done": done.get(sig),
                      "sets": {k: ({"n": s["n"], "wr": s["wr"], "pf": s["pf"], "avg": s["avg"]} if s else None) for k, s in ((k, sets.get(k)) for k in SETS)},
                      "lots": lots, "qty": round(qty, 2),
-                     "typ_loss": round(real["avg_loss"] * unit, 0) if real.get("avg_loss") is not None else None,
-                     "typ_win": round(real["avg_win"] * unit, 0) if real.get("avg_win") is not None else None})
+                     "typ_loss": round(real["avg_loss"] * unit, 0) + 0.0 if real.get("avg_loss") is not None else None,      # + 0.0: nunca "-0"
+                     "typ_win": round(real["avg_win"] * unit, 0) + 0.0 if real.get("avg_win") is not None else None})
     rows.sort(key=lambda r: (_minutes(r["mid"]), r["sig"]))
-    armed = [r for r in rows if r["status"] in ("pendiente", "en ventana", "abierta", "operó", "sin señal", "sin datos")]
+    armed = [r for r in rows if r["status"] in ("pendiente", "en ventana", "abierta", "operó", "entró", "virtual", "sin señal", "sin datos")]
     dly = (PLAN.get("daily") or {}).get("REAL") or {}
     k = base * scale
     expect = None
@@ -247,6 +262,13 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         flags.append({"level": "info", "title": "La estrategia no estuvo corriendo en parte de la sesión",
                       "detail": "Setups cuya ventana pasó sin telemetría: " + ", ".join(r["sig"] for r in rows if r["status"] == "no corría")
                                 + ". No es que no hubo señal: la estrategia no estaba activa (o no escribía) a esa hora."})
+    if any(r["status"] == "entró" for r in rows):
+        flags.append({"level": "warn", "title": "Entradas de hoy sin cierre anotado: " + ", ".join(r["sig"] for r in rows if r["status"] == "entró"),
+                      "detail": "La telemetría trae la entrada y después la cuenta figura plana, pero falta el evento de cierre con su resultado. "
+                                "El resultado de hoy que muestra el panel puede no incluirla: miralo en NinjaTrader (pestaña Trades)."})
+    if any(r["status"] == "virtual" for r in rows):
+        flags.append({"level": "info", "title": "Entradas virtuales de hoy: " + ", ".join(r["sig"] for r in rows if r["status"] == "virtual"),
+                      "detail": "La estrategia las tomó mientras esperaba quedar plana después de activarla: no llegaron a la cuenta y no cuentan."})
     if any(r["status"] == "apagado hoy" for r in rows):
         flags.append({"level": "info", "title": "Módulos que la estrategia tiene apagados hoy: " + ", ".join(r["sig"] for r in rows if r["status"] == "apagado hoy"),
                       "detail": "La estrategia informa tamaño 0 para esos módulos: los apagó la marcha segura de la cuenta (colchón bajo) o el apagado automático tras una mala racha. Vuelven solos cuando esa condición se levanta."})

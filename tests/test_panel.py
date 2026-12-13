@@ -172,7 +172,8 @@ class Ingest(PanelCase):
         self.write([line("2026-12-09T07:30:01Z", "state", **STATE), line("2026-12-09T15:40:01Z", "trade", **TRADE)])
         self.write([line("2026-12-10T07:30:01Z", "state", acct="SIM-2", **STATE)], name="SIM-2_20261210.jsonl")
         real = I._tele_line
-        for exc in (sqlite3.OperationalError("database is locked"), OSError("disco lleno"), RuntimeError("explota")):
+        # la base tomada por otro programa va primero: es de toda la base, así que la pasada se corta ahí (no espera 30 s por cada archivo)
+        for exc in (sqlite3.OperationalError("database is locked"), sqlite3.OperationalError("disk I/O error"), OSError("disco lleno"), RuntimeError("explota")):
             def flaky(store, src, pos, text, stats, exc=exc):
                 if "SIM-1_" in src and '"trade"' in text:            # falla en la segunda línea del primer archivo
                     raise exc
@@ -182,7 +183,10 @@ class Ingest(PanelCase):
             self.assertEqual((st["errors"], st["bad"], st["trades"]), (1, 0, 0), repr(exc)); self.assertIn(str(exc), st["last_error"])
             self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM files WHERE path LIKE '%SIM-1_%'")[0]["n"], 0)      # el archivo no avanzó
             self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM state WHERE account='SIM-1'")[0]["n"], 0)           # ni quedó la primera línea a medias
-            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM state WHERE account='SIM-2'")[0]["n"], 1)           # el otro archivo se leyó igual
+            # cualquier otra falla es de ese archivo: el otro se lee igual (si se cortara, un archivo roto dejaría sin leer a los demás para siempre)
+            self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM state WHERE account='SIM-2'")[0]["n"], 0 if "locked" in str(exc) else 1, repr(exc))
+            new2 = "disk I/O" in str(exc)                                # la pasada en la que el otro archivo se lee por primera vez
+            self.assertEqual((st["state"], st["files"]), (1, 1) if new2 else (0, 0), repr(exc))       # la foto del archivo que falló no queda contada
             self.assertIn(("ingesta", "warn"), {(a["code"], a["level"]) for a in OV.build_overview(self.store, WED_10ET)["alerts"]})
         st = I.scan(self.store, self.nt)                                 # la pasada siguiente, ya sin la falla, lo lee entero
         self.assertEqual((st["errors"], st["trades"], st["state"]), (0, 1, 1))
@@ -200,6 +204,117 @@ class Ingest(PanelCase):
         with self.store.batch():
             self.store.set("prueba", 2)
         self.assertEqual(self.store.get("prueba"), 2)
+
+    def test_a_failed_write_leaves_no_open_transaction(self):
+        # r3: una escritura suelta que fallaba al confirmar dejaba la transacción abierta, y el commit siguiente (de otra cosa) la arrastraba
+        import sqlite3
+        real = self.store._db
+
+        class Flaky:                                                     # la conexión real, salvo que el primer commit falla
+            fail = True
+
+            def __getattr__(s, k):
+                return getattr(real, k)
+
+            def commit(s):
+                if s.fail:
+                    s.fail = False
+                    raise sqlite3.OperationalError("database is locked")
+                real.commit()
+        for write in (lambda: self.store.set("prueba", 1),
+                      lambda: self.store.ins("INSERT OR IGNORE INTO settings (key, value, updated_at, updated_by) VALUES ('prueba','1',0,'t')")):
+            self.store._db = Flaky(); self.addCleanup(setattr, self.store, "_db", real)
+            with self.assertRaises(sqlite3.OperationalError):
+                write()
+            self.assertFalse(real.in_transaction)                        # lo que no se pudo confirmar se deshizo
+            self.store.set("otra", 2)
+            self.assertEqual((self.store.get("otra"), self.store.get("prueba")), (2, None))
+            self.store._db = real
+
+    def test_a_heartbeat_that_cannot_be_saved_does_not_raise(self):
+        import sqlite3
+        self.day()
+        with mock.patch.object(self.store, "beat", side_effect=sqlite3.OperationalError("database is locked")):
+            st = I.scan(self.store, self.nt)                             # la pasada leyó todo; lo único que no pudo fue anotar su latido
+            self.assertEqual((st["trades"], st["errors"]), (1, 1)); self.assertIn("latido", st["last_error"])
+            st = I.scan(self.store, self.tmp / "no existe")              # lo mismo cuando la carpeta no está
+            self.assertEqual((st["ok"], st["errors"]), (False, 1))
+
+    def test_the_text_log_reader_fails_the_same_way(self):
+        # el respaldo por log de texto tiene las mismas dos redes que la telemetría: un dato raro se saltea, una falla del lector no avanza el archivo
+        import sqlite3
+        logs = self.nt / I.LOG_DIR; logs.mkdir()
+        (logs / "SIM-3_20261209.txt").write_text("10:00:00 LIVE on MNQ 03-27 | profile Ultra | contracts 1 | prop Eval\n10:05:00 ORB60 filled @ 21500.25\n", encoding="utf-8")
+        real = I._log_line
+        for exc, data in ((sqlite3.IntegrityError("dato raro"), True), (ValueError("dato raro"), True), (RuntimeError("explota"), False), (sqlite3.OperationalError("disk I/O error"), False)):
+            def flaky(store, src, pos, text, acct, day, stats, exc=exc):
+                if "filled" in text:
+                    raise exc
+                return real(store, src, pos, text, acct, day, stats)
+            with mock.patch.object(I, "_log_line", side_effect=flaky):
+                st = I.scan(self.store, self.nt)
+            if data:                                                     # se cuenta, se saltea y el archivo avanza
+                self.assertEqual((st["bad"], st["errors"], st["files"], st["events"]), (1, 0, 1, 1), repr(exc))
+                self.store.x("DELETE FROM files"); self.store.x("DELETE FROM events")
+            else:                                                        # el archivo no avanza y lo contado se descuenta
+                self.assertEqual((st["bad"], st["errors"], st["files"], st["events"]), (0, 1, 0, 0), repr(exc))
+                self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM files")[0]["n"], 0)
+        self.assertEqual(I.scan(self.store, self.nt)["events"], 2)
+        with mock.patch.object(I, "_tele_line", side_effect=sqlite3.IntegrityError("dato raro")):      # y en la telemetría un error de datos de la base también es "línea rara"
+            self.write([line("2026-12-09T07:30:01Z", "state", **STATE)])
+            st = I.scan(self.store, self.nt)
+        self.assertEqual((st["bad"], st["errors"], st["files"]), (1, 0, 1))
+
+    def test_an_account_that_is_not_text_is_a_bad_line(self):
+        # r3: 0, [] o false como cuenta creaban la cuenta fantasma "acct". Sin cuenta (o vacía) sí vale: NQMaster escribe ese archivo como acct_<fecha>
+        self.write([line("2026-12-09T07:30:01Z", "state", acct=a, **STATE) for a in (0, [], False, 1.5, {"x": 1})])
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["bad"], st["state"], self.store.q("SELECT account FROM accounts")), (5, 0, []))
+        raw = json.loads(line("2026-12-09T07:33:01Z", "state", **STATE)); del raw["acct"]
+        self.write([line("2026-12-09T07:31:01Z", "state", acct="", **STATE), line("2026-12-09T07:32:01Z", "state", acct=None, **STATE), json.dumps(raw)],
+                   name="acct_20261209.jsonl")
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["bad"], st["state"]), (0, 3))
+        self.assertEqual([a["account"] for a in self.store.q("SELECT account FROM accounts")], ["acct"])
+
+    def test_a_shrunk_original_and_its_copy_count_once(self):
+        # r3: las filas de un archivo reemplazado (#viejo) no contaban como "esa operación en otro archivo", y su copia la duplicaba
+        self.write([line("2026-12-09T07:30:01Z", "state", **STATE), line("2026-12-09T15:40:01Z", "trade", **TRADE)]); I.scan(self.store, self.nt)
+        copy = "Copia de SIM-1_20261209.jsonl"
+        shutil.copy(self.tele(), self.tele(copy)); I.scan(self.store, self.nt)
+        self.write([line("2026-12-09T07:30:01Z", "state", **STATE)]); I.scan(self.store, self.nt)        # el original se reemplazó por uno más corto
+        self.assertEqual([r["src"] for r in self.store.q("SELECT src FROM trades")], ["t:SIM-1_20261209.jsonl" + I.OLD])
+        self.write([], name=copy); I.scan(self.store, self.nt)                                           # la copia se vacía...
+        self.write([line("2026-12-09T15:40:01Z", "trade", **TRADE)], name=copy)                           # ...y se vuelve a escribir: se relee entera
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n, SUM(pnl) AS p FROM trades")[0]), (0, {"n": 1, "p": 38.1}))
+
+    def test_a_copy_with_a_valid_name_does_not_repeat_the_events(self):
+        self.day(); I.scan(self.store, self.nt)
+        n0 = self.store.q("SELECT COUNT(*) AS n FROM events")[0]["n"]
+        shutil.copy(self.tele(), self.tele("SIM-1_20261209_20261209.jsonl"))                             # nombre válido: se lee
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["events"], self.store.q("SELECT COUNT(*) AS n FROM events")[0]["n"]), (0, n0))
+        self.assertIn("1 avisos de NQMaster", " ".join(a["title"] for a in OV.build_overview(self.store, WED_10ET + 3_600_000)["alerts"]))
+        w = line("2026-12-09T15:50:00Z", "warn", id="orden", msg="Order rejected by broker")
+        self.write([w, w], mode="a")
+        self.assertEqual(I.scan(self.store, self.nt)["events"], 2)       # dos avisos iguales en un mismo archivo son dos avisos
+
+    def test_a_trade_while_the_account_was_flat_is_counted_and_flagged(self):
+        # la estrategia la da por real y las fotos de ese rato dicen que la cuenta estaba plana: se cuenta igual (una foto no es prueba contra
+        # una ejecución, y dos instancias opuestas en la misma cuenta la dejan plana siendo reales), pero queda como aviso para mirarla
+        snap = lambda t, pos, spos: line(t, "state", **{**STATE, "pos": pos, "spos": spos})
+        tr = lambda t, sig, a, b: line(t, "trade", **{**TRADE, "sig": sig, "in_et": f"2026-12-09 {a}", "out_et": f"2026-12-09 {b}"})
+        self.write([snap("2026-12-09T15:04:00Z", 0, 1),                                                  # antes de la entrada: no cuenta
+                    snap("2026-12-09T15:10:00Z", 0, 1), snap("2026-12-09T15:20:00Z", 0, 1), tr("2026-12-09T15:40:01Z", "ORB60", "10:05:00", "10:40:00"),
+                    snap("2026-12-09T16:10:00Z", 0, 1), snap("2026-12-09T16:11:00Z", 1, 1), tr("2026-12-09T16:40:01Z", "MOM11", "11:05:00", "11:40:00"),
+                    snap("2026-12-09T18:10:00Z", 0, 1), tr("2026-12-09T18:40:01Z", "VW13", "13:05:00", "13:40:00")])
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"]), (3, 3))
+        ev = self.store.q("SELECT level, message FROM events WHERE ev='trade' ORDER BY id")
+        self.assertEqual([e["level"] for e in ev], ["warn", "info", "info"])     # con una foto que sí muestra la posición, o con una sola foto, no hay aviso
+        self.assertIn("en las 2 fotos", ev[0]["message"]); self.assertIn("Executions", ev[0]["message"])
+        self.assertIn("1 avisos de NQMaster", " ".join(a["title"] for a in OV.build_overview(self.store, WED_10ET + 4 * 3_600_000)["alerts"]))
 
     def test_a_copy_of_the_day_file_is_not_read_twice(self):
         self.day(); I.scan(self.store, self.nt)
@@ -617,6 +732,54 @@ class Guard(PanelCase):
         self.assertEqual(G.pause_ack(resumed, [acct("A", 1007 * m, True)], 900, 1008 * m)["foreign"], [])      # 2 minutos después: todavía dentro del margen
         self.assertEqual(G.pause_ack(resumed, [acct("A", 1008 * m, True)], 900, 1009 * m)["foreign"], ["A"])   # sigue diciéndolo pasado el margen: es otro archivo
 
+    def test_pause_seen_is_bounded_and_never_breaks_the_view(self):
+        import sqlite3
+        self.write([line("2026-12-09T14:59:00Z", "state", **STATE)]); I.scan(self.store, self.nt)
+        now, m = WED_10ET, 60_000
+        # una marca del futuro (el reloj de la PC estuvo adelantado durante una pausa) se corrige aunque ya no haya pausa...
+        self.store.set("pause_seen_ts", now + 180 * m)
+        ov = OV.build_overview(self.store, now)
+        self.assertEqual((ov["live"]["pause_seen"], self.store.get("pause_seen_ts")), (now, now))
+        # ...y entonces una pausa ajena (la estrategia dice "en pausa" y el panel no ve su archivo) vuelve a verse
+        self.write([line("2026-12-09T15:05:00Z", "state", **{**STATE, "paused": True})], mode="a"); I.scan(self.store, self.nt)
+        ov = OV.build_overview(self.store, now + 6 * m)
+        self.assertEqual(ov["live"]["pause_ack"]["foreign"], ["SIM-1"]); self.assertIn("pausa_ajena", {a["code"] for a in ov["alerts"]})
+        # con la pausa del panel puesta: a lo sumo una escritura cada 20 s
+        I.set_pause(self.nt, True, "test")
+        t0 = now + 10 * m
+        OV.build_overview(self.store, t0); self.assertEqual(self.store.get("pause_seen_ts"), t0)
+        OV.build_overview(self.store, t0 + 15_000); self.assertEqual(self.store.get("pause_seen_ts"), t0)
+        OV.build_overview(self.store, t0 + 21_000); self.assertEqual(self.store.get("pause_seen_ts"), t0 + 21_000)
+        # una vista de prueba (record=False) no anota nada
+        before = self.store.q("SELECT key, value, updated_at FROM settings ORDER BY key")
+        ov = OV.build_overview(self.store, t0 + m, record=False)
+        self.assertEqual((ov["live"]["pause_seen"], self.store.q("SELECT key, value, updated_at FROM settings ORDER BY key")), (t0 + m, before))
+        # y si la base no deja escribir, la vista sale igual (r3: /api/state devolvía 500 justo con pausa puesta y la base ocupada)
+        with mock.patch.object(self.store, "set", side_effect=sqlite3.OperationalError("database is locked")):
+            ov = OV.build_overview(self.store, t0 + 2 * m)
+        self.assertEqual((ov["live"]["paused"], ov["live"]["pause_seen"]), (True, t0 + 2 * m))
+
+    def test_a_reader_that_stopped_is_an_error(self):
+        wall = G.now_ms()
+        h = {"on": True, "every_s": 3.0, "started": wall - 600_000, "last_try": wall - 1000, "last_ok": wall - 1000, "streak": 0, "error": ""}
+        self.assertEqual((G.ingest_stuck(h, wall), G.ingest_stuck(None, wall), G.ingest_stuck({}, wall)), ("", "", ""))
+        self.assertIn("no hubo otra", G.ingest_stuck({**h, "last_try": wall - 130_000}, wall))                  # colgado o terminado
+        self.assertEqual(G.ingest_stuck({**h, "last_try": wall - 110_000}, wall), "")
+        self.assertEqual(G.ingest_stuck({**h, "on": False, "last_try": wall - 130_000}, wall), "")             # apagado a propósito
+        self.assertIn("no hubo otra", G.ingest_stuck({**h, "last_try": 0, "last_ok": 0, "started": wall - 130_000}, wall))      # encendido y sin una sola pasada
+        self.assertEqual(G.ingest_stuck({**h, "every_s": 60.0, "last_try": wall - 500_000}, wall), "")         # con un intervalo largo el margen es 10 pasadas
+        bad = {**h, "streak": 2, "last_ok": wall - 40_000, "error": "OperationalError: database is locked"}
+        self.assertIn("database is locked", G.ingest_stuck(bad, wall))                                          # corre, pero no logra guardar
+        self.assertEqual(G.ingest_stuck({**bad, "last_ok": wall - 10_000}, wall), "")                          # un tropiezo de segundos no es una parada
+        self.assertEqual(G.ingest_stuck({**bad, "streak": 1}, wall), "")
+        self.write([line("2026-12-09T14:59:00Z", "state", **STATE)]); I.scan(self.store, self.nt)
+        self.store.beat("ingest", {"ok": False, "error": "viejo"})                                             # el último latido guardado dice otra cosa
+        self.store.ingest_health = {**h, "last_try": G.now_ms() - 130_000}
+        codes = self.codes()
+        self.assertIn(("ingesta_parada", "error"), codes); self.assertNotIn("ingesta", {c for c, _ in codes})   # el aviso mayor reemplaza al menor
+        self.store.ingest_health = None
+        self.assertIn(("ingesta", "warn"), self.codes())
+
     def test_alert_folder_missing_and_cash(self):
         with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
             self.assertEqual(self.codes(), {("carpeta", "error")})
@@ -828,11 +991,46 @@ class DayPlan(PanelCase):
         more(line("2026-12-08T16:52:00Z", "fill", sig="VOLB", dir=1, qty=2, px=21500.25, hist=True))
         self.assertNotEqual({r["sig"]: r["status"] for r in DP.build(self.store, now=self.at("2026-12-08T16:53:00Z"))["rows"]}["VOLB"], "abierta")
 
+    def test_an_entry_without_its_close_and_a_virtual_one(self):
+        self.normal_day()
+        flat, held = {**STATE, "contracts": 2, "pos": 0, "spos": 0}, {**STATE, "contracts": 2, "pos": 2, "spos": 2}
+        more = lambda *ls: (self.write(list(ls), name="SIM-1_20261208.jsonl", mode="a"), I.scan(self.store, self.nt))
+        plan = lambda now: DP.build(self.store, now=self.at(now))
+        st = lambda p: {r["sig"]: r["status"] for r in p["rows"]}
+        # entrada real de MOM11. Una foto de ese mismo instante todavía dice plano (la posición se actualiza después de la ejecución): no la cierra
+        more(line("2026-12-08T16:31:00Z", "fill", sig="MOM11", dir=1, qty=2, px=21500.25, hist=False), line("2026-12-08T16:31:01Z", "state", **flat))
+        self.assertEqual(st(plan("2026-12-08T16:31:30Z"))["MOM11"], "abierta")
+        more(line("2026-12-08T16:32:00Z", "state", **held))
+        self.assertEqual(st(plan("2026-12-08T16:33:00Z"))["MOM11"], "abierta")
+        # la estrategia se apaga con la posición abierta: el cierre nunca llega a la telemetría y más tarde la cuenta figura plana
+        more(line("2026-12-08T17:58:00Z", "state", **flat))
+        p = plan("2026-12-08T17:59:00Z")
+        self.assertEqual(st(p)["MOM11"], "entró")                                        # ni "sin señal" ni "abierta": entró y no se sabe cómo cerró
+        self.assertEqual(p["armed"], sum(r["status"] not in ("no corría", "apagado", "apagado hoy", "no aplica", "no opera") for r in p["rows"]))     # cuenta como armado
+        self.assertIn("Entradas de hoy sin cierre anotado: MOM11", [f["title"] for f in p["flags"]])
+        # otro módulo abre: MOM11 no vuelve a figurar abierta (r3: la posición se miraba por cuenta, no por setup)
+        more(line("2026-12-08T18:02:00Z", "fill", sig="VW13", dir=1, qty=2, px=21500.25, hist=False), line("2026-12-08T18:02:30Z", "state", **held))
+        s = st(plan("2026-12-08T18:03:00Z")); self.assertEqual((s["MOM11"], s["VW13"]), ("entró", "abierta"))
+        # una entrada virtual se ve como virtual, no como "sin señal"
+        more(line("2026-12-08T18:10:00Z", "fill", sig="VOLB", dir=1, qty=2, px=21500.25, hist=True))
+        p = plan("2026-12-08T18:11:00Z")
+        self.assertEqual(st(p)["VOLB"], "virtual"); self.assertIn("Entradas virtuales de hoy: VOLB", [f["title"] for f in p["flags"]])
+        # una entrada que solo está en el log de texto no abre nada: el log no trae el cierre de cada operación
+        self.store.x("INSERT INTO events (ts, account, ev, level, message, data, src, pos) VALUES (?,?,?,?,?,?,?,?)",
+                     (self.at("2026-12-08T18:10:30Z"), "SIM-1", "fill", "info", "LATE15 entrada larga x2 @ 21500.25", None, "l:SIM-1_20261208.txt", 0))
+        self.assertNotIn(st(plan("2026-12-08T18:11:00Z"))["LATE15"], ("abierta", "entró"))
+        # una entrada real de un setup que el plan no conoce es "fuera del plan" aunque todavía no haya cerrado
+        self.assertEqual(p["unexpected"], [])
+        more(line("2026-12-08T18:12:00Z", "fill", sig="RARO", dir=1, qty=1, px=21500.25, hist=False))
+        self.assertEqual(plan("2026-12-08T18:13:00Z")["unexpected"], ["RARO"])
+
     def test_module_the_strategy_switched_off_today(self):
         self.normal_day(qty=2, q_mom1030=0, q_cpi09=0)                       # marcha segura: la estrategia informa tamaño 0 para los de winrate alto
         p = DP.build(self.store, now=self.at("2026-12-08T16:30:00Z"))
         st = {r["sig"]: r["status"] for r in p["rows"]}
         self.assertEqual((st["MOM1030"], st["CPI09"], st["MOM11"]), ("apagado hoy", "no aplica", "sin señal"))
+        row = {r["sig"]: r for r in p["rows"]}["MOM1030"]                    # apagado no arriesga nada: ni contratos ni pérdida típica (y nunca "-0")
+        self.assertEqual(json.dumps([row["qty"], row["typ_loss"], row["typ_win"]]), "[0.0, 0.0, 0.0]")
         self.assertEqual(p["armed"], 21)                                     # no cuenta como armado
         self.assertIn("Módulos que la estrategia tiene apagados hoy: MOM1030", [f["title"] for f in p["flags"]])
 
@@ -955,6 +1153,15 @@ class Supervisor(PanelCase):
         env.start(); self.addCleanup(env.stop)
 
     # ---- lo que puede y no puede hacer
+    def test_a_dry_run_writes_nothing(self):
+        # r3: con la pausa puesta, armar el estado anotaba pause_seen_ts aunque la revisión fuera de prueba ("no llama, no escribe")
+        I.set_pause(self.nt, True, "test")
+        dump = lambda: [self.store.q(f"SELECT * FROM {t} ORDER BY 1") for t in ("settings", "decisions", "heartbeat", "events")]
+        before = dump()
+        out = SUP.run_once(self.store, WED_10ET + 3_600_000, dry=True)
+        self.assertTrue(out); self.assertEqual(dump(), before)
+        self.assertTrue(SUP.snapshot(self.store, WED_10ET + 3_600_000, record=False)); self.assertEqual(dump(), before)
+
     def test_clean_bounds_the_output(self):
         out = SUP._clean({"status": "comprar", "assessment": "x" * 5000, "reason": None, "alerts": [{"severity": "rojo", "title": "t" * 500, "detail": 1}, "basura"] + [{}] * 9,
                           "checks": list(range(20)), "questions": ["a", "b", "c", "d"]})
@@ -1399,6 +1606,20 @@ class Verify(PanelCase):
             r[3]["pos"] = 0
         self.put(rows)                                                    # la del historial, bien marcada
         self.assertEqual(self.check("Marca")["level"], "ok")
+        # r3: la estrategia la marca real, pero en todas las fotos de ese rato la cuenta estaba plana (orden puesta antes de quedar plana por primera vez)
+        rows = self.rows()
+        for r in rows[3:38]:
+            r[3]["pos"] = 0
+        self.put(rows)
+        c = self.check("Marca")
+        self.assertEqual(c["level"], "fail"); self.assertIn("con la cuenta plana", c["title"]); self.assertIn("en las 35 fotos", c["detail"]); self.assertIn("Executions", c["detail"])
+        rows[20][3]["pos"] = 1; self.put(rows)                            # con una sola foto que muestre la posición en la cuenta ya no es eso
+        self.assertEqual(self.check("Marca")["level"], "ok")
+        # r3: arrancó con Immediately submit: lo del historial sí va a la cuenta y el panel lo marca virtual
+        rows = self.rows(); rows[1:1] = [("2026-12-09T14:59:59Z", "warn", "SIM-1", dict(id="nqm_startbeh", msg="NQMaster | WARNING: Start behavior is ImmediatelySubmit"))]
+        self.put(rows)
+        c = self.check("Marca")
+        self.assertEqual(c["level"], "warn"); self.assertIn("Wait until flat", c["title"])
 
     def test_new_york_clock(self):
         rows = self.rows(); rows[-3][3].update(in_et="2026-12-09 11:05:00", out_et="2026-12-09 11:40:00")
@@ -1524,9 +1745,10 @@ class Migration(unittest.TestCase):
         from nqpanel import store as S
         tmp = Path(tempfile.mkdtemp(prefix="nqpanel_mig_")); self.addCleanup(shutil.rmtree, tmp, True)
         # (a) el proceso murió entre el cambio de nombre y la copia: trades_old tiene todo y la tabla nueva está vacía
-        db = sqlite3.connect(str(tmp / "a.sqlite")); db.executescript(self.OLD); db.execute("ALTER TABLE trades RENAME TO trades_old"); db.executescript(S.SCHEMA); db.commit(); db.close()
+        db = sqlite3.connect(str(tmp / "a.sqlite")); db.executescript(self.OLD); db.execute("UPDATE trades SET id = id * 10 + 3")      # ids con huecos: 13 y 23
+        db.execute("ALTER TABLE trades RENAME TO trades_old"); db.executescript(S.SCHEMA); db.commit(); db.close()
         st = Store(tmp / "a.sqlite"); self.addCleanup(st.close)
-        self.assertEqual([(t["id"], t["sig"], t["pnl"], t["src"]) for t in st.q("SELECT * FROM trades ORDER BY id")], [(1, "ORB60", 38.1, None), (2, "VW13", -63.8, None)])
+        self.assertEqual([(t["id"], t["sig"], t["pnl"], t["src"]) for t in st.q("SELECT * FROM trades ORDER BY id")], [(13, "ORB60", 38.1, None), (23, "VW13", -63.8, None)])     # cada una conserva su número
         self.assertEqual(st.q("SELECT name FROM sqlite_master WHERE name='trades_old'"), [])
         self.assertEqual(st.q("SELECT name FROM sqlite_master WHERE type='index' AND name='ix_trades_day'"), [{"name": "ix_trades_day"}])
         # (b) después del corte el panel siguió andando y cargó operaciones en la tabla nueva, con los mismos números de fila

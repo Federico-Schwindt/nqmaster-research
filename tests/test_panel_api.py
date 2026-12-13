@@ -217,6 +217,14 @@ class Control(ApiCase):
         for bad in ("..\\..\\Windows\\x.txt", "../x.txt", "sub/x.txt", "C:\\x.txt"):
             self.assertEqual(self.c.post("/api/settings", json={"key": "pause_file", "value": bad}).status_code, 422, bad)
 
+    def test_pause_warns_when_the_saved_file_name_is_not_valid(self):
+        self.store.set("pause_file", "pausa")                            # guardado por una versión anterior: hoy no pasa la validación
+        r = self.c.post("/api/pause", json={}).json()
+        self.assertTrue(r["paused"]); self.assertIn("pause_trading.txt", r["warning"]); self.assertIn("PauseFile", r["warning"])
+        self.assertTrue((self.nt / "pause_trading.txt").exists())        # la pausa se creó igual, con el nombre de fábrica
+        self.c.post("/api/resume"); self.store.set("pause_file", "alto.txt")
+        self.assertEqual(self.c.post("/api/pause", json={}).json(), {"paused": True})
+
     def test_pause_without_folder(self):
         with mock.patch.dict(os.environ, {"NQPANEL_NT_DIR": str(self.tmp / "no existe")}):
             self.assertEqual(self.c.post("/api/pause", json={}).status_code, 409)
@@ -324,6 +332,31 @@ class Background(ApiCase):
         hb = {r["component"]: json.loads(r["info"]) for r in self.store.q("SELECT component, info FROM heartbeat")}
         self.assertEqual((hb["ingest"]["ok"], hb["supervisor"]["ok"]), (False, False))
         self.assertFalse(w.sup_lock.locked())
+
+    def test_the_reading_thread_never_dies(self):
+        # r3: con la base tomada más de una pasada, el latido sin proteger terminaba el hilo y el panel quedaba congelado con el último "ok"
+        import sqlite3, time
+        w = self.A.Worker(self.store, every_s=0.02)
+        self.assertIs(self.store.ingest_health, w.health)
+        boom = sqlite3.OperationalError("database is locked")
+        with mock.patch.object(I, "scan", side_effect=boom), mock.patch.object(self.store, "beat", side_effect=boom):
+            w.tick()                                                     # ni la lectura ni el latido se pudieron guardar: no lanza
+            self.assertEqual((w.health["streak"], w.health["last_ok"]), (1, 0)); self.assertIn("database is locked", w.health["error"])
+            with mock.patch.object(w, "tick", side_effect=RuntimeError("inesperado")):
+                w.start(); time.sleep(0.2)
+                self.assertTrue(w._thread.is_alive()); self.assertTrue(w.health["on"])          # el hilo sigue aunque una pasada explote
+                self.assertGreaterEqual(w.health["streak"], 3); self.assertIn("inesperado", w.health["error"])
+                w.stop(); self.assertFalse(w.health["on"])
+        with mock.patch.object(I, "scan", return_value={"errors": 1, "last_error": "x.jsonl: OperationalError: database is locked"}):
+            n = w.health["streak"]; w.tick()
+            self.assertEqual(w.health["streak"], n + 1)                  # una pasada que no pudo guardar algún archivo también cuenta como fallida
+        w.tick()
+        self.assertEqual((w.health["streak"], w.health["error"]), (0, "")); self.assertGreater(w.health["last_ok"], 0)
+        # el aviso sale por /api/state aunque la base tenga guardado un latido "ok"
+        self.assertNotIn("ingesta_parada", {a["code"] for a in self.c.get("/api/state").json()["alerts"]})
+        w.health.update(on=True, last_try=self.A.now_ms() - 200_000)
+        al = {a["code"]: a for a in self.c.get("/api/state").json()["alerts"]}
+        self.assertEqual(al["ingesta_parada"]["level"], "error"); self.assertIn("no hubo otra", al["ingesta_parada"]["detail"])
 
     def test_supervisor_runs_only_when_due(self):
         w = self.A.Worker(self.store)

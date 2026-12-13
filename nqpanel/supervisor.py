@@ -96,11 +96,11 @@ def _r(v, nd=2):
     return None if v is None else round(float(v), nd)
 
 
-def snapshot(store: Store, now: int | None = None) -> dict:
-    """El estado que se le manda al modelo: compacto y sin nada que no esté en el panel."""
+def snapshot(store: Store, now: int | None = None, record: bool = True) -> dict:
+    """El estado que se le manda al modelo: compacto y sin nada que no esté en el panel. `record=False`: sin ninguna escritura en la base."""
     from .overview import build_overview
     now = now or now_ms()
-    ov = build_overview(store, now)
+    ov = build_overview(store, now, record=record)
     accts = []
     for a in ov["accounts"]:
         accts.append({k: a.get(k) for k in ("account", "instrument", "profile", "mode", "preset", "sim", "contracts", "pos", "paused", "status")}
@@ -292,7 +292,7 @@ def run_once(store: Store, now: int | None = None, backend: str | None = None, d
     s = ST.load(store)
     backend = backend or s.get("llm_backend", "off")
     if dry:                                   # solo muestra lo que se mandaría: no llama, no escribe
-        snap = snapshot(store, now)
+        snap = snapshot(store, now, record=False)
         return {"prompt": "Estado actual de NQMaster (JSON):\n" + json.dumps(snap, ensure_ascii=False, separators=(",", ":")), "schema": SCHEMA, "system": SYSTEM}
     store.set("supervisor_last", now)         # también ante errores: no reintenta en bucle
     if backend == "off":

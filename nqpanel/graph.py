@@ -40,7 +40,8 @@ RULES = [
 def _first_para(text: str, limit: int = 420) -> str:
     for block in re.split(r"\n\s*\n", text):
         b = " ".join(l.strip() for l in block.strip().splitlines() if not l.startswith(("#", "|", "---", "```")))
-        b = re.sub(r"[*_`>\[\]]", "", b).strip()
+        # fuera las marcas de Markdown; un guion bajo entre letras o números es parte de un nombre de archivo y se queda
+        b = re.sub(r"[*`>\[\]]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])", "", b).strip()
         if len(b) > 40:
             return b[:limit] + ("…" if len(b) > limit else "")
     return ""

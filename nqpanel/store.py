@@ -58,6 +58,8 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._defer = 0
+        # salud del hilo de lectura (lo llena app.Worker). En memoria a propósito: tiene que poder avisar justo cuando la base no deja escribir
+        self.ingest_health: dict | None = None
         self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
         self._db.row_factory = sqlite3.Row
         with self._lock:
@@ -104,17 +106,27 @@ class Store:
     def x(self, sql: str, args: Iterable = ()) -> int:
         """Ejecuta y confirma. Devuelve las filas afectadas en UPDATE / DELETE y el id nuevo en INSERT."""
         with self._lock:
-            cur = self._db.execute(sql, tuple(args))
-            if not self._defer:
-                self._db.commit()
+            try:
+                cur = self._db.execute(sql, tuple(args))
+                if not self._defer:
+                    self._db.commit()
+            except BaseException:
+                if not self._defer:           # fuera de un lote no queda una transacción a medias (dentro, la deshace el lote)
+                    self._db.rollback()
+                raise
             return cur.rowcount if sql.lstrip()[:6].upper() in ("UPDATE", "DELETE") else (cur.lastrowid or 0)
 
     def ins(self, sql: str, args: Iterable = ()) -> bool:
         """INSERT OR IGNORE: True si la fila entró (no estaba)."""
         with self._lock:
-            cur = self._db.execute(sql, tuple(args))
-            if not self._defer:
-                self._db.commit()
+            try:
+                cur = self._db.execute(sql, tuple(args))
+                if not self._defer:
+                    self._db.commit()
+            except BaseException:
+                if not self._defer:
+                    self._db.rollback()
+                raise
             return cur.rowcount > 0
 
     @contextmanager

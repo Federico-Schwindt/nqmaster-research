@@ -1,0 +1,8 @@
+1. base vieja entera (4 filas, dos con in_px NULL) -> 4 filas [(1, 'ORB60', 38.1, None, 0), (2, 'VW13', -63.8, None, 0), (3, 'VW13', -10.0, None, 0), (4, 'VW13', -20.0, None, 0)] | índices [('ix_trades_day', 'trades'), ('ix_trades_key', 'trades')] | trades_old False
+2. corte tras el RENAME (sin tabla trades) -> 4 filas [(1, 'ORB60', 38.1, None, 0), (2, 'VW13', -63.8, None, 0), (3, 'VW13', -10.0, None, 0), (4, 'VW13', -20.0, None, 0)] | índices [('ix_trades_day', 'trades'), ('ix_trades_key', 'trades')] | trades_old False
+3. corte + panel viejo siguió (gemelas por contenido) -> 5 filas [(1, 'MOM11', 18.1, 't:SIM-1_20261211.jsonl', 0), (2, 'ORB60', 38.1, 't:SIM-1_20261209.jsonl', 0), (3, 'VW13', -10.0, None, 0), (4, 'VW13', -20.0, None, 0), (7, 'VW13', -63.8, None, 0)] | índices [('ix_trades_day', 'trades'), ('ix_trades_key', 'trades')] | trades_old False
+   sqlite_sequence: [{'name': 'trades', 'seq': 7}] | reabrir no cambia nada: 5
+4. corte limpio sin NULL -> 2 filas [(1, 'ORB60', 38.1, None, 0), (2, 'VW13', -63.8, None, 0)] | índices [('ix_trades_day', 'trades'), ('ix_trades_key', 'trades')] | trades_old False
+5. corte simulado: corte antes del DROP
+   tras el corte: trades 0 | trades_old 2
+   reanudado -> 2 filas [(1, 'ORB60', 38.1, None, 0), (2, 'VW13', -63.8, None, 0)] | índices [('ix_trades_day', 'trades'), ('ix_trades_key', 'trades')] | trades_old False

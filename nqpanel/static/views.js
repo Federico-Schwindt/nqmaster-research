@@ -217,7 +217,11 @@ export function resumenView(root, app) {
     const reason = h('input', { type: 'text', placeholder: 'Motivo (opcional)', maxlength: '200', 'aria-label': 'Motivo de la pausa' });
     const btn = h('button', { class: 'btn danger', type: 'button', text: 'Pausar entradas nuevas', onclick: async () => {
       btn.disabled = true;
-      try { await api('pause', { method: 'POST', body: { reason: reason.value } }); toast('Archivo de pausa creado: mirá abajo si la estrategia lo confirma.'); await app.pollState(); } catch (e) { toast(errText(e, 'No pude crear la pausa.'), 'bad'); }
+      try {
+        const r = await api('pause', { method: 'POST', body: { reason: reason.value } });
+        if (r && r.warning) toast(r.warning, 'bad'); else toast('Archivo de pausa creado: mirá abajo si la estrategia lo confirma.');
+        await app.pollState();
+      } catch (e) { toast(errText(e, 'No pude crear la pausa.'), 'bad'); }
       btn.disabled = false;
     } });
     ctrl.body.append(stack(10, note('Crea el archivo de pausa que NQMaster revisa en cada barra. No cierra posiciones: solo impide entradas nuevas en todas las cuentas de esta PC.'), reason, h('div', { class: 'controls' }, btn)));
@@ -349,7 +353,7 @@ const hm = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const tlPos = (m) => Math.max(0, Math.min(100, ((m - TL_FROM) / (TL_TO - TL_FROM)) * 100));
 const PLAN_ST = {
   pendiente: ['', '◷ Pendiente'], 'en ventana': ['warn', '● En ventana'], 'operó': ['ok', '✓ Operó'], 'sin señal': ['', '– Sin señal'],
-  'sin datos': ['', '· Sin datos'], 'no corría': ['warn', '✕ No corría'], apagado: ['', '○ Apagado'], abierta: ['ok', '● Abierta'], 'apagado hoy': ['', '○ Apagado hoy'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
+  'sin datos': ['', '· Sin datos'], 'no corría': ['warn', '✕ No corría'], apagado: ['', '○ Apagado'], abierta: ['ok', '● Abierta'], 'entró': ['warn', '● Entró, sin cierre'], virtual: ['', '◌ Virtual'], 'apagado hoy': ['', '○ Apagado hoy'], 'no aplica': ['', '○ No aplica hoy'], 'no opera': ['warn', '▲ No opera'],
 };
 const GRADE = { firme: ['ok', 'Firme'], positiva: ['', 'Positiva'], floja: ['warn', 'Floja'], 'pocas operaciones': ['', 'Pocas ops'] };
 function freqText(r) {
@@ -428,7 +432,7 @@ export function planView(root, app) {
       const st = PLAN_ST[r.status] || ['', r.status], g = GRADE[r.grade] || ['', r.grade];
       const real = r.sets.REAL || r.sets.C24 || {};
       const pf = ['IS', 'C24', 'REAL'].map((k) => (r.sets[k] && r.sets[k].pf != null ? num(r.sets[k].pf, 2) : '—')).join(' / ');
-      const off = ['apagado', 'no aplica', 'no opera'].includes(r.status);
+      const off = ['apagado', 'apagado hoy', 'no aplica', 'no opera'].includes(r.status);
       list.append(h('article', { class: 'plan-item', dataset: off ? { off: '1' } : {} },
         h('div', { class: 'hd' },
           h('span', { class: 't', text: r.from === r.to ? r.from : `${r.from}–${r.to}` }), h('h3', { class: 'sig', text: r.sig }), h('span', { class: 'note', text: r.session }),
@@ -854,7 +858,7 @@ export function bitacoraView(root, app) {
     picker.value = list.includes(account) ? account : '';
     account = picker.value;
   }
-  const EV = { start: 'arranque', fill: 'entrada', exit: 'salida', trade: 'operación', warn: 'aviso', log: 'log', panel: 'panel', supervisor: 'supervisor', import: 'importación' };
+  const EV = { start: 'arranque', fill: 'entrada', exit: 'salida', trade: 'operación', virtual: 'virtual', warn: 'aviso', log: 'log', panel: 'panel', supervisor: 'supervisor', import: 'importación' };
   function draw(d) {
     clear(ev.body);
     if (!d.rows.length) { ev.body.append(empty(level ? 'sin avisos' : 'sin eventos todavía')); return; }

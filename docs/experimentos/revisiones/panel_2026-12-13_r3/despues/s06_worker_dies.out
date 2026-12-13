@@ -1,0 +1,8 @@
+1. arranque normal: hilo vivo = True | fotos = 1
+2. base tomada durante 2 s (dos esperas de escritura): hilo vivo = True
+3. base libre hace 1 s: hilo vivo = True | trades en la base = 1 | heartbeat ingest dice: : 0, "nt_dir": "<tmp>/NinjaTrader 8", "ok": true}
+4. avisos del panel: ['sin_senal'] (no hay 'ingesta'; la operación de las 15:40 no entra nunca hasta reiniciar el panel)
+== cuenta fantasma con acct falso no-texto
+   bad = 3 | cuentas: []
+== nombre de pausa guardado inválido: pausar 'funciona' sobre el archivo de fábrica
+   set_pause -> True | archivos: ['pause_trading.txt'] | la estrategia mira: pausa -> False

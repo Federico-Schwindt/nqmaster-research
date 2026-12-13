@@ -1,0 +1,15 @@
+== A. Playback / Sim replay: the SAME market day replayed on two different PC days (file name = PC date, in_et = replay time)
+   scan trades: 1 | in base: {'n': 1, 'p': 38.1} | events 'trade': 2
+   same replay twice on the SAME PC day (one file):
+   scan trades: 2 -> [('t:Playback101_20261212.jsonl', 'ORB60', 38.1), ('t:Playback101_20261214.jsonl', 'MOM11', 38.1), ('t:Playback101_20261214.jsonl', 'MOM11', 38.1)]
+== B. shrunk original + a valid-named copy: OLD rows are excluded from `other`
+   after original: {'n': 1, 'p': 38.1}
+   after 'Copia de ...' (valid name): {'n': 1, 'p': 38.1} skipped: 0 events: 0 | events total 1
+   original shrunk: [('t:SIM-1_20261209.jsonl#viejo', 'ORB60', 38.1)]
+   copy re-read: [('t:SIM-1_20261209.jsonl#viejo', 'ORB60', 38.1)] {'n': 1, 'p': 38.1}
+== C. a copy read BEFORE the original gets the trades; the copy is then deleted and the original shrinks
+    [('t:A_copia_20261209.jsonl', 'ORB60', 38.1)]
+== D. warn events duplicated by a valid-named copy (alert 'avisos' counts them twice)
+    events: [('warn', 't:SIM-1_20261209.jsonl'), ('trade', 't:SIM-1_20261209.jsonl')]
+    alerts: [('avisos', '1 avisos de NQMaster en las últimas 24 h')]
+    dayplan traded: {'n': 0, 'pnl': 0}

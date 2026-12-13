@@ -142,8 +142,9 @@ def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None
         # la misma operación ya cargada desde OTRO archivo de telemetría (una copia del archivo del día): una operación real está en un solo
         # archivo, así que la repetida es de la copia. Dos idénticas dentro de un mismo archivo siguen entrando las dos.
         here = store.q(f"SELECT COUNT(*) AS n FROM trades WHERE src=? AND {_SAME}", (src, *_same_args(t)))[0]["n"]
-        other = store.q(f"SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM trades WHERE src LIKE 't:%' AND src<>? AND src NOT LIKE ? AND {_SAME} GROUP BY src)",
-                        (src, "%" + OLD, *_same_args(t)))[0]["n"] or 0
+        # (las filas de OTRO archivo que fue reemplazado también cuentan: siguen siendo esa operación; las propias ya se reclamaron arriba)
+        other = store.q(f"SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM trades WHERE src LIKE 't:%' AND src<>? AND src<>? AND {_SAME} GROUP BY src)",
+                        (src, src + OLD, *_same_args(t)))[0]["n"] or 0
         if other > here:
             return False
         if not store.ins(f"INSERT OR IGNORE INTO trades ({cols}, src, pos, dup) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)", (*row, src, pos)):
@@ -160,6 +161,26 @@ def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None
 
 
 # ---------------------------------------------------------------------------- telemetría (JSONL)
+def _flat_while_open(store: Store, acct: str, in_et: str, out_et: str) -> int:
+    """Cuántas fotos, entre la entrada y la salida de una operación, muestran a la estrategia con posición y a la CUENTA plana, si todas las
+    fotos con posición de la estrategia son así y hay al menos dos; si no, 0.
+
+    Es la huella de una posición virtual (la estrategia esperando quedar plana después de activarla) o de una posición que se cerró por
+    fuera de la estrategia. La marca "hist" de la telemetría la decide la estrategia, y NinjaTrader no documenta qué hace con una orden de
+    entrada que ya estaba puesta cuando la estrategia quedó plana por primera vez: por eso se mira también la posición de la cuenta.
+
+    Solo sirve para AVISAR. No alcanza para descartar una operación: dos instancias con posiciones opuestas en la misma cuenta la dejan
+    plana siendo las dos reales, y una foto no es prueba contra una ejecución. Lo que el panel no cuenta es lo que la estrategia marca."""
+    try:
+        a, b = utc_ms_from_et(in_et), utc_ms_from_et(out_et)
+    except ValueError:
+        return 0
+    rows = store.q("SELECT pos FROM state WHERE account=? AND ts>? AND ts<? AND spos IS NOT NULL AND spos<>0", (acct, a, b))
+    if len(rows) < 2 or any((r["pos"] or 0) != 0 for r in rows):
+        return 0
+    return len(rows)
+
+
 def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None:
     try:
         o = json.loads(line)
@@ -168,10 +189,15 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
     except (ValueError, KeyError, TypeError, RecursionError):
         stats["bad"] += 1
         return
-    if not isinstance(o, dict) or not isinstance(o.get("acct") or "", str):
+    if not isinstance(o, dict):
         stats["bad"] += 1
         return
-    acct = str(o.get("acct") or "acct")
+    acct = o.get("acct")
+    if acct is None or acct == "":             # cuenta sin nombre: NQMaster escribe ese archivo como "acct_<fecha>"
+        acct = "acct"
+    if not isinstance(acct, str):              # 0, [], false: no es una cuenta, es una línea rota
+        stats["bad"] += 1
+        return
     if ev == "state":
         # dos instancias de la estrategia en la misma cuenta escriben al mismo archivo: en un mismo segundo gana la última línea
         store.x("INSERT OR REPLACE INTO state (account, ts, eq, un, start, thr, peak, day0, best, mode, preset, profile, pos, paused, status, "
@@ -216,6 +242,11 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
             if _insert_trade(store, t, src, pos):
                 stats["trades"] += 1
             msg = f"{t['sig']} cerrada: {'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} ({t['qty']} contrato(s), salida {t['exit_name'] or '—'})"
+            n_flat = _flat_while_open(store, acct, t["in_et"], t["out_et"])
+            if n_flat:                         # se cuenta igual (ver _flat_while_open), pero queda como aviso para mirarla
+                level = "warn"
+                msg += (f". OJO: en las {n_flat} fotos de ese rato la estrategia tenía la posición y la cuenta figuraba plana. Puede no haber llegado "
+                        "a la cuenta (posición virtual, o cerrada por fuera de la estrategia): comparala con la pestaña Executions de NinjaTrader.")
         _account(store, acct, ts, "telemetry")
     elif ev == "warn":
         level = "warn"
@@ -226,9 +257,13 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
             level = "warn"
     else:
         msg = msg or json.dumps(o, ensure_ascii=False)[:300]
-    data = {k: v for k, v in o.items() if k not in ("t", "ev", "acct", "msg")}
+    data = json.dumps({k: v for k, v in o.items() if k not in ("t", "ev", "acct", "msg")}, ensure_ascii=False)
+    # el mismo evento ya leído de OTRO archivo de telemetría es una copia del archivo del día (dos iguales dentro de un mismo archivo sí entran)
+    if store.q("SELECT 1 FROM events WHERE ts=? AND account=? AND ev=? AND message=? AND data=? AND src LIKE 't:%' AND src<>? LIMIT 1",
+               (ts, acct, ev, msg[:600], data, src)):
+        return
     store.x("INSERT OR IGNORE INTO events (ts, account, ev, level, message, data, src, pos) VALUES (?,?,?,?,?,?,?,?)",
-            (ts, acct, ev, level, msg[:600], json.dumps(data, ensure_ascii=False), src, pos))
+            (ts, acct, ev, level, msg[:600], data, src, pos))
     stats["events"] += 1
 
 
@@ -263,14 +298,30 @@ def _log_line(store: Store, src: str, pos: int, line: str, acct: str, day: str, 
     stats["events"] += 1
 
 
+def _beat(store: Store, stats: dict) -> None:
+    """Anota el latido de la pasada. Si ni eso se puede guardar, no lanza: la pasada queda como fallida para quien la llamó."""
+    try:
+        store.beat("ingest", stats)
+    except sqlite3.Error as e:
+        stats["errors"] += 1
+        stats["last_error"] = f"latido: {type(e).__name__}: {e}"[:200]
+
+
+def _locked(e: BaseException) -> bool:
+    """¿La base está tomada por otro programa? Solo eso corta la pasada: es de toda la base, no de un archivo. Cualquier otra falla es de ese
+    archivo (o no hace esperar), y cortar por ella dejaría sin leer para siempre a los que vienen después."""
+    return isinstance(e, sqlite3.OperationalError) and "locked" in str(e).lower()
+
+
 def scan(store: Store, nt: Path) -> dict:
     """Una pasada sobre la carpeta de NinjaTrader. Idempotente: repetirla no duplica nada."""
     stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "nt_dir": str(nt), "ok": nt.is_dir()}
     if not nt.is_dir():
-        store.beat("ingest", stats)
+        _beat(store, stats)
         return stats
     tele = nt / TELE_DIR
     stems = set()
+    busy = False                             # la base está tomada por otro: no tiene sentido esperar 30 s por cada archivo que falta
     if tele.is_dir():
         for p in sorted(tele.glob("*.jsonl")):
             if not TELE_NAME_RE.match(p.name):
@@ -294,9 +345,12 @@ def scan(store: Store, nt: Path) -> dict:
                 stats.update(snap)             # lo contado de este archivo se deshizo junto con el lote
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
+                if _locked(e):
+                    busy = True
+                    break
                 continue
     logs = nt / LOG_DIR
-    if logs.is_dir():
+    if logs.is_dir() and not busy:
         for p in sorted(logs.glob("*.txt")):
             if p.stem in stems or "_" not in p.stem:
                 continue                     # ese día ya tiene telemetría: el log de texto repetiría los mismos eventos
@@ -319,8 +373,10 @@ def scan(store: Store, nt: Path) -> dict:
                 stats.update(snap)
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
+                if _locked(e):
+                    break
                 continue
-    store.beat("ingest", stats)
+    _beat(store, stats)
     return stats
 
 

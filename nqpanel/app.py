@@ -213,13 +213,23 @@ class Worker:
         self._thread: threading.Thread | None = None
         self._sup_thread: threading.Thread | None = None
         self.sup_lock = threading.Lock()
+        # salud de la lectura. Vive en memoria y no en la base: el caso que tiene que avisar es justo el de una base que no deja escribir
+        self.health = {"on": False, "every_s": every_s, "started": now_ms(), "last_try": 0, "last_ok": 0, "streak": 0, "error": ""}
+        store.ingest_health = self.health
+
+    def _beat(self, component: str, info: dict) -> None:
+        """Anota un latido sin que una base ocupada tumbe a quien lo anota (lo que importa queda en `health`)."""
+        try:
+            self.store.beat(component, info)
+        except Exception:
+            pass
 
     def _supervise(self) -> None:
         """Una revisión programada, en su propio hilo: puede tardar minutos y la lectura de NinjaTrader no espera por ella."""
         try:
             SUP.run_once(self.store)
         except Exception as e:
-            self.store.beat("supervisor", {"ok": False, "error": str(e)[:200]})
+            self._beat("supervisor", {"ok": False, "error": str(e)[:200]})
         finally:
             self.sup_lock.release()
 
@@ -230,10 +240,19 @@ class Worker:
             t.join(timeout)
 
     def tick(self) -> None:
+        h = self.health
+        h["last_try"] = now_ms()
         try:
-            I.scan(self.store, nt_dir())
+            st = I.scan(self.store, nt_dir())
+            err = str(st.get("last_error") or "no pude guardar parte de la telemetría") if st.get("errors") else ""
         except Exception as e:                # una pasada que falla no tumba el panel: queda anotada y se reintenta
-            self.store.beat("ingest", {"ok": False, "error": str(e)[:200]})
+            err = f"{type(e).__name__}: {e}"[:200]
+            self._beat("ingest", {"ok": False, "error": err})
+        if err:
+            h["streak"] += 1
+            h["error"] = err
+        else:
+            h["streak"], h["error"], h["last_ok"] = 0, "", now_ms()
         try:
             s = ST.load(self.store)
             every = int(s.get("llm_every_hours") or 0)
@@ -247,19 +266,25 @@ class Worker:
                         self.sup_lock.release()
                         raise
         except Exception as e:
-            self.store.beat("supervisor", {"ok": False, "error": str(e)[:200]})
+            self._beat("supervisor", {"ok": False, "error": str(e)[:200]})
 
     def _run(self) -> None:
         while not self._stop.is_set():
-            self.tick()
+            try:
+                self.tick()
+            except Exception as e:            # nada de lo que pase en una pasada termina el hilo: sin él el panel queda congelado sin avisar
+                self.health["streak"] += 1
+                self.health["error"] = f"{type(e).__name__}: {e}"[:200]
             self._stop.wait(self.every_s)
 
     def start(self) -> None:
         if self._thread is None:
+            self.health["on"], self.health["started"] = True, now_ms()
             self._thread = threading.Thread(target=self._run, name="nqpanel-worker", daemon=True)
             self._thread.start()
 
     def stop(self) -> None:
+        self.health["on"] = False
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=5)
@@ -501,7 +526,12 @@ def create_app(store: Store | None = None, token: str | None = None, background:
             raise HTTPException(409, f"no pude crear el archivo de pausa: {e}") from None
         store.decision("human", "pausar", {"reason": reason}, reason, True)
         store.event("warn", "panel", "Pausa pedida desde el panel" + (f": {reason}" if reason else ""))
-        return ok({"paused": True})
+        out = {"paused": True}
+        saved = store.get("pause_file")
+        if saved is not None and ST.pause_name_error(saved):      # el nombre guardado no sirve: la pausa se creó con el nombre por defecto
+            out["warning"] = (f"El nombre guardado del archivo de pausa no es válido; la pausa se creó como {s['pause_file']}. Si en NQMaster cambiaste el "
+                              "parámetro PauseFile, la estrategia no la va a ver: corregí el nombre en Ajustes y volvé a pausar.")
+        return ok(out)
 
     @api.post("/resume")
     def resume():

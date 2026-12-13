@@ -2,6 +2,24 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: tercera revisión adversarial del panel y de la telemetría (r3)
+
+> Sección agregada el 2026-12-13. Informe del revisor, disposición de cada hallazgo y scripts: `docs/experimentos/revisiones/panel_2026-12-13_r3/`.
+
+Revisión del commit de los "14 hallazgos" (12-dic, c). Resultado: **ningún hallazgo alto**, 3 medios y 8 bajos; ningún camino pierde una operación de una cuenta real ni rompe una restricción dura (el panel sigue sin mandar órdenes y lo único que escribe en la carpeta de NinjaTrader es el archivo de pausa). 10 corregidos con test, 1 documentado.
+
+### Qué cambió
+- **El hilo que lee NinjaTrader ya no muere.** Con la base ocupada más de una pasada, el latido sin proteger terminaba el hilo: el panel quedaba congelado con el último "ok" guardado y sin aviso. Ahora ninguna falla termina el hilo, una base tomada corta la pasada en vez de esperar 30 segundos por archivo, y hay un aviso nuevo de nivel error, **el panel dejó de leer NinjaTrader**, que sale de la memoria del proceso (no de la base): ninguna lectura en 2 minutos, o más de 30 segundos de lecturas que no logran guardar.
+- **Marca de lo virtual (`NQMaster.cs`).** Antes se decidía comparando la hora de la entrada con dos relojes; con el reloj de la PC 2 segundos adelantado una operación real podía salir como virtual. Ahora la marca se toma en cada ejecución de entrada (`TeleEntry`) y el cierre usa la de su entrada (`TeleVirtual`); una operación sin entrada vista en tiempo real viene del historial y sale virtual. Test nuevo que compila esas funciones con mono y las corre sobre 9 líneas de tiempo.
+- **Start behavior.** Con *Immediately submit* una posición del historial sí va a la cuenta y el panel la marcaba virtual. La estrategia avisa al activarse (`nqm_startbeh`), el verificador lo muestra como AVISO y el runbook dice que tiene que quedar en *Wait until flat*.
+- **Lo que sigue sin poder probarse acá:** qué hace NinjaTrader con una orden de entrada puesta antes del primer momento plano y ejecutada después. El panel marca como aviso (y **cuenta igual**) cualquier operación "real" durante la cual todas las fotos muestran a la estrategia con posición y a la cuenta plana; el verificador la da por FALLA; la guía trae la receta para verlo en Sim. No se descarta sola porque dos estrategias con posiciones opuestas en la misma cuenta dan la misma foto siendo reales.
+- **La vista ya no escribe donde solo lee.** `build_overview` anotaba `pause_seen_ts` en cada vista: con pausa puesta y la base ocupada, `/api/state` fallaba, y la revisión de prueba del supervisor ("no llama, no escribe") escribía. Ahora la escritura está protegida, una marca del futuro (reloj que retrocedió) se corrige con o sin pausa, y la revisión de prueba no escribe nada.
+- **Duplicados.** Las operaciones de un archivo reemplazado cuentan al comparar con su copia (antes una copia releída las duplicaba), y el mismo evento en una copia con nombre válido ya no se repite en la bitácora ni en el contador de avisos.
+- **Plan del día.** *Abierta* se decide por setup y no por cuenta (que otro módulo abra no reabre este); estados nuevos *entró, sin cierre* y *virtual*; *apagado hoy* muestra 0 contratos y $0 de pérdida típica; una entrada real de un setup fuera del plan avisa aunque no haya cerrado. La interfaz tiene color y etiqueta para los estados nuevos y para el evento *virtual*.
+- **Menores.** *Pausar* devuelve una advertencia si el nombre guardado del archivo de pausa no sirve y se usó el de fábrica; una cuenta que no es texto (`0`, `[]`, `false`) ya no crea la cuenta fantasma "acct"; una escritura suelta que falla deshace su transacción; los resúmenes del mapa conservan los guiones bajos de los nombres de archivo.
+- **Documentado, sin cambio:** en una cuenta Sim el saldo incluye las operaciones virtuales que el panel no cuenta (la estrategia arma ese saldo con todas sus operaciones).
+- **Tests:** 160 del panel y la telemetría (119 + 33 + 8). Cada arreglo tiene un test que falla si se deshace: 43 mutaciones probadas, 43 detectadas, incluidas las 8 que la revisión marcó como sin cobertura.
+
 ## 2026-12-12: cuenta que cobra antes, telemetría y panel local
 
 > Sección agregada el 2026-12-12 (posterior a la partición del 26-oct).

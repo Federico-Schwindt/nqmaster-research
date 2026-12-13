@@ -84,6 +84,26 @@ def pause_ack(live: dict, accounts: list[dict], stale_s: float, now: int) -> dic
     return out
 
 
+def ingest_stuck(h: dict | None, wall: int | None = None) -> str:
+    """Por qué el hilo que lee NinjaTrader no está al día, o "" si lo está (o si no corre a propósito). Usa el reloj real: mide un hilo vivo."""
+    if not h or not h.get("on"):
+        return ""
+    wall = wall or now_ms()
+    every = float(h.get("every_s") or 3.0)
+    last_try, last_ok = int(h.get("last_try") or 0), int(h.get("last_ok") or 0)
+    idle = (wall - (last_try or int(h.get("started") or wall))) / 1000
+    if idle > max(120.0, 10 * every):         # ninguna pasada en dos minutos: el hilo está colgado (base o disco que no responden) o terminó
+        return f"La última lectura empezó hace {_age(idle)} y no hubo otra."
+    bad = (wall - (last_ok or int(h.get("started") or wall))) / 1000
+    if int(h.get("streak") or 0) >= 2 and bad > max(30.0, 5 * every):      # varias pasadas seguidas sin poder guardar
+        return f"Hace {_age(bad)} que ninguna lectura termina bien ({str(h.get('error') or 'sin detalle')[:160]})."
+    return ""
+
+
+def _age(s: float) -> str:
+    return f"{int(s)} s" if s < 120 else f"{int(s // 60)} min"
+
+
 def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: dict, seat: dict | None, settings: dict, now: int | None = None) -> list[dict]:
     now = now or now_ms()
     out: list[dict] = []
@@ -185,14 +205,19 @@ def alerts(store: Store, live: dict, accounts: list[dict], mods: dict, ledger: d
         ing = json.loads(hb[0]["info"]) if hb and hb[0]["info"] else {}
     except ValueError:
         ing = {}
-    if ing.get("error") or ing.get("errors"):
+    stuck = ingest_stuck(getattr(store, "ingest_health", None))
+    if stuck:
+        add("error", "ingesta_parada", "El panel dejó de leer NinjaTrader",
+            f"{stuck} Lo que muestra el panel puede estar viejo: mirá la cuenta en NinjaTrader. Cerrá otros programas que tengan abierta la base "
+            "del panel, revisá el espacio en disco y, si sigue, cerrá y volvé a abrir el panel (no se pierde nada: relee los archivos).")
+    elif ing.get("error") or ing.get("errors"):
         add("warn", "ingesta", "El panel no pudo guardar parte de la telemetría",
             f"Última falla: {ing.get('last_error') or ing.get('error')}. Lo que faltó se vuelve a leer solo en la próxima pasada; si el aviso no se va, "
             "revisá el espacio en disco y que ningún otro programa tenga abierta la base del panel.")
     if ing.get("skipped"):
         add("info", "copias", f"{ing['skipped']} archivo(s) de nqmaster_telemetry sin leer",
             "Su nombre no es <cuenta>_<fecha>.jsonl (suelen ser copias que deja Windows o OneDrive). No se leen para no contar dos veces las mismas operaciones; se pueden borrar.")
-    n_warn = store.q("SELECT COUNT(*) AS n FROM events WHERE level IN ('warn','error') AND ev IN ('warn','log') AND ts>=?", (now - 86_400_000,))[0]["n"]
+    n_warn = store.q("SELECT COUNT(*) AS n FROM events WHERE level IN ('warn','error') AND ev IN ('warn','log','trade') AND ts>=?", (now - 86_400_000,))[0]["n"]
     if n_warn:
         add("warn" if n_warn < 10 else "error", "avisos", f"{n_warn} avisos de NQMaster en las últimas 24 h", "Están en Bitácora, filtrando por avisos.")
     order = {"error": 0, "warn": 1, "info": 2}

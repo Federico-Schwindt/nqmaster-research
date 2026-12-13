@@ -64,39 +64,41 @@ class TelemetryStatic(unittest.TestCase):
         self.assertIn("(pos != 0 || spos != 0 ? 55 : 300)", state)       # con posición abierta, una foto por barra
         # el P&L abierto es el mismo que usa el motor del stop diario
         self.assertIn("SimAccount ? (spos == 0 ? 0 : Position.GetUnrealizedProfitLoss(PerformanceUnit.Currency, Closes[0][0])) : Account.Get(AccountItem.UnrealizedProfitLoss, Currency.UsDollar)", state)
-        # una operación que entró antes de pasar a tiempo real es virtual
-        self.assertIn("teleLiveAt = DateTime.MinValue", reg)             # sin ese dato nada se marca como virtual
+        # una operación que entró antes de pasar a tiempo real es virtual: hasta que el paso a tiempo real lo decida, todo lo es
+        self.assertIn("private bool teleVirt = true;", reg)
         live = src[src.index("else if (State == State.Realtime)"):src.index("else if (State == State.Terminated)")]
-        self.assertLess(live.index("teleLiveAt = NowClock();"), live.index('Tele("start"'))
-        self.assertEqual(src.count("teleLiveAt ="), 2)                   # la declaración y el paso a tiempo real, nada más
+        self.assertLess(live.index("teleVirt ="), live.index('Tele("start"'))
 
     def test_review_fixes_of_2026_12_12_c(self):
         src = read("NQMaster.cs"); reg = region(src)
         state, trade = cs_method(reg, "private void TeleState("), cs_method(reg, "private void TeleTrade(")
         hw, flat, virt = cs_method(reg, "private int TeleHwQty("), cs_method(reg, "private void TeleFlat("), cs_method(reg, "private bool TeleVirtual(")
-        # (1) con WaitUntilFlat la estrategia sigue virtual hasta quedar plana una vez en tiempo real: lo que entra antes de eso es virtual
-        self.assertIn("teleRealFrom = DateTime.MaxValue", reg)            # hasta saberlo, todo es virtual
-        self.assertIn("return entryTime <= teleLiveAt || entryTime < teleRealFrom;", virt)
-        self.assertIn('TeleVirtual(t.Entry.Time) ? "true" : "false"', trade)
+        entry = cs_method(reg, "private void TeleEntry(")
+        # (1) con WaitUntilFlat la estrategia sigue virtual hasta quedar plana una vez en tiempo real: lo que entra antes de eso es virtual.
+        # Desde la revisión r3 no se comparan relojes: cada entrada en tiempo real guarda la fase en la que se llenó (la lógica se ejecuta en TelemetryMono)
+        self.assertIn('TeleVirtual(t.Entry) ? "true" : "false"', trade)
         live = src[src.index("else if (State == State.Realtime)"):src.index("else if (State == State.Terminated)")]
-        self.assertIn('teleRealFrom = !StartBehavior.ToString().StartsWith("WaitUntilFlat") || Position.MarketPosition == MarketPosition.Flat ? teleLiveAt : DateTime.MaxValue;', live)      # las dos variantes de "esperar a quedar plana"
-        self.assertLess(live.index("teleRealFrom ="), live.index('Tele("start"'))
-        self.assertTrue(flat.lstrip().split("{", 1)[1].lstrip().startswith("if (!PanelTelemetry || State != State.Realtime"))
-        self.assertIn("mp != MarketPosition.Flat || teleRealFrom != DateTime.MaxValue) return;", flat)      # se fija una sola vez, al primer plano
-        self.assertIn("catch { }", flat)
-        self.assertIn("teleRealFrom = teleExitAt > n ? teleExitAt : n;", flat)                               # nunca antes del cierre que la dejó plana
+        self.assertIn('bool waitFlat = StartBehavior.ToString().StartsWith("WaitUntilFlat");', live)        # las dos variantes de "esperar a quedar plana"
+        self.assertIn("teleVirt = waitFlat && Position.MarketPosition != MarketPosition.Flat;", live)
+        self.assertLess(live.index("teleVirt ="), live.index('Tele("start"'))
+        self.assertIn('if (!waitFlat)\n\t\t\t\t\tWarn("nqm_startbeh"', live)                                   # otro Start behavior: aviso, la marca de virtual no vale
+        for body in (flat, entry):
+            self.assertTrue(body.lstrip().split("{", 1)[1].lstrip().startswith("if (!PanelTelemetry || State != State.Realtime"))
+        self.assertIn("catch { }", entry)
         pos_upd = cs_method(src, "protected override void OnPositionUpdate(")
         self.assertIn("TeleFlat(marketPosition);", pos_upd)
-        self.assertEqual(len(re.findall(r"teleRealFrom =(?!=)", src)), 3)                  # declaración, paso a tiempo real y primer plano
-        self.assertIn('\\"hist\\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleRealFrom == DateTime.MaxValue ? "true" : "false"', src)      # la entrada lo dice
-        self.assertIn("if (time > teleExitAt) teleExitAt = time;", src)
+        exe = cs_method(src, "protected override void OnExecutionUpdate(")
+        self.assertLess(exe.index("TeleEntry(execution);"), exe.index("bool first = !m.InTrade;"))            # antes de cualquier return de la rama de entrada
+        self.assertEqual(len(re.findall(r"\bteleVirt = ", src)), 3)                                           # declaración, paso a tiempo real y primer plano: nada más la cambia
+        self.assertIn('\\"hist\\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleVirt ? "true" : "false"', src)      # la entrada lo dice
+        for old in ("teleLiveAt", "teleRealFrom", "teleExitAt"): self.assertNotIn(old, src)                   # la versión que comparaba relojes
         # (2) el tamaño de los módulos de winrate alto sale de la misma cuenta que usa la entrada: 0 si el módulo está apagado, normal sin refuerzo
         self.assertIn('q10 = TeleHwQty("MOM1030", Mom1030Multiplier, q); q9 = TeleHwQty("CPI09", Cpi09Multiplier, q);', state)
         self.assertIn("if (m == null || !m.On) return 0;", hw); self.assertIn("return noBoost || h <= q ? q : h;", hw)
-        entry = src[src.index('if (!noBoost && m.Sig == "CPI09"'):src.index("if (m.DoubleDist > 0 && !noBoost")]
-        self.assertIn("HwQty(Cpi09Multiplier) > Qty()", entry); self.assertIn("HwQty(Mom1030Multiplier) > Qty()", entry)    # la regla que el panel replica
+        ent = src[src.index('if (!noBoost && m.Sig == "CPI09"'):src.index("if (m.DoubleDist > 0 && !noBoost")]
+        self.assertIn("HwQty(Cpi09Multiplier) > Qty()", ent); self.assertIn("HwQty(Mom1030Multiplier) > Qty()", ent)    # la regla que el panel replica
         # los ayudantes nuevos solo leen: ni órdenes ni archivos
-        for body in (hw, flat, virt):
+        for body in (hw, flat, virt, entry):
             self.assertIsNone(re.search(r"Enter(Long|Short)|Exit(Long|Short)|SubmitOrder|File\.", body))
 
     def test_default_on_and_not_a_strategy_parameter(self):
@@ -129,6 +131,56 @@ class TelemetryMono(unittest.TestCase):
         got = [json.loads(l) for l in out[len(texts) + 2:len(texts) + 2 + len(nums)]]
         for g, x in zip(got, nums): self.assertAlmostEqual(g, x, delta=0.005 + 1e-9)
         self.assertEqual(out[-2:], ["null", "null"])
+
+    def test_virtual_mark_on_timelines(self):
+        """TeleFlat / TeleEntry / TeleVirtual reales (texto de NQMaster.cs) sobre líneas de tiempo: la marca no depende de ningún reloj."""
+        reg = region(read("NQMaster.cs"))
+        parts = [cs_method(reg, h) for h in ("private void TeleFlat(", "private void TeleEntry(", "private static string TeleKey(", "private bool TeleVirtual(")]
+        code = """using System; using System.Collections.Generic; using System.Globalization;
+enum State { Historical, Realtime }
+enum MarketPosition { Flat, Long, Short }
+class Execution { public string Name; public DateTime Time; public Execution(string n, string t) { Name = n; Time = DateTime.Parse("2026-12-09 " + t, CultureInfo.InvariantCulture); } }
+class T {
+  bool PanelTelemetry = true; State State = State.Realtime; bool teleVirt = true;
+  readonly Dictionary<string, bool> teleEntryHist = new Dictionary<string, bool>();
+  %s
+  void GoLive(bool waitFlat, bool flatNow) { teleVirt = waitFlat && !flatNow; }
+  string Fill(Execution e) { TeleEntry(e); return teleVirt ? "v" : "r"; }
+  string Trade(Execution e) { return TeleVirtual(e) ? "v" : "r"; }
+  static void Main() {
+    // 0. posición del historial abierta al activar: virtual; después del primer plano, lo que entra es real
+    T a = new T(); a.GoLive(true, false);
+    Execution h = new Execution("VW13", "09:10:00");                       // entró en el historial: nunca pasó por TeleEntry en tiempo real
+    Execution v = new Execution("MOM11", "09:50:00"); string fv = a.Fill(v);   // entra mientras sigue virtual
+    a.TeleFlat(MarketPosition.Long); a.TeleFlat(MarketPosition.Flat);
+    Execution r = new Execution("ORB", "10:30:00"); string fr = a.Fill(r);
+    Console.WriteLine("0 " + a.Trade(h) + a.Trade(v) + fv + a.Trade(r) + fr);
+    // 1. reloj de la PC adelantado: la entrada real trae una hora ANTERIOR al primer plano según la PC. Antes salía virtual
+    T b = new T(); b.GoLive(true, false); b.TeleFlat(MarketPosition.Flat);
+    Execution e1 = new Execution("ORB", "10:00:00.350"); Console.WriteLine("1 " + b.Fill(e1) + b.Trade(e1));
+    // 2. entrada y salida virtuales con el mismo sello de barra, posterior al reloj de la PC. Antes salía real
+    T c = new T(); c.GoLive(true, false);
+    Execution e2 = new Execution("MOM11", "10:11:00"); string f2 = c.Fill(e2); c.TeleFlat(MarketPosition.Flat);
+    Console.WriteLine("2 " + f2 + c.Trade(e2));
+    // 3. activada plana (o con otro Start behavior): todo lo que entra en tiempo real es real; lo del historial sigue virtual
+    T d = new T(); d.GoLive(true, true); Execution e3 = new Execution("LON", "03:10:00"); Console.WriteLine("3 " + d.Fill(e3) + d.Trade(e3) + d.Trade(new Execution("LON", "02:00:00")));
+    T d2 = new T(); d2.GoLive(false, false); Execution e4 = new Execution("LON", "03:10:00"); Console.WriteLine("3b " + d2.Fill(e4) + d2.Trade(e4) + d2.Trade(new Execution("VW13", "02:00:00")));
+    // 4. dos entradas del mismo módulo, una en cada fase: cada operación lee la suya aunque se cierren en otro orden
+    T f = new T(); f.GoLive(true, false);
+    Execution x1 = new Execution("VOLB", "09:45:00"); f.Fill(x1); f.TeleFlat(MarketPosition.Flat);
+    Execution x2 = new Execution("VOLB", "10:20:00"); f.Fill(x2);
+    Console.WriteLine("4 " + f.Trade(x2) + f.Trade(x1));
+    // 5. llenado parcial: cada parte es una ejecución con su registro. Una operación del historial del mismo módulo, procesada después
+    //    de una entrada real suya, sigue siendo virtual (no hereda la marca de la señal)
+    T g = new T(); g.GoLive(true, true); Execution p1 = new Execution("ICT", "10:00:00"), p2 = new Execution("ICT", "10:00:01"); g.Fill(p1); g.Fill(p2);
+    Console.WriteLine("5 " + g.Trade(p1) + g.Trade(p2) + g.Trade(new Execution("ICT", "08:00:00")));
+    // 6. en el historial o con la telemetría apagada no guarda nada
+    T k = new T(); k.State = State.Historical; k.TeleEntry(new Execution("ORB", "09:31:00")); k.TeleFlat(MarketPosition.Flat);
+    Console.WriteLine("6 " + k.teleEntryHist.Count + (k.teleVirt ? "v" : "r"));
+    T n = new T(); n.TeleEntry(null); Console.WriteLine("7 " + n.teleEntryHist.Count);
+  } }""" % "\n  ".join(parts)
+        out = mono_run(code).split()
+        self.assertEqual(out, ["0", "vvvrr", "1", "rr", "2", "vv", "3", "rrv", "3b", "rrv", "4", "rv", "5", "rrv", "6", "0v", "7", "0"])
 
 
 if __name__ == "__main__":
