@@ -181,7 +181,7 @@ Que la mitad de las plazas opere un grupo de módulos y la otra mitad el otro, c
 - **Criterio pre-registrado:** no fue evaluable (saturado). La evidencia es post-hoc.
 - **Revisión:** aprobado con reservas, corregidas (períodos, set exacto, alcance).
 - **Lo que no se midió:** M2 (ventanas de 60 días) no se midió en el motor.
-- **5D queda cerrado para la partición y para las reglas de cuenta de la consigna.** Quedan sin probar partir por firma y usar perfiles distintos por plaza a 1×.
+- **5D queda cerrado para la partición y para las reglas de cuenta de la consigna.** Partir por firma a 1× se probó en el experimento 23 (sin cambio; A1 equivale a Lucid con Ultra y MFFU con un UltraQ filtrado). Otros perfiles por plaza no se midieron.
 
 ## Frente 5E (2026-10-30, nube): panel de riesgo de la cuenta real
 
@@ -433,6 +433,17 @@ Informe: `docs/experimentos/21_fundednext_flex_1c.md`. Pre-registro: `docs/PLAN_
 - **Las reglas de la firma no chocan con la estrategia:** ninguna salida después de las 16:10 ET (la última, 15:55 ET); de la ganancia de las operaciones ganadoras, 0 % viene de operaciones de una barra y 3,4 % de las de hasta 2 barras (la regla de micro-scalping descuenta arriba de 40 %, medido en segundos y por ciclo, que acá no se puede medir).
 - **Qué no cambia:** `NQMaster.cs`, los presets y el runbook. Primera cuenta: Lucid Flex 25K sin límite diario (preset `Lucid25K`).
 
+## Experimento 23 (2026-12-13, nube): módulos distintos por firma a 1× en el plan de campaña — sin cambio
+
+Informe: `docs/experimentos/23_modulos_por_firma.md`. Pre-registro: `docs/PLAN_2026-12-13_exp23.md` (commits `66734f3` y `af3164e`). Código: `research/mine/exp23_paths.py` (caminos por conjunto de módulos) y `research/mine/exp23_firmas.py` (motor del 02 sin tocar; los controles R0, R1 y R2 dan diferencia 0).
+
+- **Qué se midió:** lo que el diagnóstico 11 dejó sin probar: que las Lucid y las MFFU del plan operen módulos distintos, a 1×. Conjuntos: U = los 23 módulos; C = CAM3, ICT, LON, ON07, ORFAIL, RV11 y SO04; Q = U menos C. Brazos: A1 Lucid U / MFFU Q, A2 Lucid Q / MFFU C, A3 Lucid U / MFFU C. Objetivo: bajar M2.
+- **Veredicto por la regla: sin cambio.** T1 elige A1, el único que cumple las restricciones. En T2 el M2 contiguo mejora 0,4 puntos con edge completo y empeora 0,7 con −35 % (se pedían 3), la correlación de caja mensual Lucid–MFFU baja de 0,57 a 0,52 (se pedía 0,20) y fallan las reglas de diciembre y +4 ticks. Los caminos «no peores» de la condición 2 son casi todos empates (estrictamente mejores: 5,5 / 11,6 %).
+- **Los repartos que sí separan las firmas** (A2 y A3) bajan la correlación a cero en T1, pero la mediana con −35 % cae a 71-76 % de la base y el M2 sube (25,9 y 24,8 % contra 22,3 %); fallan la restricción (a).
+- **Tres casos de A1 (bootstrap, mediana $/mes · M2; 2020-22 / 2023-26):** edge completo 15.697 / 14.073 · 4,7 / 9,0 %; −35 % 8.582 / 8.247 · 22,3 / 22,6 %; edge cero −739 / −566 · 63,6 / 63,0 %. La base está en el experimento 22. Es una simulación del plan: no promete ingresos.
+- **Lectura:** la correlación entre firmas se puede romper, pero las rachas de caja negativa no vienen de ella sino de que todas las cuentas operan el mismo mercado en el mismo período. Repartir módulos baja el ingreso más que las rachas. Quedan descartados estos tres repartos; otros no se midieron. Q es un filtro de las operaciones de U, no un recálculo de NinjaTrader (unas 300 de 6.600 operaciones difieren); está declarado en el plan.
+- **Qué no cambia:** `NQMaster.cs`, los presets y el runbook.
+
 ## Experimento 22 (2026-12-13, nube): cuentas escalonadas en el plan de Lucid 150K — sin cambio
 
 Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp22.md` (commit `1b59a64`). Código: `research/mine/exp22_tramos.py` (motor del 02 sin tocar; el control R reproduce `objective_baseline.json` con diferencia 0 en 36 métricas).
@@ -440,7 +451,7 @@ Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN
 - **Qué se midió:** en el plan de campaña (5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K), darle a cada Lucid fondeada un tamaño o un umbral de retiro distinto (F1 2-3-3-3-4, F2 2-2-3-4-4, X1 retiros de 4.600 a 8.000 y sus combinaciones) para que no compren evals todas el mismo día. Objetivo: bajar M2 (ventanas de 60 días con caja negativa), el único criterio que la base no cumple.
 - **Veredicto por la regla: sin cambio.** T1 elige F2 (M2 bootstrap 10,9 % contra 13,4 % de la base). En T2 cumple el mecanismo (los pares que compran el mismo día bajan de 95,6 a 88,4 %) y la mejora bootstrap (1,3 / 1,2 puntos), pero falla la historia contigua (+0,5 / −0,3 puntos, se pedían 3), el edge cero (pierde $839/mes contra $566), el orden inverso de las cuentas y las reglas de diciembre con −35 %.
 - **Tres casos de la base (bootstrap, mediana $/mes · M2; 2020-22 / 2023-26):** edge completo 16.173 / 14.689 · 4,5 / 8,5 %; −35 % 8.824 / 8.418 · 22,3 / 22,6 %; edge cero −789 / −566 · 63,4 / 63,1 %. Historia contigua: 12.685 / 18.522 · 12,5 / 22,4 %; 6.163 / 11.285 · 30,8 / 27,5 %; −3.583 / 512 · 79,3 / 73,2 %. Es una simulación del plan: no promete ingresos.
-- **Lectura:** repartir el tamaño entre cuentas no separa las rachas negativas, que vienen de semanas malas para todas a la vez. Con esto, el escalonado (en tamaño y en retiro) queda probado y descartado.
+- **Lectura:** repartir el tamaño entre cuentas no separa las rachas negativas, que vienen de semanas malas para todas a la vez. Quedan descartados los cinco vectores probados (todos suman 15 contratos o promedian un retiro de unos $6.000); otros escalonados no se midieron.
 - **Qué no cambia:** `NQMaster.cs`, los presets y el runbook.
 
 ## Panel local y telemetría (2026-12-12, nube)

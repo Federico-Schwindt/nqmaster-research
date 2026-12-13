@@ -212,8 +212,8 @@ def write_md(o):
           f"contigua, que es lo que de verdad pasó, el M2 casi no se mueve ({n(d(c, 'Base', 'completo', 'T2', 'neg60'), 1)} % → "
           f"{n(d(c, pick, 'completo', 'T2', 'neg60'), 1)} % con el edge completo; {n(d(c, 'Base', 'menos_35', 'T2', 'neg60'), 1)} % → "
           f"{n(d(c, pick, 'menos_35', 'T2', 'neg60'), 1)} % con −35 %), y con edge cero se pierde más en T2 (mediana "
-          f"{n(d(b, 'Base', 'cero', 'T2', 'med_mes'))} → {n(d(b, pick, 'cero', 'T2', 'med_mes'))} $/mes en el bootstrap). Con −35 % la mejora contigua se da vuelta "
-          "en orden inverso y con las reglas de diciembre. Lectura (no medida aparte): las rachas negativas del plan vienen de semanas malas que golpean a "
+          f"{n(d(b, 'Base', 'cero', 'T2', 'med_mes'))} → {n(d(b, pick, 'cero', 'T2', 'med_mes'))} $/mes en el bootstrap). Con −35 % la mejora contigua es negativa "
+          "en las tres lecturas (principal, orden inverso y reglas de diciembre). Lectura (no medida aparte): las rachas negativas del plan vienen de semanas malas que golpean a "
           "todas las cuentas a la vez, y repartir el tamaño entre cuentas no las separa. Se queda la base.\n")
     a("## Elección en T1 (bootstrap)\n")
     a("| Variante | Contratos | Retiro | M2 promedio (completo y −35 %) | Restricciones a · b · c |\n|---|---|---|---|---|")

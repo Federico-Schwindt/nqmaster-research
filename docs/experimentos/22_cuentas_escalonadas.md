@@ -19,7 +19,7 @@ Elegida en T1: **F2** (contratos [2, 2, 3, 4, 4], retiro [6000, 6000, 6000, 6000
 
 ## Lectura
 
-Escalonar los contratos sí hace lo que buscaba en el remuestreo: los pares de Lucid que compran el mismo día bajan (95,6 % → 88,4 % en T2) y el M2 bootstrap mejora alrededor de un punto. Pero en la historia contigua, que es lo que de verdad pasó, el M2 casi no se mueve (22,4 % → 21,9 % con el edge completo; 27,5 % → 27,8 % con −35 %), y con edge cero se pierde más en T2 (mediana -566 → -839 $/mes en el bootstrap). Con −35 % la mejora contigua se da vuelta en orden inverso y con las reglas de diciembre. Lectura (no medida aparte): las rachas negativas del plan vienen de semanas malas que golpean a todas las cuentas a la vez, y repartir el tamaño entre cuentas no las separa. Se queda la base.
+Escalonar los contratos sí hace lo que buscaba en el remuestreo: los pares de Lucid que compran el mismo día bajan (95,6 % → 88,4 % en T2) y el M2 bootstrap mejora alrededor de un punto. Pero en la historia contigua, que es lo que de verdad pasó, el M2 casi no se mueve (22,4 % → 21,9 % con el edge completo; 27,5 % → 27,8 % con −35 %), y con edge cero se pierde más en T2 (mediana -566 → -839 $/mes en el bootstrap). Con −35 % la mejora contigua es negativa en las tres lecturas (principal, orden inverso y reglas de diciembre). Lectura (no medida aparte): las rachas negativas del plan vienen de semanas malas que golpean a todas las cuentas a la vez, y repartir el tamaño entre cuentas no las separa. Se queda la base.
 
 ## Elección en T1 (bootstrap)
 

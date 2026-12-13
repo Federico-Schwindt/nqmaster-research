@@ -1130,6 +1130,16 @@
    }
   },
   {
+   "id": "experimento:23_modulos_por_firma",
+   "kind": "experiment",
+   "label": "Experimento 23: módulos distintos por firma a 1× en el plan de campaña — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/23_modulos_por_firma.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp23.md. Scripts: research/mine/exp23_paths.py (caminos por conjunto de módulos) y research/mine/exp23_firmas.py → research/mine/exp23_firmas.json. Motor: objective.py y prop_wf.py sin tocar. Plan: 5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K, arranques cada 5 días, tamaños de hoy. Conjuntos: U = los 23 módulos; C = CAM3, ICT, LON, ON07, ORFAIL, RV11, SO04; Q = U menos C. Cada …"
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1317,6 +1327,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/Modulo de dia de NFP (12-dic).md",
     "resumen": "Experimento 17. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp17_nfp.md (commit 452fab4). Informe: docs/experimentos/17_nfp.md. Script: research/mine/exp17_nfp.py."
+   }
+  },
+  {
+   "id": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "kind": "discarded",
+   "label": "Módulos distintos por firma en el plan de campaña (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Módulos distintos por firma en el plan de campaña (13-dic).md",
+    "resumen": "Experimento 23. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp23.md (commits 66734f3 y af3164e). Informe: docs/experimentos/23_modulos_por_firma.md. Scripts: research/mine/exp23_paths.py y research/mine/exp23_firmas.py."
    }
   },
   {
@@ -3094,6 +3114,66 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:23_modulos_por_firma",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -3493,6 +3573,66 @@
    "src": "descartado:Modulo de dia de NFP (12-dic)",
    "dst": "modulo:CPI09",
    "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:CAM3",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:LON",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ON07",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ORFAIL",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:RV11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:SO04",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
    "weight": 1.0
   },
   {

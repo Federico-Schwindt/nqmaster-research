@@ -23,4 +23,5 @@ Actualizado el 13-dic-2026. La lista larga y el porqué de cada paso están en `
 - ~~Entradas con orden límite~~: probado, pierde entre 26 y 62 % de las señales.
 - ~~Otros mercados (MCL, 6E, ZN)~~: petróleo, euro, plata y S&P probados y descartados; ZN sin datos.
 - ~~Apagado automático de módulos por mala racha~~: probado, empeora.
-- ~~Tamaños o retiros distintos por cuenta en el plan de Lucid 150K~~: experimento 22, baja las compras el mismo día pero no las rachas negativas.
+- ~~Tamaños o retiros distintos por cuenta en el plan de Lucid 150K~~: experimento 22, los cinco vectores probados bajan las compras el mismo día pero no las rachas negativas.
+- ~~Módulos distintos por firma (Lucid y MFFU) a 1×~~: experimento 23, la correlación baja pero las rachas negativas no, y el ingreso cae.
