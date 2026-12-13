@@ -22,7 +22,7 @@ Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisi
 
 | Plan | Preset | Notas |
 |---|---|---|
-| Primera cuenta con caja de $1.000 | `Lucid25K` | Lucid Flex 25K sin límite diario, 1 contrato en eval y en fondeada (experimento 18) |
+| Primera cuenta con caja de $1.000 | `Lucid25K` | Lucid Flex 25K sin límite diario, 1 contrato en eval y en fondeada (experimento 18; las de 50K no la reemplazan, experimento 20) |
 | 5 cuentas Lucid Flex 150K | `Lucid150K` | Eval 6 contratos, fondeada 3. Tope de 5 fondeadas por hogar |
 | 3 cuentas MFFU Rapid EOD 50K | `Mffu50K` | Eval y fondeada a 1 contrato. Apagón de noticias en fondeada |
 | Alternativa de 50K rápida | `LucidPro50K` | Eval 4 contratos, no está en el plan base |
@@ -397,6 +397,29 @@ Informe: `docs/experimentos/19_capital_propio.md`. Pre-registro: `docs/PLAN_2026
 - **La cuenta propia sola no es elegible:** con $1.000 el problema es el capital, no el margen (sin ninguna regla de margen igual quiebra 62,0 / 70,2 % con −35 %). Lo único que hace mejor es cobrar antes (primer retiro de $500 al día 4 mediano), dejando los $1.000 expuestos.
 - **El híbrido que pasa** (abrir la cuenta propia con $1.000 de cobros cuando el bolsillo llega a $2.000) es más exposición al mismo edge, no diversificación: con edge cero es peor que la plaza sola (media del neto −146 / −425 contra +104 / −172) y con −35 % sube la probabilidad de un año en pérdida a 12,0 / 25,3 % contra 9,6 / 20,5 %. No se sostiene en 2 de las 3 lecturas adversas (umbral estricto de margen; retiro $30 + depósito $40).
 - **Si algún día se quiere el híbrido:** confirmar margen intradía y costos con el bróker elegido, construir el tamaño plano de 1 MNQ por entrada en `NQMaster.cs` (hoy no existe fuera del modo prop) y recalcularlo sobre la plaza del experimento 18. Informativo: la cuenta propia sola recién cumple los topes de ruina con $5.000 (ruina con −35 % 2,5 / 10,4 %).
+
+## Experimento 20 (2026-12-13, nube): las cuentas de 50K con las reglas de hoy — sin cambio
+
+Informe: `docs/experimentos/20_cuentas_50k.md`. Pre-registro: `docs/PLAN_2026-12-12_exp20.md`. Código: `research/mine/exp20_50k.py` (importa el motor del 18 sin tocarlo; reproduce la base del 18 y tres 50K del 12 con diferencia 0; `--selftest` corre los nueve controles en unos 3 minutos).
+
+- **Qué se midió:** 72 configuraciones de cuatro cuentas de 50K con reglas leídas en fuente primaria (Lucid Flex 50K sin límite diario $177, MFFU Rapid EOD 50K con y sin límite diario, FundedNext Flex 50K $74,99), eval a 1, 2 y 3 contratos, fondeada a 1. Misma caja de $1.000, mismos 1.000 caminos por período y por edge que el 18.
+- **Veredicto por la regla: sin cambio.** Sigue la Lucid Flex 25K sin límite diario (preset `Lucid25K`). La mejor de 2020-22 es la FundedNext Flex 50K con eval a 3 contratos (50,3 %); la cláusula escrita antes de calcular elige la mejor Lucid Flex 50K a 2 puntos o menos (eval a 2 contratos, 49,8 %), y esa **no confirma en 2023-26**: se queda sin caja en 33,3 % de los caminos con −35 % de edge (tope 25 %; intervalo de 90 % [30,9; 35,7]).
+
+| Cobro ≤ 44 d · caja agotada · neto mediano a 12 meses (2020-22 / 2023-26) | Edge completo | Edge −35 % | Edge cero |
+|---|---|---|---|
+| Base: Lucid Flex 25K $97, eval 1 contrato | 66,9 / 60,2 % · 0,3 / 3,3 % · 8.395 / 6.929 | 42,3 / 42,3 % · 10,2 / 20,6 % · 4.336 / 3.288 | 14,9 / 19,5 % · 73,5 / 76,0 % · −970 / −970 |
+| Elegida por la regla: Lucid Flex 50K $177, eval 2 contratos | 71,7 / 68,9 % · 1,9 / 9,7 % · 11.666 / 9.822 | 49,8 / 48,9 % · 17,3 / **33,3 %** · 6.045 / 3.616 | 18,0 / 22,1 % · 84,5 / 86,6 % · −885 / −885 |
+| Mejor de 2020-22: FundedNext Flex 50K $74,99, eval 3 contratos | 81,5 / 76,0 % · 0,3 / 6,0 % · 12.243 / 10.765 | 50,3 / 56,9 % · 21,9 / 24,2 % · 5.876 / 4.910 | 19,4 / 22,2 % · 84,2 / 88,6 % · −980 / −980 |
+| Pista, no adoptada: FundedNext Flex 50K $74,99, eval 2 contratos | 74,3 / 68,3 % · 0,2 / 2,1 % · 11.865 / 10.454 | 48,5 / 47,2 % · 8,0 / 15,8 % · 6.591 / 5.751 | 17,3 / 25,0 % · 69,4 / 70,2 % · −980 / −980 |
+
+- **Lucid Flex 50K a $177 queda afuera por la caja, no por la velocidad.** Su precio de equilibrio es $157. Las que cumplen en los dos períodos son de eval a 1 contrato y cobran 27 %, menos que la base.
+- **MFFU Rapid EOD 50K no compite en velocidad a los precios de hoy** ($275, o $200 con límite diario): 16-17 % entre las que cumplen.
+- **Pista que la regla no adopta: FundedNext Flex 50K a $74,99 con eval a 2 contratos y corte 900.** Leída después de ver los dos períodos. Con −35 % cobra en 44 días 48,5 / 47,2 % (+6,2 / +4,9 puntos sobre la base, intervalos que no incluyen el cero), se queda sin caja 8,0 / 15,8 % y deja 6.591 / 5.751. Tres razones para no cambiar hoy:
+  - **Es una ventaja del precio de promoción:** su precio de equilibrio es $98. A $141,99 (el precio sin promoción) solo cumplen las de eval a 1 contrato, que cobran 31,6 / 32,6 %.
+  - **Hay reglas sin verificar:** política de noticias, hora de cierre, qué pasa con el piso después de un retiro y después del quinto retiro, y el monitor de operaciones de menos de 10 segundos.
+  - **No es una confirmación independiente:** el 2023-26 de esa cuenta con reglas de octubre ya se había visto en el experimento 12.
+- **Con edge cero ninguna cuenta deja neto mediano positivo.** La caja agotada con −35 % sube de 2020-22 a 2023-26 en las 72 configuraciones (mediana +14,1 puntos).
+- **Sin medir:** MFFU Rapid 50K no EOD (drawdown intradía), Lucid Pro 50K, fondeada a 2 contratos. Los precios de Lucid ($177, $127) y el de la MFFU con límite ($200) salen de terceros.
 
 ## Panel local y telemetría (2026-12-12, nube)
 

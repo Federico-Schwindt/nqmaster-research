@@ -8,7 +8,7 @@
 
 - Estrategia: **[[NQMaster]]**, una sola estrategia que opera **solo NQ / MNQ** en 1 minuto con unos 20 módulos. El oro (GoldMaster) quedó archivado y no se usa.
 - Perfil activo: **Ultra** con los cuatro módulos de seis años (el set `ultra_d4`). Paridad con NinjaTrader: ver [[Resultados NinjaTrader]].
-- Primera cuenta con caja de $1.000: **Lucid Flex 25K sin límite diario**, 1 contrato en eval y en fondeada (experimentos 12 y 18). Ver [[Evaluaciones prop firm]].
+- Primera cuenta con caja de $1.000: **Lucid Flex 25K sin límite diario**, 1 contrato en eval y en fondeada (experimentos 12, 18 y 20). Ver [[Evaluaciones prop firm]].
 - Apex y Topstep quedaron fuera (prohíben la automatización o exigen su plataforma).
 - Panel local en la PC de NinjaTrader (`nqpanel/`, guía `docs/guia/panel-local.md`): lee la telemetría de la estrategia; no manda órdenes.
 - Próximo paso: F5 del `NQMaster.cs` nuevo, paridad en el Strategy Analyzer y una sesión en Sim con el verificador (`tools\abrir_panel.bat verificar`). Ver [[Proximos pasos]].
@@ -39,6 +39,7 @@
 - [[Descartado/Router de contexto y escalera de cuentas (12-dic)]]: modelo que elige operaciones por contexto del día (falla los 4 criterios en 2023-26) y escalera de cuentas con $1.000 (no confirma)
 - [[Descartado/Cuenta propia de 1000 sola (12-dic)]]: los $1.000 en una cuenta propia de futuros en vez de evals; se queda sin plata en más del 70 % de los caminos con −35 % de edge
 - [[Descartado/Modulo de dia de NFP (12-dic)]]: fade del movimiento de las 08:30 en días de NFP con fechas oficiales del BLS; falla C24, REAL y 2015-19
+- [[Descartado/Cuentas de 50K con las reglas de diciembre (13-dic)]]: Lucid Flex 50K, MFFU Rapid EOD 50K y FundedNext Flex 50K contra la Lucid Flex 25K; la elegida por la regla se queda sin caja en 33,3 % de los caminos de 2023-26
 - [[Plan 2026-2027 (19-oct)]]: default 2027 (Ultra + 6 años durables), cuentas grandes vs 25K de Lucid, alarmas trimestrales; descarte [[Descartado/Lote 9 WR alto RR negativo (19-oct)]]
 - [[Plan 250-300 por dia (17-oct)]]: $ por contrato y por conjunto de cuentas, escalera de tamaño para $200/día por cuenta; descartes en [[Descartado/Lote 8 y re-entradas (17-oct)]] y [[Descartado/RR negativo (19-oct)]]
 

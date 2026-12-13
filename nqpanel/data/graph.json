@@ -756,7 +756,7 @@
    "weight": 1.6,
    "data": {
     "firma": "Lucid Flex 150K",
-    "reglas en NQMaster.cs": "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000.",
+    "reglas en NQMaster.cs": "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000. Consistencia 50 % con el adicional; la cuenta de 40 % se declara en LucidConsistencyPct y no está medida.",
     "guía": "docs/guia/reglas-prop.md"
    }
   },
@@ -785,10 +785,10 @@
   {
    "id": "preset:Mffu50K",
    "kind": "preset",
-   "label": "Mffu50K · MFFU Rapid 50K",
+   "label": "Mffu50K · MFFU Rapid EOD 50K",
    "weight": 1.6,
    "data": {
-    "firma": "MFFU Rapid 50K",
+    "firma": "MFFU Rapid EOD 50K",
     "reglas en NQMaster.cs": "Drawdown 2.000, objetivo 3.000, consistencia 30 %. Sin operar ±2 min de noticias Tier-1 en la fondeada.",
     "guía": "docs/guia/reglas-prop.md"
    }
@@ -796,10 +796,10 @@
   {
    "id": "preset:Mffu50KLadder",
    "kind": "preset",
-   "label": "Mffu50KLadder · MFFU Rapid 50K (escalera)",
+   "label": "Mffu50KLadder · MFFU Rapid EOD 50K (escalera)",
    "weight": 1.6,
    "data": {
-    "firma": "MFFU Rapid 50K (escalera)",
+    "firma": "MFFU Rapid EOD 50K (escalera)",
     "reglas en NQMaster.cs": "La fondeada sube de 1 a 4 contratos por escalones de colchón.",
     "guía": "docs/guia/reglas-prop.md"
    }
@@ -876,7 +876,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/00_reproducibilidad_tablas.md",
-    "resumen": "Veredicto: 2 de 3 tablas se reproducen exactas; nqdrivelc.csv no se reproduce en el período REAL (38 de 72 filas cambian, hasta +16 % en $/mes). Ningún número del runbook ni de los presets sale de estas tablas; sí salen de ellas las cifras \"en el ciclo de cuenta\" de la guía de módulos para NF05, LF06 y LF0430."
+    "resumen": "Veredicto: 2 de 3 tablas se reproducen exactas; nqdrive_lc.csv no se reproduce en el período REAL (38 de 72 filas cambian, hasta +16 % en $/mes). Ningún número del runbook ni de los presets sale de estas tablas; sí salen de ellas las cifras \"en el ciclo de cuenta\" de la guía de módulos para NF05, LF06 y LF0430."
    }
   },
   {
@@ -896,7 +896,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/01_revision_parche_fillseries.md",
-    "resumen": "Revisor: subagente con contexto limpio, instruido para refutar dos afirmaciones del parche (research/mine/patchfillseries.py, commit 38462e5 + flip dinámico fillCfg/fillBip). Leyó el working tree completo de NQMaster.cs. Informe reproducido abajo con la disposición de cada hallazgo; las correcciones están en el commit 5d3cfaf (v3), que es el que se compiló con F5 el 26-oct."
+    "resumen": "Revisor: subagente con contexto limpio, instruido para refutar dos afirmaciones del parche (research/mine/patch_fillseries.py, commit 38462e5 + flip dinámico fillCfg/fillBip). Leyó el working tree completo de NQMaster.cs. Informe reproducido abajo con la disposición de cada hallazgo; las correcciones están en el commit 5d3cfaf (v3), que es el que se compiló con F5 el 26-oct."
    }
   },
   {
@@ -1006,7 +1006,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/12_cobro_rapido.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp12.md. Script: research/mine/exp12fastpayout.py. Una plaza, una eval a la vez, caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge. Cada celda es arranques 2020-22 / 2023-26."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp12.md. Script: research/mine/exp12_fast_payout.py. Una plaza, una eval a la vez, caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge. Cada celda es arranques 2020-22 / 2023-26."
    }
   },
   {
@@ -1016,7 +1016,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/12b_sensibilidad_reglas.md",
-    "resumen": "Script: research/mine/exp12sens.py. Configuración elegida en el experimento 12 (Lucid Flex 25K | eval 1c | fondeada 1c | retiro 1000), caja de $1.000, 1000 caminos por período y edge, las mismas semillas. Cada fila cambia una regla. Cada celda es arranques 2020-22 / 2023-26. No elige nada: muestra qué confirmar antes de pagar."
+    "resumen": "Script: research/mine/exp12_sens.py. Configuración elegida en el experimento 12 (Lucid Flex 25K | eval 1c | fondeada 1c | retiro 1000), caja de $1.000, 1000 caminos por período y edge, las mismas semillas. Cada fila cambia una regla. Cada celda es arranques 2020-22 / 2023-26. No elige nada: muestra qué confirmar antes de pagar."
    }
   },
   {
@@ -1026,7 +1026,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/13_router_contexto.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp1314.md (commit b03b4d1). Script: research/mine/exp13router.py. Set de campaña ultrad4 sobre futuros reales de NQ: 2.609 operaciones puntuables en T1 (2020-10 a 2022-12, entrena) y 4.797 en T2 (2023-01 a 2026-10, prueba; 4.523 puntuables, LON siempre se toma). Resultado por operación en USD por contrato MNQ por los lotes del módulo."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp13_14.md (commit b03b4d1). Script: research/mine/exp13_router.py. Set de campaña ultra_d4 sobre futuros reales de NQ: 2.609 operaciones puntuables en T1 (2020-10 a 2022-12, entrena) y 4.797 en T2 (2023-01 a 2026-10, prueba; 4.523 puntuables, LON siempre se toma). Resultado por operación en USD por contrato MNQ por los lotes del módulo."
    }
   },
   {
@@ -1036,7 +1036,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/14_escalera_cuentas.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp1314.md (commit b03b4d1). Script: research/mine/exp14ladder.py. Caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge, todas las plazas de una política sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp13_14.md (commit b03b4d1). Script: research/mine/exp14_ladder.py. Caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge, todas las plazas de una política sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26."
    }
   },
   {
@@ -1046,7 +1046,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/15_eval_flex25k.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp15.md. Script: research/mine/exp15eval25k.py. Mismo motor y mismos 1000 caminos por período y edge que el experimento 12; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp15.md. Script: research/mine/exp15_eval25k.py. Mismo motor y mismos 1000 caminos por período y edge que el experimento 12; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
    }
   },
   {
@@ -1056,7 +1056,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/16_eval_segun_caja.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp16.md. Script: research/mine/exp16evalcash.py. Mismos 1000 caminos por período y edge que los experimentos 12 y 15; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp16.md. Script: research/mine/exp16_eval_cash.py. Mismos 1000 caminos por período y edge que los experimentos 12 y 15; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
    }
   },
   {
@@ -1066,7 +1066,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/17_nfp.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp17nfp.md (commit 452fab4, antes de calcular). Script: research/mine/exp17nfp.py → research/mine/exp17nfp.json. Cifras por 1 MNQ equivalente ($2 por punto), $1,90 de comisión + 1 tick por lado; estrés = 1 + 4 ticks por lado. No hay cifras de cuentas en este experimento."
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp17_nfp.md (commit 452fab4, antes de calcular). Script: research/mine/exp17_nfp.py → research/mine/exp17_nfp.json. Cifras por 1 MNQ equivalente ($2 por punto), $1,90 de comisión + 1 tick por lado; estrés = 1 + 4 ticks por lado. No hay cifras de cuentas en este experimento."
    }
   },
   {
@@ -1076,7 +1076,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/18_reglas_nuevas.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp18.md (commit 93957a2, antes de calcular). Script: research/mine/exp18newrules.py → research/mine/exp18newrules.json. Reglas y precios: research/mine/propfirms2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. Los precios de Lucid …"
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp18.md (commit 93957a2, antes de calcular). Script: research/mine/exp18_new_rules.py → research/mine/exp18_new_rules.json. Reglas y precios: research/mine/propfirms_2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. Los precios de…"
    }
   },
   {
@@ -1086,7 +1086,7 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/18b_sin_limite_diario.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp18b.md (commit ba24285, antes de calcular). Script: research/mine/exp18bnodll.py → research/mine/exp18bnodll.json; importa el motor del experimento 18 sin tocarlo. Reglas y precios: research/mine/propfirms2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge, los mismos del experimento 18 (cifras pareadas). C…"
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp18b.md (commit ba24285, antes de calcular). Script: research/mine/exp18b_no_dll.py → research/mine/exp18b_no_dll.json; importa el motor del experimento 18 sin tocarlo. Reglas y precios: research/mine/propfirms_2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge, los mismos del experimento 18 (cifras parea…"
    }
   },
   {
@@ -1096,7 +1096,17 @@
    "weight": 1.5,
    "data": {
     "archivo": "docs/experimentos/19_capital_propio.md",
-    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp19capitalpropio.md (commit 67e6655, antes de calcular). Script: research/mine/exp19owncapital.py. Salida: research/mine/exp19owncapital.json. Caja inicial $1.000, 252 días hábiles, 1.000 caminos por período y por edge, los mismos del experimento 12; todas las rutas corren sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26 (T1 / T2). Montos en USD. Siempre los …"
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp19_capital_propio.md (commit 67e6655, antes de calcular). Script: research/mine/exp19_own_capital.py. Salida: research/mine/exp19_own_capital.json. Caja inicial $1.000, 252 días hábiles, 1.000 caminos por período y por edge, los mismos del experimento 12; todas las rutas corren sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26 (T1 / T2). Montos en USD. Siem…"
+   }
+  },
+  {
+   "id": "experimento:20_cuentas_50k",
+   "kind": "experiment",
+   "label": "Experimento 20: las cuentas de 50K con las reglas de hoy — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/20_cuentas_50k.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp20.md (commit 37ca4c4, antes de calcular). Script: research/mine/exp20_50k.py → research/mine/exp20_50k.json. Reglas y precios: research/mine/propfirms_2026-12-12.md. Motor: el del experimento 18, importado sin tocarlo; los mismos 1.000 caminos de 252 días hábiles por período y por edge (semilla 20261212), así que cada cifra queda pareada con las del 18. Una plaza, una ev…"
    }
   },
   {
@@ -1106,7 +1116,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/All-in en trades de 80% WR (16-oct).md",
-    "resumen": "Pedido de Federico: usar todos los contratos disponibles (tope de micros de la evaluación, menos lo que ya está abierto) cuando entra un trade de un módulo con ≥80% de acierto. Script research/mine/allineval.py, resultados en allineval.csv / allineval.json."
+    "resumen": "Pedido de Federico: usar todos los contratos disponibles (tope de micros de la evaluación, menos lo que ya está abierto) cuando entra un trade de un módulo con ≥80% de acierto. Script research/mine/allin_eval.py, resultados en allin_eval.csv / allin_eval.json."
    }
   },
   {
@@ -1136,7 +1146,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/CISD Triton, EMA9 VWAP y Engulfing 4H.md",
-    "resumen": "Código: research/mine/families3.py, minero runmine.py (17,856 variantes), cartera b3port.py, Apex b3eval.py. Protocolo: elegir con CFD 2020-23 (IS) → verificar CFD 2024-26 (C24) y MNQ real 2024-26 (REAL) → 11 años con coste normalizado."
+    "resumen": "Código: research/mine/families3.py, minero run_mine.py (17,856 variantes), cartera b3_port.py, Apex b3_eval.py. Protocolo: elegir con CFD 2020-23 (IS) → verificar CFD 2024-26 (C24) y MNQ real 2024-26 (REAL) → 11 años con coste normalizado."
    }
   },
   {
@@ -1156,7 +1166,17 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Cuenta propia de 1000 sola (12-dic).md",
-    "resumen": "Experimento 19. Regla escrita antes de calcular: docs/PLAN2026-12-12exp19capitalpropio.md (commit 67e6655). Informe: docs/experimentos/19capitalpropio.md. Script: research/mine/exp19owncapital.py."
+    "resumen": "Experimento 19. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp19_capital_propio.md (commit 67e6655). Informe: docs/experimentos/19_capital_propio.md. Script: research/mine/exp19_own_capital.py."
+   }
+  },
+  {
+   "id": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "kind": "discarded",
+   "label": "Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuentas de 50K con las reglas de diciembre (13-dic).md",
+    "resumen": "Experimento 20. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp20.md (commit 37ca4c4). Informe: docs/experimentos/20_cuentas_50k.md. Script: research/mine/exp20_50k.py."
    }
   },
   {
@@ -1216,7 +1236,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Lote 8 y re-entradas (17-oct).md",
-    "resumen": "- La única que pasa 2020-23 (NDAYBRK, 3 días, límite en el nivel, 1R): PF 1,42 → 1,04 en 2024-26, 0,99 con 4 ticks. - Lectura: la ruptura de N días es una copia correlada del ORB; las velas grandes que cierran en el extremo son continuación en NQ, no agotamiento; el z-score de 1 minuto se lo comen los costos."
+    "resumen": "- La única que pasa 2020-23 (NDAY_BRK, 3 días, límite en el nivel, 1R): PF 1,42 → 1,04 en 2024-26, 0,99 con 4 ticks. - Lectura: la ruptura de N días es una copia correlada del ORB; las velas grandes que cierran en el extremo son continuación en NQ, no agotamiento; el z-score de 1 minuto se lo comen los costos."
    }
   },
   {
@@ -1246,7 +1266,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Mineria 16 anos futuros reales (9-oct).md",
-    "resumen": "Question: are there more Nasdaq strategies with a HIGH win rate AND a HIGH profit factor? Data: Databento real NQ futures 2010-06 → 2026-10 (research/data/nqdb.npz), $ per MNQ with $1.90 + 1 tick per side. Code: research/mine/runminedb.py, families5.py, minedbselect.py, minedbrobust.py, orb0820check.py, orfailext.py."
+    "resumen": "Question: are there more Nasdaq strategies with a HIGH win rate AND a HIGH profit factor? Data: Databento real NQ futures 2010-06 → 2026-10 (research/data/nqdb.npz), $ per MNQ with $1.90 + 1 tick per side. Code: research/mine/run_mine_db.py, families5.py, mine_db_select.py, mine_db_robust.py, orb0820_check.py, orfail_ext.py."
    }
   },
   {
@@ -1256,7 +1276,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Modulo de dia de NFP (12-dic).md",
-    "resumen": "Experimento 17. Regla escrita antes de calcular: docs/PLAN2026-12-12exp17nfp.md (commit 452fab4). Informe: docs/experimentos/17nfp.md. Script: research/mine/exp17nfp.py."
+    "resumen": "Experimento 17. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp17_nfp.md (commit 452fab4). Informe: docs/experimentos/17_nfp.md. Script: research/mine/exp17_nfp.py."
    }
   },
   {
@@ -1316,7 +1336,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Ronda 6 anos y familias nuevas (16-oct).md",
-    "resumen": "Federico pidió un backtest de los últimos 6 años, mejorar las estrategias existentes y sumar nuevas. El detalle está en NQMASTERGUIA.md, sección \"2026-10-16 (tarde)\"."
+    "resumen": "Federico pidió un backtest de los últimos 6 años, mejorar las estrategias existentes y sumar nuevas. El detalle está en NQMASTER_GUIA.md, sección \"2026-10-16 (tarde)\"."
    }
   },
   {
@@ -1326,7 +1346,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Ronda de mejoras 3-oct (techo del sistema).md",
-    "resumen": "Código: research/mine/ (daystate.py, runner.py, seqstate.py, families4.py, lateport.py, trenddaypred.py, overnight.py, macro.py, runnertd.py, tday.py, cushion.py)."
+    "resumen": "Código: research/mine/ (daystate.py, runner.py, seqstate.py, families4.py, late_port.py, trendday_pred.py, overnight.py, macro.py, runner_td.py, tday.py, cushion.py)."
    }
   },
   {
@@ -1336,7 +1356,7 @@
    "weight": 1.2,
    "data": {
     "archivo": "Conocimiento/Descartado/Router de contexto y escalera de cuentas (12-dic).md",
-    "resumen": "Dos experimentos con la regla escrita antes de calcular (docs/PLAN2026-12-12exp1314.md, commit b03b4d1)."
+    "resumen": "Dos experimentos con la regla escrita antes de calcular (docs/PLAN_2026-12-12_exp13_14.md, commit b03b4d1)."
    }
   },
   {
@@ -2842,6 +2862,42 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:20_cuentas_50k",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Lucid50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -3013,6 +3069,42 @@
    "src": "regla:validacion",
    "dst": "descartado:Cuenta propia de 1000 sola (12-dic)",
    "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Lucid50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
    "weight": 1.0
   },
   {

@@ -2,6 +2,17 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 20, las cuentas de 50K con las reglas de hoy
+
+> Sección agregada el 2026-12-13. Plan: `docs/PLAN_2026-12-12_exp20.md`. Informe: `docs/experimentos/20_cuentas_50k.md`.
+
+### Qué cambió
+- **Nada en el código ni en el plan de ingreso: sin cambio.** Con caja de $1.000 sigue la Lucid Flex 25K sin límite diario (`Lucid25K`). Era el hueco que dejaba el experimento 18, que solo había medido las cuentas de 25K con las reglas de diciembre.
+- **Lucid Flex 50K ($177, 40 %)** con eval a 2 contratos cobra antes (49,8 / 48,9 % en 44 días con −35 % de edge, contra 42,3 / 42,3 %) pero se queda sin caja en 33,3 % de los caminos de 2023-26 (tope 25 %). Su precio de equilibrio es $157.
+- **MFFU Rapid EOD 50K** ($275, $200 con límite diario) cobra en 44 días 16-17 %.
+- **FundedNext Flex 50K ($74,99)** con eval a 2 contratos habría pasado la prueba (48,5 / 47,2 %, caja agotada 8,0 / 15,8 %, neto 6.591 / 5.751). No se adopta: la regla escrita antes de calcular prefería a Lucid en un empate, la ventaja depende del precio de promoción (equilibrio $98; sin promoción cuesta $141,99) y faltan verificar noticias, hora de cierre y el piso después de un retiro. Queda como pista.
+- **Tres casos de la base** (cobro en 44 días · caja agotada · neto mediano a 12 meses, 2020-22 / 2023-26): edge completo 66,9 / 60,2 % · 0,3 / 3,3 % · 8.395 / 6.929; −35 % 42,3 / 42,3 % · 10,2 / 20,6 % · 4.336 / 3.288; edge cero 14,9 / 19,5 % · 73,5 / 76,0 % · −970 / −970.
+
 ## 2026-12-13: tercera revisión adversarial del panel y de la telemetría (r3)
 
 > Sección agregada el 2026-12-13. Informe del revisor, disposición de cada hallazgo y scripts: `docs/experimentos/revisiones/panel_2026-12-13_r3/`.
