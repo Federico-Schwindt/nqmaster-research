@@ -1,0 +1,14 @@
+1. cinco cuentas con la misma operación al mismo segundo (5 x 150K): esperado 5 operaciones, 25 eventos
+    5 (5, 25)
+2. dos instancias en la misma cuenta escriben la misma operación y los mismos eventos en el mismo archivo: esperado 2 y 10
+    2 (2, 10)
+3. copia con nombre válido, leída ANTES que el original ('A...' ordena antes) y después: esperado 1 y 5 en los dos casos
+    AAA_SIM-1_20261209.jsonl (1, 6) (esperado 2 operaciones: la del original más la nueva idéntica; 6 eventos)
+    SIM-1_20261209_20261209.jsonl (2, 6) (esperado 2 operaciones: la del original más la nueva idéntica; 6 eventos)
+4. NinjaTrader reiniciado a medianoche (PC en UTC-3): eventos idénticos salvo la hora en dos archivos de la misma cuenta: esperado 0 descartes
+    (0, 4) (esperado 4 eventos)
+5. archivo reemplazado por uno más corto + copia: la operación no se pierde ni se duplica
+    (1, 5) ['t:SIM-1_20261209.jsonl']
+6. acct que no es texto: línea rota; acct null o vacío: cuenta 'acct'
+    bad 5 trades 2 ['acct', 'acct']
+exit 0

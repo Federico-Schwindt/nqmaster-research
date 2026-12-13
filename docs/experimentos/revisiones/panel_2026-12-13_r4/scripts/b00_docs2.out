@@ -1,0 +1,105 @@
+==================== syncing_account_positions.htm 10328
+﻿ 
+ Operations > Automated Trading > Running NinjaScript Strategies > Syncing Account Positions 
+ Syncing Account Positions 
+ << Click to Display Table of Contents >> 
+ Navigation: 
+ Operations > Automated Trading > Running NinjaScript Strategies > 
+ Syncing Account Positions 
+ : 
+--> 
+ Show/Hide Hidden Text 
+ It’s important to understand the options that determine how a strategy behaves on startup. You set them in the Start behavior parameters. NinjaTrader offers several option combinations for different scenarios. Before you continue, review Strategy Position vs. Account Position , because this page builds on that concept. 
+ You can set Start behavior in the strategy parameters when you add a strategy. For details, see Running a NinjaScript Strategy from a Chart . 
+ Note : These options sync your Account Position to your Strategy Position once, on startup. They don’t guarantee that your Account Position stays in sync afterward. NinjaTrader doesn’t cancel active orders on your account from before the strategy started if the strategy didn’t generate them. These orders can put your Account Position out of sync with your Strategy Position . Placing manual trades or running multiple strategies on the same instrument can also put your Account Position out of sync with your Strategy Position . 
+ Warnings : 
+ • Using one of the synchronize account options can close or place live trades in your account • If you have historical order object references (see Order ) that transitioned to real time, you must update the order object reference to the newly submitted real-time order. Otherwise, errors can occur when you try to cancel the order. To help with this transition, use the GetRealtimeOrder() helper method. 
+ Wait until flat 
+ These are the default settings for your strategies. They are the least disruptive way to handle your current Account Position . They assume your Account Position is flat. 
+ When your strategy starts, it checks for active orders that the strategy previously generated on your account, and it cancels those first. If the strategy can’t cancel these orders and receive confirmation within 40 seconds, the strategy doesn’t start and NinjaTrader issues an alert. 
+ • If the Strategy Position is flat, NinjaTrader assumes the Account Position and Strategy Position are in sync with each other. The strategy places its next order live in your account. • If the Strategy Position isn’t flat, the strategy places all trades virtually until the Strategy Position reaches or crosses a flat state. When the Strategy Position is flat, NinjaTrader assumes it’s in sync with the Account Position , and the strategy places all future orders live. 
+ Critical : If your Account Position is not flat when your Strategy Position reaches a flat state, your Account Position and Strategy Position will not be in sync. 
+ Wait until flat, synchronize account 
+ Use this combination when you want to start trading your strategy from a flat state with minimal action from you to sync your Account Position before the strategy starts. 
+ When your strategy starts, it checks for active orders that the strategy previously generated on your account, and it cancels those first. If the strategy can’t cancel these orders and receive confirmation within 40 seconds, the strategy doesn’t start and NinjaTrader issues an alert. After the strategy cancels any orders that need action, it checks your current Account Position and compares it to a flat state. For multi-instrument strategies, it does this check for all instruments the strategy uses. 
+ • If the Account Position is already flat, NinjaTrader submits no reconciliation order. The strategy then waits for the Strategy Position to reach a flat state before it submits any live orders. • If the Account Position isn’t flat, NinjaTrader submits one or more market orders to reconcile the Account Position to a flat state. The strategy then waits for the Strategy Position to reach a flat state before it submits live orders. 
+ Note : NinjaTrader submits the reconciliation market order outside of the strategy, so your strategy can’t manage it from methods such as OnOrderUpdate() and OnExecution(). 
+ Immediately submit 
+ Use this combination only when you are sure your Account Position is the way you want it in relation to the Strategy Position before the strategy starts. 
+ On startup, the strategy starts executing orders immediately. 
+ • NinjaTrader cancels any active orders on the account that the strategy previously generated and that don’t match* an active strategy order. If the strategy can’t cancel these orders and receive confirmation within 40 seconds, the strategy doesn’t start and NinjaTrader issues an alert. • NinjaTrader then maps the matching active orders on the account to the active strategy orders • NinjaTrader submits any remaining active strategy orders that it can’t pair live. The strategy then starts managing your Strategy Position , assuming your Account Position is in sync with it. 
+ * A previously generated order matches an active strategy order when the order action, order type, quantity, limit price, and stop price are exactly identical. 
+ Immediately submit, synchronize account 
+ Use this combination when you want to start trading with your strategy immediately without worrying about your Account Position before the strategy starts. 
+ On startup, the strategy starts executing orders immediately. 
+ • NinjaTrader cancels any active orders on the account that the strategy previously generated and that don’t match* an active strategy order. If the strategy can’t cancel these orders and receive confirmation within 40 seconds, the strategy doesn’t start and NinjaTrader issues an alert. • NinjaTrader then maps the matching active orders on the account to the active strategy orders • NinjaTrader submits any remaining active strategy orders that it can’t pair live. The strategy then tries to sync your Account Position to your Strategy Position . 
+ After the strategy cance
+==================== multi-threading.htm 6859
+﻿ 
+ Multi-Threading Consideration for NinjaScript 
+ Multi-Threading Consideration for NinjaScript 
+ << Click to Display Table of Contents >> 
+ Navigation: 
+ »No topics above this level«
+ Multi-Threading Consideration for NinjaScript 
+ : 
+--> 
+ Multi-Threading Overview 
+ With the introduction of multi-threading in NinjaTrader special considerations should be made when programming your NinjaScript objects. Multi-threading basically allows NinjaTrader to take advantage of multi-core CPUs commonplace in modern computing to do multiple tasks at the same time. While this has many advantages for multi-tasking, it can cause new types of issues you may have not needed to consider before. This page was designed to serve as a high-level overview of some of the most common scenarios that can arise due to multi-threading, but should not be considered an exhaustive list. 
+ Using A Dispatcher 
+ Depending on your CPU configuration, the NinjaTrader application will usually consist of multiple main UI threads, where various features like Charts or NinjaScript objects run, along with a number of background worker threads where events such as market data updates will be distributed throughout the product. In principle, an object can only access information related to objects that exist on the same thread. It is possible (and quite likely), that the thread which a NinjaScript object is running will not be the same thread as the event which is calling the object. In cases where you need to access objects on the UI from a NinjaScript objects calling event thread, a dispatcher can be used. 
+ Note : As a best practice, you should always make sure to use Dispatcher.InvokeAsync() to ensure your action is done asynchronously to any internal NinjaTrader actions. Calling the synchronous Dispatcher.Invoke() method can potentially result in a deadlock scenarios as your script is loaded. 
+ if (State == State.Historical) 
+ { 
+ if (ChartControl != null ) 
+ { 
+ // add some text to the UserControlCollection through the ChartControls dispatcher 
+ ChartControl.Dispatcher.InvokeAsync( new Action(() => { 
+ UserControlCollection.Add( new System.Windows.Controls.TextBlock { 
+ Text = "\nAdded by the ChartControl Dispatcher." 
+ }); 
+ })); 
+ } 
+ } 
+ Thread Access 
+ Since market data is distributed across the entire application by a randomly assigned UI thread, there is no guarantee that your object will be running on the same event thread that is calling the object. Therefore it is recommend that you call Dispatcher.CheckAccess() in order to test if you truly need to dispatch the requested action. 
+ // check if the current object is already on the calling thread 
+ if (Dispatcher.CheckAccess()) 
+ { 
+ // execute action directly 
+ action(args); 
+ } 
+ // otherwise run the action from the thread that created the object 
+ else 
+ { 
+ // dispatch action to calling thread 
+ Dispatcher.InvokeAsync(action, args); 
+ } 
+ Cross Thread Exceptions 
+ When accessing objects included on the UI, you may receive the following error if you attempt to access a certain property/method from the wrong thread: 
+ "Error on calling 'OnBarUpdate' method on bar 0: You are accessing an object which resides on another thread. I.E. creating your own Brush without calling .Freeze(), or trying to access a UI control from the wrong thread without using a Dispatcher" 
+ This error can be avoided by invoking the Dispatcher used on the appropriate UI thread. 
+ Access Violation Exception 
+ Should you be using custom resources like text files, static members, etc. it is important to protect your resources from concurrent access. If NinjaTrader tried to use the resource at the same time you would run into errors similar to this one: 
+ 8/20/2010 12:14:29 PM|3|128|Error on calling 'OnBarUpdate' method for strategy 'SampleStrategy/1740b50bfe5d4bd896b0533725622400': The process cannot access the file 'c:\sample.txt' because it is being used by another process. 
+ private object lockObj = new object (); 
+ private void WriteFile() 
+ { 
+ // lock a generic object to ensure only one thread is accessing the following code block at a time 
+ lock (lockObj) 
+ { 
+ string filePath = @ "C:\sample.txt" ; 
+ using (System.IO.FileStream file = new System.IO.FileStream(filePath, FileMode.Append, FileAccess.Write, FileShare.None)) 
+ { 
+ // write something to the file... 
+ // be sure to flush the buffer so everything is written to the file. 
+ file.Flush(); 
+ // The "using" block implicitly closes the FileStream object, 
+ // giving other threads access to the file 
+ } 
+ } 
+ } 
+ Multi-threaded consideration for Order, Execution and Position objects 
+ These considerations apply to the OnOrderUpdate() , OnExecutionUpdate() and OnPositionUpdate() handlers, where both the actual 'core' objects are passed by reference and updating method value parameters are provided. Examplary the OnOrderUpdate() is discussed in below. 
+ • OnOrderUpdate() method guarantees that you will see each order state change in sequence • The "order" method parameter represents the core order object updated by NinjaTrader • The supplementary method parameters provide an updating value representing each order change in sequence. Think of this as the relevant information on the order at the time the state changed. • Since the "order" method parameter represents the current order object state, it is possible for the updating values of that object to be out of sync with the correspond method parameters during a particular order update event. 
+ As an example, the NinjaTrader core may have received "Working" and then "PartFilled" order state change events back from the broker API on thread "B". At some point in time (milliseconds later) the NinjaTrader core will take these events and trigger the OnOrderUpdate() method in the strategy on thread "A". Thus, when the strategy receives the first "Working" state for an order, the orderState method parameter will reflect the "Working" state although the actual order.OrderState is really in a sta

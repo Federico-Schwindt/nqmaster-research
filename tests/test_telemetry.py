@@ -92,6 +92,16 @@ class TelemetryStatic(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\bteleVirt = ", src)), 3)                                           # declaración, paso a tiempo real y primer plano: nada más la cambia
         self.assertIn('\\"hist\\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleVirt ? "true" : "false"', src)      # la entrada lo dice
         for old in ("teleLiveAt", "teleRealFrom", "teleExitAt"): self.assertNotIn(old, src)                   # la versión que comparaba relojes
+        # revisión r4: la fase virtual termina también si la posición cruza el plano en una sola ejecución (NinjaTrader: "reaches or crosses")
+        self.assertIn("teleStartMp = Position.MarketPosition;", live)
+        self.assertLess(live.index("teleVirt ="), live.index("teleStartMp ="))
+        self.assertLess(live.index("teleStartMp ="), live.index('Tele("start"'))
+        self.assertEqual(len(re.findall(r"\bteleStartMp = ", src)), 2)                                       # declaración y paso a tiempo real: nada más la cambia
+        self.assertIn("if (mp != teleStartMp) teleVirt = false;", flat)
+        # y también se recuerda la fase de las ejecuciones de salida: un sobrellenado abre posición y esa salida es la entrada de su operación
+        self.assertEqual(exe.count("TeleEntry(execution);"), 2)
+        before_exit = exe[:exe.index("Mod exitMod = BySig(")].rstrip().split("\n")[-1].strip()
+        self.assertTrue(before_exit.startswith("TeleEntry(execution);"), before_exit)
         # (2) el tamaño de los módulos de winrate alto sale de la misma cuenta que usa la entrada: 0 si el módulo está apagado, normal sin refuerzo
         self.assertIn('q10 = TeleHwQty("MOM1030", Mom1030Multiplier, q); q9 = TeleHwQty("CPI09", Cpi09Multiplier, q);', state)
         self.assertIn("if (m == null || !m.On) return 0;", hw); self.assertIn("return noBoost || h <= q ? q : h;", hw)
@@ -141,10 +151,11 @@ enum State { Historical, Realtime }
 enum MarketPosition { Flat, Long, Short }
 class Execution { public string Name; public DateTime Time; public Execution(string n, string t) { Name = n; Time = DateTime.Parse("2026-12-09 " + t, CultureInfo.InvariantCulture); } }
 class T {
-  bool PanelTelemetry = true; State State = State.Realtime; bool teleVirt = true;
+  bool PanelTelemetry = true; State State = State.Realtime; bool teleVirt = true; MarketPosition teleStartMp = MarketPosition.Flat;
   readonly Dictionary<string, bool> teleEntryHist = new Dictionary<string, bool>();
   %s
-  void GoLive(bool waitFlat, bool flatNow) { teleVirt = waitFlat && !flatNow; }
+  void GoLive(bool waitFlat, bool flatNow) { GoLive(waitFlat, flatNow ? MarketPosition.Flat : MarketPosition.Long); }
+  void GoLive(bool waitFlat, MarketPosition mp) { teleVirt = waitFlat && mp != MarketPosition.Flat; teleStartMp = mp; }
   string Fill(Execution e) { TeleEntry(e); return teleVirt ? "v" : "r"; }
   string Trade(Execution e) { return TeleVirtual(e) ? "v" : "r"; }
   static void Main() {
@@ -178,9 +189,20 @@ class T {
     T k = new T(); k.State = State.Historical; k.TeleEntry(new Execution("ORB", "09:31:00")); k.TeleFlat(MarketPosition.Flat);
     Console.WriteLine("6 " + k.teleEntryHist.Count + (k.teleVirt ? "v" : "r"));
     T n = new T(); n.TeleEntry(null); Console.WriteLine("7 " + n.teleEntryHist.Count);
+    // 8. revisión r4: una salida sobrellenada da vuelta la posición en una sola ejecución y NinjaTrader nunca informa Flat ("reaches or crosses
+    //    a flat state"). Esa salida se llenó virtual (su operación es virtual); lo que entra después es real. Antes seguía todo virtual
+    T q = new T(); q.GoLive(true, false); Execution y1 = new Execution("CRT11", "11:00:00"); string g1 = q.Fill(y1); q.TeleFlat(MarketPosition.Long);
+    Execution y2 = new Execution("Stop loss", "11:05:00"); string g2 = q.Fill(y2); q.TeleFlat(MarketPosition.Short);
+    Execution y3 = new Execution("ORB", "11:30:00"); string g3 = q.Fill(y3);
+    Console.WriteLine("8 " + g1 + g2 + g3 + q.Trade(y2) + q.Trade(y3));
+    T s2 = new T(); s2.GoLive(true, MarketPosition.Short); s2.TeleFlat(MarketPosition.Short); string s2a = s2.teleVirt ? "v" : "r"; s2.TeleFlat(MarketPosition.Long);
+    Console.WriteLine("8b " + s2a + (s2.teleVirt ? "v" : "r"));
+    // 9. en tiempo real, una salida sobrellenada es la entrada de la operación que abre: esa operación es real (antes salía virtual y el panel no la contaba)
+    T w = new T(); w.GoLive(true, true); Execution o1 = new Execution("Profit target", "12:00:00"); string fo = w.Fill(o1); Console.WriteLine("9 " + fo + w.Trade(o1));
   } }""" % "\n  ".join(parts)
         out = mono_run(code).split()
-        self.assertEqual(out, ["0", "vvvrr", "1", "rr", "2", "vv", "3", "rrv", "3b", "rrv", "4", "rv", "5", "rrv", "6", "0v", "7", "0"])
+        self.assertEqual(out, ["0", "vvvrr", "1", "rr", "2", "vv", "3", "rrv", "3b", "rrv", "4", "rv", "5", "rrv", "6", "0v", "7", "0",
+                               "8", "vvrvr", "8b", "vr", "9", "rr"])
 
 
 if __name__ == "__main__":

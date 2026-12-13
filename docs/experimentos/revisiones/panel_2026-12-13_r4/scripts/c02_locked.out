@@ -1,0 +1,10 @@
+fotos antes del bloqueo: 1
+base tomada por otra conexión (BEGIN IMMEDIATE) en t=0
+  t=   0.0s  la vista tardó   0.00s  avisos de ingesta: []  health: streak=0
+  t=   2.0s  la vista tardó   0.00s  avisos de ingesta: []  health: streak=0
+  t=   4.0s  la vista tardó  58.10s  avisos de ingesta: []  health: streak=1
+  t=  64.1s  la vista tardó   0.00s  avisos de ingesta: []  health: streak=1
+  t=  66.1s  la vista tardó  59.09s  avisos de ingesta: ['ingesta_parada']  health: streak=2
+  t= 127.2s  la vista tardó   0.00s  avisos de ingesta: ['ingesta_parada']  health: streak=2
+  t= 129.2s  la vista tardó  59.10s  avisos de ingesta: ['ingesta_parada']  health: streak=3
+base liberada: [] fotos: 2

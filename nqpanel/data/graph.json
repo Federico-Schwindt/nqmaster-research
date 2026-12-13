@@ -1110,6 +1110,16 @@
    }
   },
   {
+   "id": "experimento:21_fundednext_flex_1c",
+   "kind": "experiment",
+   "label": "Experimento 21: FundedNext Flex 50K con la eval a 1 contrato, con lecturas adversas — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/21_fundednext_flex_1c.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp21.md (commit 875d905, escrita antes de calcular). Script: research/mine/exp21_fnflex_adverse.py → research/mine/exp21_fnflex_adverse.json. Reglas de la firma en fuente primaria: research/mine/propfirms_fundednext_2026-12-13.md. Motor: el del experimento 20 (exp20_50k.py, que importa el del 18), importado sin tocarlo; los mismos 1.000 caminos de 252 días hábiles por perío…"
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -2899,6 +2909,138 @@
   },
   {
    "src": "experimento:20_cuentas_50k",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:21_fundednext_flex_1c",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LATE15",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:VOLB",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:VW13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
    "dst": "preset:FundedNext25K",
    "kind": "trata de",
    "weight": 1.0

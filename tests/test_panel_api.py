@@ -375,6 +375,26 @@ class Background(ApiCase):
         self.assertEqual(self.c.get("/api/trades").json()["total"], 2)
         self.assertIn("ingest", self.c.get("/api/state").json()["heartbeat"])
 
+    def test_one_unreadable_file_is_not_a_stopped_reader(self):
+        # r4: un solo archivo ilegible con el resto al día daba «Hace 40 s que ninguna lectura termina bien» (nivel error) para siempre
+        from nqpanel import overview as OV
+        w = self.A.Worker(self.store)
+        self.write([line("2026-12-09T16:00:01Z", "state", **{**STATE, "acct": "SIM-2"})], name="SIM-2_20261209.jsonl")
+        real = I._tail
+        def tail(store, p, src):
+            if "SIM-2" in p.name:
+                raise OSError("permiso denegado")
+            return real(store, p, src)
+        with mock.patch.object(I, "_tail", side_effect=tail):
+            for _ in range(3):
+                w.tick()
+            self.assertEqual((w.health["streak"], w.health["error"]), (0, ""))
+            codes = {a["code"]: a["level"] for a in OV.build_overview(self.store)["alerts"]}
+            self.assertEqual(codes.get("ingesta"), "warn"); self.assertNotIn("ingesta_parada", codes)       # queda el aviso, no el error
+        with mock.patch.object(I, "_tail", side_effect=OSError("disco")):                 # ninguno se puede leer: eso sí es una lectura que falla
+            w.tick()
+            self.assertEqual(w.health["streak"], 1); self.assertIn("disco", w.health["error"])
+
     def test_tick_survives_failures(self):
         w = self.A.Worker(self.store)
         ST.apply(self.store, "llm_backend", "claude_code"); ST.apply(self.store, "llm_every_hours", 1)

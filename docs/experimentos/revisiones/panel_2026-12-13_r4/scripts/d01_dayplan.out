@@ -1,0 +1,14 @@
+== D1. entra real MOM11 11:00:05; la estrategia se deshabilita 11:10 con la posición abierta (se cierra a mano); se habilita 11:12 y trae MOM11 del historial (virtual)
+   11:20 (cuenta plana, la estrategia sigue la virtual): {'MOM11': 'abierta'} [] (0, 1) {'n': 0, 'pnl': 0}
+   12:30 (la virtual ya cerró):                          {'MOM11': 'virtual'} ['Entradas virtuales de hoy: MOM11'] (0, 0) {'n': 0, 'pnl': 0}
+   -> la entrada REAL de las 11:00 nunca tuvo cierre anotado; se esperaba «entró» y el aviso «Entradas de hoy sin cierre anotado»
+== D2. dos módulos abiertos a la vez; CRT11 cierra sin evento trade mientras MOM13 sigue abierto
+   13:40 (la cuenta tiene 1 contrato: el de MOM13): {'CRT11': 'abierta', 'MOM13': 'abierta'} [] (1, 1) {'n': 0, 'pnl': 0}
+== D3. entrada real 11:00:05 y una foto plana sellada 2 s después (leída antes del fill, escrita tarde); las fotos siguientes muestran la posición
+   11:20 (posición abierta en la cuenta): {'MOM11': 'entró'} ['Entradas de hoy sin cierre anotado: MOM11'] (1, 1) {'n': 0, 'pnl': 0}
+== D4. salida parcial: ORB60 entra con 2, el objetivo se ejecuta por 1 (un evento trade de 1 lote) y queda 1 abierto
+   11:20 (queda 1 contrato abierto): {'ORB60': 'operó'} [] (1, 1) {'n': 1, 'pnl': 20.0}
+== D5. virtual y después entrada real del mismo setup el mismo día (control: tiene que decir abierta y después operó)
+   11:40: {'ORB60': 'abierta'} [] (1, 1) {'n': 0, 'pnl': 0}
+   12:00: {'ORB60': 'operó'} [] (0, 0) {'n': 1, 'pnl': 30.0}
+exit 0

@@ -122,7 +122,7 @@ def _same_args(t: dict) -> tuple:
     return (t["account"], t["sig"], t["in_et"], t["out_et"], t["qty"], t["in_px"], t["out_px"])
 
 
-def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None = None, nth: int = 0) -> bool:
+def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None = None, nth: int = 0, ts: int | None = None) -> bool:
     """Guarda una operación. True si entró.
 
     Telemetría (`src`, `pos` = archivo y línea): única por esa línea, así dos operaciones reales idénticas al segundo entran las dos. Si la
@@ -139,12 +139,16 @@ def _insert_trade(store: Store, t: dict, src: str | None = None, pos: int | None
         if old:                              # la misma operación, leída antes de que reemplazaran el archivo: vuelve a su línea, no se duplica
             store.x("UPDATE trades SET src=?, pos=? WHERE id=?", (src, pos, old[0]["id"]))
             return False
-        # la misma operación ya cargada desde OTRO archivo de telemetría (una copia del archivo del día): una operación real está en un solo
-        # archivo, así que la repetida es de la copia. Dos idénticas dentro de un mismo archivo siguen entrando las dos.
+        # la misma operación ya cargada desde OTRO archivo de telemetría, escrita en el mismo segundo (una copia del archivo: sus líneas son
+        # idénticas, hora incluida): una operación real está en un solo archivo, así que la repetida es de la copia. Dos idénticas dentro de un
+        # mismo archivo siguen entrando las dos. Escrita en otro segundo es otra operación: dos instancias en la misma cuenta pueden escribir la
+        # misma operación a los dos lados de la medianoche local, cada una en el archivo de su día (r4: se perdía una).
         here = store.q(f"SELECT COUNT(*) AS n FROM trades WHERE src=? AND {_SAME}", (src, *_same_args(t)))[0]["n"]
-        # (las filas de OTRO archivo que fue reemplazado también cuentan: siguen siendo esa operación; las propias ya se reclamaron arriba)
-        other = store.q(f"SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM trades WHERE src LIKE 't:%' AND src<>? AND src<>? AND {_SAME} GROUP BY src)",
-                        (src, src + OLD, *_same_args(t)))[0]["n"] or 0
+        # (las filas de OTRO archivo que fue reemplazado también cuentan, a cualquier hora: siguen siendo esa operación y sus eventos se borraron
+        # con el reemplazo; las propias ya se reclamaron arriba)
+        other = store.q(f"SELECT MAX(n) AS n FROM (SELECT COUNT(*) AS n FROM trades WHERE src LIKE 't:%' AND src<>? AND src<>? AND {_SAME} "
+                        "AND (? IS NULL OR src LIKE ? OR EXISTS (SELECT 1 FROM events e WHERE e.src=trades.src AND e.ev='trade' AND e.ts=?)) GROUP BY src)",
+                        (src, src + OLD, *_same_args(t), ts, "%" + OLD, ts))[0]["n"] or 0
         if other > here:
             return False
         if not store.ins(f"INSERT OR IGNORE INTO trades ({cols}, src, pos, dup) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)", (*row, src, pos)):
@@ -239,7 +243,7 @@ def _tele_line(store: Store, src: str, pos: int, line: str, stats: dict) -> None
             msg = (f"{t['sig']} cerrada en el historial (posición virtual, no se operó en la cuenta): "
                    f"{'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} que no cuentan")
         else:
-            if _insert_trade(store, t, src, pos):
+            if _insert_trade(store, t, src, pos, ts=ts):
                 stats["trades"] += 1
             msg = f"{t['sig']} cerrada: {'+' if t['pnl'] > 0 else ''}{_usd(t['pnl'], 2)} ({t['qty']} contrato(s), salida {t['exit_name'] or '—'})"
             n_flat = _flat_while_open(store, acct, t["in_et"], t["out_et"])
@@ -315,7 +319,8 @@ def _locked(e: BaseException) -> bool:
 
 def scan(store: Store, nt: Path) -> dict:
     """Una pasada sobre la carpeta de NinjaTrader. Idempotente: repetirla no duplica nada."""
-    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "nt_dir": str(nt), "ok": nt.is_dir()}
+    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "read_ok": 0, "busy": False, "nt_dir": str(nt),
+             "ok": nt.is_dir()}
     if not nt.is_dir():
         _beat(store, stats)
         return stats
@@ -341,12 +346,13 @@ def scan(store: Store, nt: Path) -> dict:
                     if lines:
                         _mark(store, p, off, "telemetry")
                         stats["files"] += 1
+                stats["read_ok"] += 1
             except Exception as e:             # disco o base ocupados, o una falla del lector: el archivo queda sin avanzar y se reintenta en la próxima pasada
                 stats.update(snap)             # lo contado de este archivo se deshizo junto con el lote
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
                 if _locked(e):
-                    busy = True
+                    busy = stats["busy"] = True
                     break
                 continue
     logs = nt / LOG_DIR
@@ -369,11 +375,13 @@ def scan(store: Store, nt: Path) -> dict:
                     if lines:
                         _mark(store, p, off, "log")
                         stats["files"] += 1
+                stats["read_ok"] += 1
             except Exception as e:
                 stats.update(snap)
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
                 if _locked(e):
+                    stats["busy"] = True
                     break
                 continue
     _beat(store, stats)

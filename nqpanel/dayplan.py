@@ -9,6 +9,7 @@ el supervisor y los tests.
 """
 from __future__ import annotations
 
+import re
 from bisect import bisect_right
 from datetime import date, datetime, timedelta, timezone
 
@@ -78,6 +79,9 @@ PROFILE_NOTE = {
     "Custom": "Perfil Custom: el panel no sabe qué módulos tenés prendidos; se muestran todos.",
 }
 DOW = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+QTY_RE = re.compile(r" x(\d+) @|\((\d+) contrato")         # cantidad en el texto de una entrada / salida («x2 @») o de un cierre («(2 contrato(s)»)
 
 
 def _minutes(hhmm: str) -> int:
@@ -178,25 +182,54 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         day0 = utc_ms_from_et((day - timedelta(days=1)).isoformat() + " 18:00:00")
         beats = [r["ts"] for r in store.q("SELECT ts FROM state WHERE account=? AND ts>=? AND ts<=? ORDER BY ts", (a["account"], day0, now))]
     # Qué hizo hoy cada setup según sus propios eventos (solo con telemetría: el log de texto no trae el cierre de cada operación):
-    #   abierta = su último evento es una entrada real y desde entonces ninguna foto mostró todo plano (cuenta y estrategia);
-    #   entró   = entrada real, después una foto con todo plano y ningún cierre anotado (el cierre se perdió o todavía no llegó);
-    #   virtual = lo único suyo de hoy es una entrada virtual (no llegó a la cuenta).
-    # Se mira por setup: que OTRO módulo tenga una posición abierta no vuelve a abrir este.
+    #   abierta = le queda cantidad real abierta (entradas reales menos salidas y cierres) y desde su última entrada ninguna foto mostró todo plano;
+    #   entró   = entrada real cuyo cierre no quedó anotado como operación (después hubo una foto con todo plano, o su salida pasó hace más de un
+    #             minuto sin el cierre);
+    #   virtual = lo único suyo de hoy son entradas o cierres virtuales (no llegaron a la cuenta).
+    # Se mira por setup y por cantidad (r4): una entrada virtual posterior no tapa una real sin cierre, una salida parcial no lo da por cerrado,
+    # y la salida propia de un setup lo cierra aunque OTRO módulo siga con posición.
     opened: set[str] = set()
     entered: set[str] = set()
     virtual: set[str] = set()
     if a is not None and started and a.get("state_ts"):
-        last: dict[str, tuple[str, int]] = {}
-        for e in store.q("SELECT ts, ev, message FROM events WHERE account=? AND ts>=? AND ts<=? AND src LIKE 't:%' AND ev IN ('fill','trade','virtual') "
+        open_q: dict[str, int] = {}
+        pend: dict[str, int] = {}                           # salidas todavía sin su línea de operación (la operación se escribe después)
+        fill_ts: dict[str, int] = {}
+        exit_ts: dict[str, int] = {}
+        trade_ts: dict[str, int] = {}
+        for e in store.q("SELECT ts, ev, message FROM events WHERE account=? AND ts>=? AND ts<=? AND src LIKE 't:%' AND ev IN ('fill','exit','trade','virtual') "
                          "ORDER BY ts, id", (a["account"], day0, now)):
-            last[(e["message"] or "").split(" ", 1)[0]] = (e["ev"], e["ts"])
+            msg = e["message"] or ""
+            sig = msg.split(" ", 1)[0]
+            m = QTY_RE.search(msg)
+            q = int(m.group(1) or m.group(2)) if m else 1
+            if e["ev"] == "virtual":
+                virtual.add(sig)
+            elif e["ev"] == "fill":
+                open_q[sig] = open_q.get(sig, 0) + q
+                pend[sig] = 0
+                fill_ts[sig] = e["ts"]
+            elif e["ev"] == "exit" and open_q.get(sig, 0) > 0:
+                k = min(q, open_q[sig])
+                open_q[sig] -= k
+                pend[sig] = pend.get(sig, 0) + k
+                exit_ts[sig] = e["ts"]
+            elif e["ev"] == "trade":
+                k = min(q, pend.get(sig, 0))                    # el cierre de una salida ya restada no se resta dos veces
+                pend[sig] = pend.get(sig, 0) - k
+                open_q[sig] = max(0, open_q.get(sig, 0) - (q - k))
+                trade_ts[sig] = e["ts"]
         flat = store.q("SELECT MAX(ts) AS ts FROM state WHERE account=? AND ts>=? AND ts<=? AND COALESCE(pos,0)=0 AND COALESCE(spos,0)=0",
                        (a["account"], day0, now))[0]["ts"] or 0
-        for s, (ev, ts) in last.items():
-            if ev == "virtual":
-                virtual.add(s)
-            elif ev == "fill":                 # una foto del mismo segundo de la entrada todavía puede decir plano: cuenta recién la posterior
-                (entered if flat > ts + 1000 else opened).add(s)
+        for sig, ts in fill_ts.items():                     # con una entrada real, lo virtual del mismo setup no decide (el estado real va primero)
+            flat_after = flat > ts + 1000                   # una foto del mismo segundo de la entrada todavía puede decir plano: cuenta recién la posterior
+            if open_q.get(sig, 0) > 0:
+                (entered if flat_after else opened).add(sig)
+            elif trade_ts.get(sig, 0) < ts:                 # salió (o quedó todo plano) y la operación no se anotó
+                if flat_after or now - exit_ts.get(sig, now) > 60_000:
+                    entered.add(sig)
+                else:
+                    opened.add(sig)                         # la salida acaba de pasar: la línea de la operación llega enseguida
     rows = []
     setups = PLAN.get("setups") or {}
     unexpected = sorted({k for k in (*done, *opened, *entered) if k not in setups})
@@ -215,7 +248,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
             qty = 0.0                                       # apagado no arriesga nada: ni tamaño ni pérdida típica
         unit = qty * scale
         if sig in opened or sig in done or sig in entered:  # lo que pasó manda: si operó algo que el plan no esperaba, se ve
-            status = "abierta" if sig in opened else ("operó" if sig in done else "entró")
+            status = "abierta" if sig in opened else ("entró" if sig in entered else "operó")      # una entrada sin cierre se ve aunque antes haya operado
             if (sig in off or fomc or (sig == "CPI09" and not cpi)) and sig not in unexpected:
                 unexpected.append(sig)
         elif sig in virtual:

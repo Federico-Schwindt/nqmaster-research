@@ -454,7 +454,12 @@ namespace NinjaTrader.NinjaScript.Strategies
 		// time is remembered with the phase it filled in (teleVirt: still waiting to get flat), and the closed trade looks its own entry up; a trade
 		// with no remembered entry was entered in the loaded history. What NinjaTrader does with an entry order that was already working when the
 		// strategy first got flat is not documented: the panel cross-checks every trade against the account position ("pos") it saw meanwhile.
+		// Review 2026-12-13 (r4): the virtual phase also ends when the strategy position crosses flat in one execution (NinjaTrader help, "Syncing
+		// account positions": "until the Strategy Position reaches or crosses a flat state"), and every execution is remembered, exits too: an
+		// overfilled exit opens a position of its own, and its trade has that exit as the entry (before, that trade read as virtual and the panel
+		// left its real result out).
 		private DateTime teleStateAt = DateTime.MinValue; private bool teleVirt = true; private string teleStateKey = "";
+		private MarketPosition teleStartMp = MarketPosition.Flat;
 		private readonly Dictionary<string, bool> teleEntryHist = new Dictionary<string, bool>();	// one small entry per live fill; a strategy instance lives days, not years
 		private static readonly object teleLock = new object();
 		private static string TeleName(string s)
@@ -517,13 +522,14 @@ namespace NinjaTrader.NinjaScript.Strategies
 			int h = HwQty(mult);
 			return noBoost || h <= q ? q : h;
 		}
-		// the strategy's own position went flat in real time: from here on its entries reach the account (WaitUntilFlat keeps it virtual until then)
+		// the strategy's own position reached or crossed flat in real time: from here on its entries reach the account (WaitUntilFlat keeps it virtual until then)
 		private void TeleFlat(MarketPosition mp)
 		{
-			if (!PanelTelemetry || State != State.Realtime || mp != MarketPosition.Flat) return;
-			teleVirt = false;
+			if (!PanelTelemetry || State != State.Realtime) return;
+			if (mp != teleStartMp) teleVirt = false;	// flat, or the other side: a reversal in one execution never reports Flat (r4)
 		}
-		// an entry execution filled in real time: remember whether the strategy was still virtual (the closed trade reads it back, see TeleTrade)
+		// an execution filled in real time (an entry, or an exit that may open a position, see above): remember whether the strategy was still
+		// virtual (the closed trade reads it back, see TeleTrade)
 		private void TeleEntry(Execution e)
 		{
 			if (!PanelTelemetry || State != State.Realtime || e == null) return;
@@ -704,6 +710,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				Log(string.Format("LIVE on {0} | profile {1} | contracts {2} | prop {3} | max open contracts {4} | account sync guard {5} | IgnoreOverfill {6}", Instrument.FullName, Profile, Contracts, PropMode, MaxOpenContracts, AccountSyncGuard ? "on" : "off", IgnoreOverfill));
 				bool waitFlat = StartBehavior.ToString().StartsWith("WaitUntilFlat");	// WaitUntilFlat and WaitUntilFlatSynchronizeAccount
 				teleVirt = waitFlat && Position.MarketPosition != MarketPosition.Flat;	// panel telemetry: with a position carried from the loaded history the strategy stays virtual until it has been flat once
+				teleStartMp = Position.MarketPosition;	// panel telemetry: while virtual the position can only grow or shrink on this side; any other value means it reached or crossed flat
 				if (!waitFlat)
 					Warn("nqm_startbeh", string.Format("NQMaster | WARNING: Start behavior is {0}, not 'Wait until flat' (the default). With a position carried from the loaded history its orders go to the account at once, whatever the account holds, and the panel marks that trade as virtual.", StartBehavior));
 				Tele("start", string.Format(CultureInfo.InvariantCulture, "\"instrument\":{0},\"profile\":\"{1}\",\"contracts\":{2},\"mode\":\"{3}\",\"preset\":\"{4}\",\"start\":{5},\"dd\":{6},\"target\":{7},\"payout_at\":{8},\"sim\":{9}",
@@ -2599,6 +2606,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				Tele("fill", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"px\":{3},\"hist\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleVirt ? "true" : "false"));
 				return;
 			}
+			TeleEntry(execution);	// panel telemetry only: an overfilled exit opens a position and is the entry of that trade (r4)
 			Mod exitMod = BySig(execution.Order.FromEntrySignal);
 			if (exitMod != null)
 			{

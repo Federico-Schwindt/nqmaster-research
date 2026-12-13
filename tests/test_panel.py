@@ -314,6 +314,18 @@ class Ingest(PanelCase):
         st = I.scan(self.store, self.nt)
         self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n, SUM(pnl) AS p FROM trades")[0]), (0, {"n": 1, "p": 38.1}))
 
+    def test_two_instances_across_local_midnight_keep_both_trades(self):
+        # r4: dos instancias en la misma cuenta, la misma operación; una escribe el cierre a las 23:59:59 locales y la otra a las 00:00:01,
+        # cada una en el archivo de su día. Son dos operaciones reales (la cuenta tuvo 2 contratos) y se descartaba una
+        tr = dict(TRADE, in_et="2026-12-09 21:30:00", out_et="2026-12-09 21:59:58")
+        self.write([line("2026-12-10T02:59:59Z", "trade", **tr)], name="SIM-1_20261209.jsonl")
+        self.write([line("2026-12-10T03:00:01Z", "trade", **tr)], name="SIM-1_20261210.jsonl")
+        st = I.scan(self.store, self.nt)
+        self.assertEqual((st["trades"], self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"]), (2, 2))
+        shutil.copy(self.tele("SIM-1_20261210.jsonl"), self.tele("SIM-1_20261211.jsonl"))   # una copia (mismas líneas, mismo segundo) sigue sin sumar
+        self.assertEqual(I.scan(self.store, self.nt)["trades"], 0)
+        self.assertEqual(self.store.q("SELECT COUNT(*) AS n FROM trades")[0]["n"], 2)
+
     def test_a_copy_with_a_valid_name_does_not_repeat_the_events(self):
         self.day(); I.scan(self.store, self.nt)
         n0 = self.store.q("SELECT COUNT(*) AS n FROM events")[0]["n"]
@@ -1009,12 +1021,48 @@ class DayPlan(PanelCase):
         p = DP.build(self.store, now=self.at("2026-12-08T16:33:00Z"))
         self.assertEqual(({r["sig"]: r["status"] for r in p["rows"]}["MOM11"], p["armed"]), ("abierta", 22))
         self.assertEqual(p["traded"], {"n": 1, "pnl": 38.1})                             # abierta no es operada: todavía no tiene resultado
-        more(line("2026-12-08T16:50:00Z", "trade", **{**TRADE, "sig": "MOM11", "in_et": "2026-12-08 11:31:00", "out_et": "2026-12-08 11:50:00"}),
+        more(line("2026-12-08T16:50:00Z", "trade", **{**TRADE, "sig": "MOM11", "qty": 2, "pnl": 76.2, "in_et": "2026-12-08 11:31:00", "out_et": "2026-12-08 11:50:00"}),
              line("2026-12-08T16:50:01Z", "state", **{**STATE, "contracts": 2}))
         self.assertEqual(row("2026-12-08T16:51:00Z")["status"], "operó")
         # una entrada virtual (la estrategia todavía esperaba quedar plana) no abre nada en la cuenta
         more(line("2026-12-08T16:52:00Z", "fill", sig="VOLB", dir=1, qty=2, px=21500.25, hist=True))
         self.assertNotEqual({r["sig"]: r["status"] for r in DP.build(self.store, now=self.at("2026-12-08T16:53:00Z"))["rows"]}["VOLB"], "abierta")
+
+    def test_r4_setup_status_counts_quantity_per_setup(self):
+        # r4: el estado de cada setup se decidía por su último evento y por si TODA la cuenta estaba plana
+        self.normal_day()
+        flat, held = {**STATE, "contracts": 2, "pos": 0, "spos": 0}, {**STATE, "contracts": 2, "pos": 2, "spos": 2}
+        more = lambda *ls: (self.write(list(ls), name="SIM-1_20261208.jsonl", mode="a"), I.scan(self.store, self.nt))
+        plan = lambda now: DP.build(self.store, now=self.at(now))
+        st = lambda p: {r["sig"]: r["status"] for r in p["rows"]}
+        # 1) entrada real; se reactiva con la posición abierta: vuelve del historial y cierra virtual. La entrada real no tuvo cierre anotado
+        more(line("2026-12-08T16:31:00Z", "fill", sig="MOM11", dir=1, qty=2, px=21500.25, hist=False), line("2026-12-08T16:32:00Z", "state", **held),
+             line("2026-12-08T16:40:00Z", "state", **{**held, "pos": 0}),
+             line("2026-12-08T17:00:00Z", "trade", **{**TRADE, "sig": "MOM11", "qty": 2, "in_et": "2026-12-08 11:31:00", "out_et": "2026-12-08 12:00:00", "hist": True}),
+             line("2026-12-08T17:00:01Z", "state", **flat))
+        p = plan("2026-12-08T17:01:00Z")
+        self.assertEqual(st(p)["MOM11"], "entró")                                         # antes: «virtual», y la entrada real desaparecía
+        self.assertIn("Entradas de hoy sin cierre anotado: MOM11", [f["title"] for f in p["flags"]])
+        # 2) salida parcial: entra con 2, el objetivo sale por 1 y queda 1 abierto: sigue abierta aunque ya tenga una operación
+        more(line("2026-12-08T18:02:00Z", "fill", sig="VW13", dir=1, qty=2, px=21500.25, hist=False), line("2026-12-08T18:02:30Z", "state", **held),
+             line("2026-12-08T18:10:00Z", "exit", sig="VW13", name="Profit target", qty=1, px=21520.25),
+             line("2026-12-08T18:10:01Z", "trade", **{**TRADE, "sig": "VW13", "in_et": "2026-12-08 13:02:00", "out_et": "2026-12-08 13:10:00"}),
+             line("2026-12-08T18:10:02Z", "state", **{**held, "pos": 1, "spos": 1}))
+        self.assertEqual(st(plan("2026-12-08T18:11:00Z"))["VW13"], "abierta")                # antes: «operó» con un contrato abierto
+        more(line("2026-12-08T18:20:00Z", "exit", sig="VW13", name="Stop loss", qty=1, px=21500.25),
+             line("2026-12-08T18:20:01Z", "trade", **{**TRADE, "sig": "VW13", "pnl": -1.9, "in_et": "2026-12-08 13:02:00", "out_et": "2026-12-08 13:20:00"}),
+             line("2026-12-08T18:20:02Z", "state", **flat))
+        self.assertEqual(st(plan("2026-12-08T18:21:00Z"))["VW13"], "operó")
+        more(line("2026-12-08T18:24:00Z", "fill", sig="VW13", dir=1, qty=1, px=21500.25, hist=False), line("2026-12-08T18:25:00Z", "state", **held),
+             line("2026-12-08T18:28:00Z", "state", **flat))
+        self.assertEqual(st(plan("2026-12-08T18:29:00Z"))["VW13"], "entró")                 # la segunda entrada sin cierre se ve aunque antes haya operado
+        # 3) su propia salida lo cierra aunque otro módulo siga con posición; sin la línea de la operación, al minuto figura «entró»
+        more(line("2026-12-08T18:30:00Z", "fill", sig="VOLB", dir=1, qty=1, px=21500.25, hist=False),
+             line("2026-12-08T18:31:00Z", "fill", sig="CRT11", dir=1, qty=1, px=21500.25, hist=False), line("2026-12-08T18:31:30Z", "state", **held),
+             line("2026-12-08T18:40:00Z", "exit", sig="VOLB", name="Profit target", qty=1, px=21520.25),
+             line("2026-12-08T18:40:01Z", "state", **{**held, "pos": 1, "spos": 1}))
+        s1 = st(plan("2026-12-08T18:40:30Z")); self.assertEqual((s1["VOLB"], s1["CRT11"]), ("abierta", "abierta"))      # la operación llega enseguida
+        s2 = st(plan("2026-12-08T18:42:00Z")); self.assertEqual((s2["VOLB"], s2["CRT11"]), ("entró", "abierta"))
 
     def test_an_entry_without_its_close_and_a_virtual_one(self):
         self.normal_day()
@@ -1707,6 +1755,50 @@ class Verify(PanelCase):
                 r[3]["mode"] = "Off"
         self.put(rows)
         self.assertEqual(self.check("Límite")["level"], "nd")
+
+    def test_r4_false_alarms_and_false_passes(self):
+        # r4 (revisión adversarial del 13-dic): casos reales que el verificador leía mal
+        # 1) la receta de la guía: entra real, se reactiva con la posición abierta, la posición vuelve del historial y cierra virtual. La marca está bien
+        rows = self.rows()[:3] + [("2026-12-09T15:%02d:01Z" % m, "state", "SIM-1", dict(FULL, pos=1, spos=1, un=10.0)) for m in range(5, 10)]
+        rows += [("2026-12-09T15:12:00Z", "start", "SIM-1", dict(START))]
+        rows += [("2026-12-09T15:%02d:01Z" % m, "state", "SIM-1", dict(FULL, pos=0, spos=1, un=10.0)) for m in range(12, 40)]
+        rows += [("2026-12-09T15:40:01Z", "trade", "SIM-1", dict(TRADE, hist=True)), ("2026-12-09T15:40:02Z", "state", "SIM-1", dict(FULL, eq=25338.6)),
+                 ("2026-12-09T15:45:00Z", "state", "SIM-1", dict(FULL, eq=25338.6))]
+        self.put(rows)
+        self.assertEqual(self.check("Entradas")["level"], "ok"); self.assertEqual(self.check("Marca")["level"], "ok")
+        self.assertEqual(self.check("Posición")["level"], "warn")                                 # lo que sí dice: siguió una posición virtual
+        # 2) una ejecución que llega 40 min tarde (NinjaTrader desconectado) con otra que coincide: aviso, no «no operes»
+        rows = self.rows()
+        rows[-3] = ("2026-12-09T16:20:01Z", "trade", "SIM-1", rows[-3][3])
+        rows += [("2026-12-09T16:50:00Z", "fill", "SIM-1", dict(sig="VW13", dir=1, qty=1, px=21510.0, hist=False)),
+                 ("2026-12-09T17:00:01Z", "trade", "SIM-1", dict(TRADE, sig="VW13", in_et="2026-12-09 11:50:00", out_et="2026-12-09 12:00:00", hist=False))]
+        rows.sort(key=lambda r: r[0]); self.put(rows)
+        c = self.check("Hora")
+        self.assertEqual(c["level"], "warn"); self.assertIn("1 de 2", c["title"]); self.assertIn("desconectado", c["detail"])
+        rows[-1][3].update(in_et="2026-12-09 12:50:00", out_et="2026-12-09 13:00:00"); self.put(rows)
+        self.assertEqual(self.check("Hora")["level"], "fail")                                     # las dos corridas: la zona horaria sí
+        # 3) el aviso de Start behavior de una activación anterior no tapa la FALLA de hoy
+        rows = self.rows(); rows[-3][3]["hist"] = True; rows[2][3]["hist"] = True
+        rows[:0] = [("2026-12-08T14:59:58Z", "warn", "SIM-1", dict(id="nqm_startbeh", msg="NQMaster | WARNING: Start behavior is ImmediatelySubmit")),
+                    ("2026-12-08T14:59:59Z", "start", "SIM-1", dict(START)), ("2026-12-08T15:00:00Z", "state", "SIM-1", dict(FULL))]
+        self.put(rows)
+        c = self.check("Marca"); self.assertEqual(c["level"], "fail"); self.assertIn("no la está contando", c["detail"])
+        # 4) una comisión chica sin descontar en una sola operación ya no entra en la tolerancia (con $1 de tolerancia pasaba hasta una de $1)
+        rows = self.rows(); rows[-3][3]["comm"] = 0.5; rows[-1][3]["eq"] = rows[-2][3]["eq"] = 25300.5 + 38.1 - 0.5
+        self.put(rows)
+        self.assertIn("no trae descontada la comisión", self.check("Saldo")["title"])
+        # 5) el límite de pérdida que baja al reactivar (pico perdido): avisa, no «nunca bajó»
+        rows = self.rows() + [("2026-12-09T16:00:00Z", "start", "SIM-1", dict(START)),
+                              ("2026-12-09T16:00:01Z", "state", "SIM-1", dict(FULL, eq=25338.6, thr=24000))]
+        self.put(rows)
+        c = self.check("Límite"); self.assertEqual(c["level"], "warn"); self.assertIn("al reactivar", c["title"]); self.assertIn("PropPeakOverride", c["detail"])
+        # 6) un archivo dañado (pos no entero) no tumba al verificador: lo informa
+        rows = self.rows()
+        for r in rows[5:10]:
+            r[3]["pos"] = 1.5
+        self.put(rows)
+        self.assertEqual(self.check("Tipos")["level"], "fail")
+        self.assertIn("1.5", self.check("Posición de la cuenta")["detail"])
 
     def test_accounts_days_and_the_demo(self):
         self.put(self.rows()); self.put(self.rows("SIM-2"), "SIM-2_20261209.jsonl")

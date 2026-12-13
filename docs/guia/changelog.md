@@ -2,6 +2,47 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: cuarta revisión adversarial del panel y de la telemetría (r4)
+
+> Sección agregada el 2026-12-13. La revisión r4 la hizo un agente con scripts propios sobre una copia del repo; está archivada en `docs/experimentos/revisiones/panel_2026-12-13_r4/`. El arreglo de la base ocupada (sección siguiente) salió de la misma revisión.
+
+### Estrategia (`NQMaster.cs`, solo la telemetría)
+- **Sobrellenado.** Antes solo se recordaba la fase (virtual o real) de las ejecuciones de entrada de los módulos. Una salida sobrellenada abre una posición y NinjaTrader usa esa salida como entrada de la operación nueva: esa operación salía virtual y el panel no contaba su resultado (el aplanado de emergencia). Ahora se recuerda cada ejecución. Que NinjaTrader arme así la operación es inferido de su ayuda, no visto.
+- **Cruce del plano.** La ayuda de NinjaTrader dice que con *Wait until flat* la estrategia deja de ser virtual cuando su posición "llega **o cruza**" el plano. Una vuelta en una sola ejecución nunca informa Flat, y la telemetría seguía marcando virtual todo lo que venía después. Ahora la fase virtual termina en cuanto la posición es cualquier cosa distinta del lado que traía al activarse.
+- No cambia nada de lo que opera la estrategia: solo la marca `hist` de las líneas que lee el panel. Stub de sintaxis bien; tests con mono sobre dos líneas de tiempo nuevas (vuelta en una ejecución, salida sobrellenada en tiempo real); 4 mutaciones probadas, 4 detectadas.
+
+### Verificador (`python -m nqpanel verificar`)
+- **Reactivar con una posición abierta** (la receta de la guía) daba una FALLA falsa en "Entradas y cierres": ahora cada activación empieza de cero.
+- **Un aviso `nqm_startbeh` de una activación anterior** ya no tapa la FALLA de hoy: el aviso cuenta solo para la activación que lo escribió (dentro de los 10 s del arranque).
+- **"Límite de pérdida"** avisa si el límite bajó **al reactivar** la estrategia (el archivo `nqmaster_prop_<cuenta>.txt` se perdió o `PropPeakOverride` quedó mal cargado). Antes solo comparaba dentro de una misma activación y decía "nunca bajó".
+- **"Hora de Nueva York":** un cierre escrito mucho después de pasar (NinjaTrader desconectado) ya no da FALLA si es la minoría de las operaciones: queda un aviso. Una diferencia de horas enteras sigue siendo FALLA.
+- **"Saldo contra operaciones":** la tolerancia bajó de $1 a $0,25. Una comisión de $1 que no se descontaba pasaba como "coinciden".
+- **Una posición no entera** en una foto ya no corta el verificador con una traza: sale FALLA en "Tipos".
+- Las FALLAS "contada como real con la entrada anterior a la activación" y "contada como real con la cuenta plana" ahora explican el caso de dos instancias en la misma cuenta, que el verificador no puede distinguir: **una sola instancia de NQMaster por cuenta**.
+
+### Plan del día
+- El estado de cada setup sale de sus propias cantidades (entradas reales menos salidas del mismo setup). Antes miraba el último evento del setup y la posición de toda la cuenta, y fallaba en tres casos:
+  - una entrada real seguida de un cierre virtual (al reactivar) salía "virtual" y escondía la entrada real;
+  - una salida parcial salía "operó" con un contrato todavía abierto;
+  - un setup ya cerrado seguía "abierta" mientras otro módulo tenía posición.
+- Sin la línea de la operación cerrada, un setup pasa a "entró" con la cuenta plana o 60 s después de su última salida.
+
+### Lectura de la telemetría
+- **Dos instancias en la misma cuenta** con los cierres a los dos lados de la medianoche local: la segunda operación se descartaba como si fuera una copia. Ahora la repetida se descarta solo si viene de un archivo reemplazado o de otro archivo que tiene esa misma línea en el mismo segundo.
+- **Un solo archivo ilegible** con el resto al día ya no da el error "El panel dejó de leer NinjaTrader" (queda el aviso "no pudo guardar parte de la telemetría"). Si no se puede leer ningún archivo, o la base está tomada, el error sigue saliendo.
+
+### Lo que queda abierto (documentado, sin arreglar)
+- Con dos instancias en la misma cuenta el verificador sigue dando FALLA en algunos casos. La regla es una instancia por cuenta.
+- Una operación virtual de menos de 2 minutos contada como real pasa el verificador: hace falta ver la posición en dos fotos.
+- Plan del día: un setup que cierra sin evento de salida mientras otro sigue abierto queda "abierta" hasta que la cuenta queda plana. Una foto plana sellada antes del fill da "entró"; exige una carrera entre hilos que NinjaTrader probablemente no permite.
+- Una copia con nombre válido (`<cuenta>_<fecha>.jsonl`) leída antes que el original se queda con las operaciones. Exige copiarla a mano con ese nombre.
+- Si un cambio de formato rompiera todas las líneas, la salud diría "ok": las líneas rotas se cuentan aparte. Inferido del código, sin script.
+- `research/mine/propcycle.py` no tiene `LucidConsistencyPct`: la paridad de PropCycle con ese parámetro distinto de 0 no está probada.
+
+### Pruebas
+- Tests nuevos: `Verify.test_r4_false_alarms_and_false_passes`, `DayPlan.test_r4_setup_status_counts_quantity_per_setup`, `Ingest.test_two_instances_across_local_midnight_keep_both_trades`, `Background.test_one_unreadable_file_is_not_a_stopped_reader` y los casos 8, 8b y 9 de `TelemetryMono.test_virtual_mark_on_timelines`.
+- Mutaciones: verificador 6 de 6, plan del día 6 de 6, lectura 4 de 4, estrategia 4 de 4. Tests del panel: 168 (124 + 36 + 8). `bash tools/run_tests.sh --rapido`: 188 bien, 1 omitido (el SHA de los datos).
+
 ## 2026-12-13: con la base ocupada por otro programa, el panel se congelaba y Pausar daba error
 
 > Sección agregada el 2026-12-13. Lo encontró la cuarta revisión adversarial del panel (r4) con una segunda conexión real a la base, no con un mock.

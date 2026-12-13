@@ -41,6 +41,10 @@ GAP_FLAT_S, GAP_OPEN_S = 400, 150                                # la estrategia
 CLOCK_S, ZONE_S = 180, 1500                                      # una operación se escribe en el minuto en que cierra; más de 25 minutos ya no es un reloj corrido, es la zona horaria
 SETTLE_S = 90                                                    # el efectivo de una cuenta real tarda en reflejar un cierre: una foto tan cerca de un cierre no sirve de extremo
 START_SLACK_S = 120                                              # margen entre el reloj de la PC y la hora de las ejecuciones al comparar una entrada con la activación
+WARN_AT_START_S = 10                                             # la estrategia escribe el aviso de Start behavior justo antes del evento start de esa activación
+BAL_TOL = 0.25                                                   # saldo contra operaciones: los dos salen de las mismas ejecuciones, al centavo. Con 1,0 una comisión de $1 sin descontar pasaba (r4)
+TWO_INST = (" Si corrés dos instancias de NQMaster en la misma cuenta, este chequeo no sirve: la activación de una corta la de la otra en estos "
+            "archivos. El runbook usa una sola instancia por cuenta.")
 RESEARCH_COMM = 1.90                                             # comisión por contrato, ida y vuelta, de la investigación
 PROP_ONLY = ("thr", "peak", "day0", "best")                      # sin modo prop la estrategia no los calcula: pueden venir vacíos
 LABEL = {"ok": "PASA ", "fail": "FALLA", "warn": "AVISO", "nd": "S/D  "}
@@ -119,6 +123,11 @@ def _sessions(rows: list) -> list[list]:
             out.append([])
         out[-1].append(r)
     return [s for s in out if s]
+
+
+def _num(v) -> str:
+    """Un entero con signo; cualquier otra cosa tal como vino (un archivo dañado no puede tumbar al verificador: r4)."""
+    return f"{v:+d}" if isinstance(v, int) and not isinstance(v, bool) else repr(v)
 
 
 def _closed_between(a: int, b: int) -> bool:
@@ -256,7 +265,7 @@ def check_account(acct: str, a: dict) -> list[dict]:
         if hard:
             c = hard[0]
             add("fail", f"Posición de la cuenta y de la estrategia: distintas en {sum(len(x) for x in hard)} fotos seguidas",
-                f"Desde {_et(c[0][0])} ET la cuenta tiene {c[0][2].get('pos'):+d} y la estrategia {c[0][2]['spos']:+d}. Una orden manual, otra estrategia en la "
+                f"Desde {_et(c[0][0])} ET la cuenta tiene {_num(c[0][2].get('pos'))} y la estrategia {_num(c[0][2]['spos'])}. Una orden manual, otra estrategia en la "
                 "misma cuenta o una posición que quedó de antes: revisalo en NinjaTrader antes de seguir.")
         elif soft:
             c = soft[0]
@@ -274,16 +283,20 @@ def check_account(acct: str, a: dict) -> list[dict]:
         open_q: dict[str, int] = {}
         last_hist: dict[str, object] = {}
         orphan, mixed = [], []
-        first = rows[0][0]
+        t_on = rows[0][0]
         for ts, ev, o, _, _ in rows:
-            if ev == "fill" and isinstance(o.get("qty"), int):
+            if ev == "start":
+                # una activación nueva arranca sin nada propio abierto: lo que traiga del historial es virtual y su cierre sale hist:true. Sin
+                # este reinicio, la receta de la guía (reactivar con la posición abierta) daba FALLA de marca mezclada (r4)
+                open_q.clear(); last_hist.clear(); t_on = ts
+            elif ev == "fill" and isinstance(o.get("qty"), int):
                 s = str(o.get("sig"))
                 open_q[s] = open_q.get(s, 0) + o["qty"]
                 last_hist[s] = o.get("hist")
             elif ev == "trade" and isinstance(o.get("qty"), int):
                 s = str(o.get("sig"))
                 try:
-                    before = playback or utc_ms_from_et(str(o.get("in_et"))) < first
+                    before = playback or utc_ms_from_et(str(o.get("in_et"))) < t_on - START_SLACK_S * 1000
                 except (ValueError, TypeError):
                     before = False
                 if open_q.get(s, 0) < o["qty"]:
@@ -321,7 +334,7 @@ def check_account(acct: str, a: dict) -> list[dict]:
             seg.append((flat[-1][2]["eq"] - flat[0][2]["eq"], sum(r[2]["pnl"] for r in tr), sum(r[2].get("comm") or 0 for r in tr if _fin(r[2].get("comm") or 0)), len(tr), flat[0][0]))
     if seg:
         d_eq, pnl, comm, k = sum(x[0] for x in seg), sum(x[1] for x in seg), sum(x[2] for x in seg), sum(x[3] for x in seg)
-        tol = max(1.0, 0.02 * k)
+        tol = max(BAL_TOL, 0.02 * k)
         base = f"Entre fotos planas el saldo cambió {_usd(d_eq)} y las {k} operaciones {'de la estrategia' if sim else 'reales'} suman {_usd(pnl)}"
         if abs(d_eq - pnl) <= tol:
             add("ok", "Saldo contra operaciones: coinciden", base + (". En simulación la estrategia arma el saldo con sus propias operaciones: esto prueba que no se perdió "
@@ -342,11 +355,14 @@ def check_account(acct: str, a: dict) -> list[dict]:
     if playback and (trades or fills):
         add("nd", "Marca de lo virtual: en Playback no se puede comparar la hora de las entradas con la de la activación")
     elif trades or fills:
-        wrong_real, wrong_virt = [], []
+        wrong_real, wrong_virt, virt_sb = [], [], []
+        warns_sb = [r[0] for r in by_ev.get("warn", []) if r[2].get("id") == "nqm_startbeh"]
         for s in sessions:
             if s[0][1] != "start":
                 continue
             t0 = s[0][0]
+            # el aviso de Start behavior vale solo para la activación que lo escribió (r4: uno de ayer tapaba la FALLA de hoy)
+            sb = any(abs(t - t0) <= WARN_AT_START_S * 1000 for t in warns_sb)
             flat_at = next((r[0] for r in s if r[1] == "state" and r[2].get("spos") == 0), None)
             for r in s:
                 if r[1] != "trade":
@@ -358,7 +374,7 @@ def check_account(acct: str, a: dict) -> list[dict]:
                 if r[2].get("hist") is not True and t_in < t0 - START_SLACK_S * 1000:
                     wrong_real.append(r)
                 if r[2].get("hist") is True and flat_at is not None and t_in > flat_at + START_SLACK_S * 1000:
-                    wrong_virt.append(r)
+                    (virt_sb if sb else wrong_virt).append(r)
         # una operación marcada real durante la cual todas las fotos muestran a la estrategia con posición y a la cuenta plana (dos o más):
         # es el caso que NinjaTrader no documenta, una orden de entrada ya puesta cuando la estrategia quedó plana por primera vez
         flat_real = []
@@ -370,28 +386,28 @@ def check_account(acct: str, a: dict) -> list[dict]:
             inside = [x for x in states if a < x[0] < b and isinstance(x[2].get("spos"), int) and not isinstance(x[2].get("spos"), bool) and x[2]["spos"] != 0]
             if len(inside) >= 2 and not any(x[2].get("pos") for x in inside):
                 flat_real.append((r, len(inside)))
-        startbeh = [r for r in by_ev.get("warn", []) if r[2].get("id") == "nqm_startbeh"]
         nf = sum(1 for r in fills if r[2].get("hist") is True)
         base = f"{len(real)} operación(es) real(es), {len(virt)} virtual(es); {len(fills) - nf} entrada(s) real(es), {nf} virtual(es)"
         if wrong_real:
             r = wrong_real[0]
             add("fail", f"Marca de lo virtual: {len(wrong_real)} operación(es) contada(s) como real(es) con la entrada anterior a la activación",
-                f"{r[2].get('sig')} entró {r[2].get('in_et')} ET, antes del arranque. Esa posición venía del historial y nunca estuvo en la cuenta. " + base + ".")
+                f"{r[2].get('sig')} entró {r[2].get('in_et')} ET, antes del arranque. Esa posición venía del historial y nunca estuvo en la cuenta. " + base + "." + TWO_INST)
         elif flat_real:
             r, k = flat_real[0]
             add("fail", f"Marca de lo virtual: {len(flat_real)} operación(es) contada(s) como real(es) con la cuenta plana",
                 f"{r[2].get('sig')} ({r[2].get('in_et')} a {str(r[2].get('out_et'))[11:]} ET): en las {k} fotos de ese rato la estrategia tenía la posición y la cuenta no. "
                 "Mirá la pestaña Executions de NinjaTrader: si esa operación no está en la cuenta, fue virtual y el panel la está contando (pasa si la orden "
                 "de entrada ya estaba puesta cuando la estrategia quedó plana por primera vez). Si sí está, hay otra estrategia u órdenes manuales en la "
-                "misma cuenta que la dejaron plana. " + base + ".")
-        elif startbeh:
-            add("warn", "Marca de lo virtual: la estrategia arrancó con un Start behavior distinto de «Wait until flat»",
-                "Con «Immediately submit» una posición que venía del historial manda sus órdenes a la cuenta enseguida, y el panel la marca virtual "
-                "(no la cuenta). Volvé a «Wait until flat», que es el valor por defecto, y activá de nuevo. " + base + ".")
+                "misma cuenta que la dejaron plana. " + base + "." + TWO_INST)
         elif wrong_virt:
             r = wrong_virt[0]
             add("fail", f"Marca de lo virtual: {len(wrong_virt)} operación(es) marcada(s) virtual(es) que entraron con la estrategia ya plana",
                 f"{r[2].get('sig')} entró {r[2].get('in_et')} ET. Esa operación sí fue a la cuenta y el panel no la está contando. " + base + ".")
+        elif warns_sb:
+            add("warn", "Marca de lo virtual: la estrategia arrancó con un Start behavior distinto de «Wait until flat»",
+                "Con «Immediately submit» una posición que venía del historial manda sus órdenes a la cuenta enseguida, y el panel la marca virtual "
+                "(no la cuenta). Volvé a «Wait until flat», que es el valor por defecto, y activá de nuevo. "
+                + (f"En esas activaciones hay {len(virt_sb)} operación(es) marcada(s) virtual(es) que pudieron ir a la cuenta. " if virt_sb else "") + base + ".")
         else:
             add("ok", "Marca de lo virtual: coherente con las activaciones", base + ".")
     else:
@@ -407,7 +423,15 @@ def check_account(acct: str, a: dict) -> list[dict]:
                 pass
         off = [d for d in diffs if abs(d) > ZONE_S]
         skew = [d for d in diffs if CLOCK_S < abs(d) <= ZONE_S]
-        if off:
+        # la zona horaria corre todas las operaciones, casi siempre una hora justa; una escrita antes de su cierre tampoco es un retraso. Una sola
+        # escrita mucho después (NinjaTrader desconectado: la ejecución llega al reconectar) no es la zona (r4: 1 de 2 operaciones daba FALLA)
+        zoneish = [d for d in off if d < 0 or abs(d - 3600 * round(d / 3600)) < 300]
+        late = [d for d in off if d not in zoneish]
+        if off and not zoneish and len(off) * 2 <= len(diffs):
+            add("warn", f"Hora de Nueva York: {len(late)} de {len(diffs)} operaciones se escribieron mucho después de su cierre (la mayor, {max(late) / 60:.0f} min)",
+                "Pasa cuando NinjaTrader estuvo desconectado: la ejecución llega al reconectar con su hora real. Las demás coinciden con el reloj, así "
+                "que la zona horaria está bien. Si se repite en todas, es la zona horaria de NinjaTrader.")
+        elif off:
             m = statistics.median(off)
             add("fail", f"Hora de Nueva York: {len(off)} de {len(diffs)} operaciones cerraron a una hora que no coincide con el reloj",
                 f"Diferencia típica: {m / 60:+.0f} min. " + ("Es una hora justa: zona horaria de NinjaTrader o cambio de horario de verano. " if abs(abs(m) - 3600) < 300 else "")
@@ -464,14 +488,28 @@ def check_account(acct: str, a: dict) -> list[dict]:
     is_lim = lambda r: r[1] == "state" and _fin(r[2].get("thr")) and _fin(r[2].get("eq")) and r[2].get("mode") not in (None, "Off") and r[2]["thr"] > 0
     lim = [r for r in states if is_lim(r)]
     if lim:
-        drops, under = [], []
+        drops, under, react = [], [], []
+        prev = None
         for s in sessions:
             st = [r for r in s if is_lim(r)]
             for p, q in zip(st, st[1:]):
                 if q[2]["thr"] < p[2]["thr"] - 0.5 and q[2].get("start") == p[2].get("start") and q[2].get("mode") == p[2].get("mode"):
                     drops.append(q)
+            # entre la última foto de una activación y la primera de la siguiente: es justo cuando el límite se pierde (archivo nqmaster_prop_*
+            # borrado o de otra PC, PropPeakOverride mal cargado). r4: bajaba 800 al reactivar y decía «nunca bajó»
+            if prev is not None and st and st[0][2]["thr"] < prev[2]["thr"] - 0.5 and st[0][2].get("start") == prev[2].get("start") \
+                    and st[0][2].get("mode") == prev[2].get("mode"):
+                react.append((prev, st[0]))
+            if st:
+                prev = st[-1]
             under += [r for r in st if r[2]["eq"] + (r[2].get("un") if _fin(r[2].get("un")) else 0) < r[2]["thr"]]
-        if drops:
+        if react:
+            p, q = react[0]
+            add("warn", f"Límite de pérdida: bajó al reactivar la estrategia ({len(react)} vez/veces)",
+                f"{_et(q[0])} ET: de {p[2]['thr']:,.0f} a {q[2]['thr']:,.0f}. Si reseteaste la cuenta o empezaste una nueva, es lo esperado. Si no, la "
+                "estrategia perdió el pico del drawdown (archivo nqmaster_prop_<cuenta>.txt borrado o copiado de otra PC, o PropPeakOverride mal cargado) "
+                "y ahora cree que tenés más margen que el que te da la firma: cargá el pico real en PropPeakOverride y reactivá.")
+        elif drops:
             add("warn", f"Límite de pérdida: bajó {len(drops)} vez/veces dentro de la misma activación",
                 f"La primera {_et(drops[0][0])} ET (quedó en {drops[0][2]['thr']:,.0f}). El límite de un drawdown que sigue al saldo no baja: revisá PropPeakOverride / PropThresholdOverride.")
         elif under:
