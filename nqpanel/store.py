@@ -46,6 +46,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_trades_csv ON trades (account, sig, in_et, 
 """
 STATE_ADDED = (("spos", "INTEGER"), ("qty", "INTEGER"), ("q_mom1030", "INTEGER"), ("q_cpi09", "INTEGER"))      # columnas agregadas el 2026-12-12
 TRADE_COLS = "id, account, sig, dir, qty, in_px, out_px, pnl, comm, in_et, out_et, day, exit_name, source"
+# Cuánto espera una lectura o escritura si OTRO programa tiene tomada la base (otra copia del panel, `nqpanel ingest`, un visor de SQLite,
+# una copia de seguridad). Corto a propósito: todo el panel usa una sola conexión detrás de un candado, así que mientras una espera nadie más
+# del panel puede leer; con 30 s la pantalla quedaba congelada casi un minuto por pasada y Pausar devolvía error (revisión r4 del panel).
+# La lectura de NinjaTrader es idempotente: una pasada que no pudo escribir se repite sola 3 s después sin perder nada.
+BUSY_S = 2.0
+OPEN_BUSY_S = 30.0          # al abrir (esquema y migración) sí conviene esperar: es una vez y sin pantalla que congelar
 
 
 def now_ms() -> int:
@@ -60,7 +66,7 @@ class Store:
         self._defer = 0
         # salud del hilo de lectura (lo llena app.Worker). En memoria a propósito: tiene que poder avisar justo cuando la base no deja escribir
         self.ingest_health: dict | None = None
-        self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
+        self._db = sqlite3.connect(str(self.path), check_same_thread=False, timeout=OPEN_BUSY_S)
         self._db.row_factory = sqlite3.Row
         with self._lock:
             self._db.execute("PRAGMA journal_mode=WAL")
@@ -69,6 +75,7 @@ class Store:
             self._migrate()
             self._db.executescript(INDEXES)
             self._db.commit()
+            self._db.execute(f"PRAGMA busy_timeout = {int(BUSY_S * 1000)}")
 
     def _migrate(self) -> None:
         """Lleva una base creada por una versión anterior del panel al esquema actual, sin perder filas."""

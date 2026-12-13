@@ -201,7 +201,11 @@ export function resumenView(root, app) {
     if (live.paused) {
       const btn = h('button', { class: 'btn primary', type: 'button', text: 'Reanudar', onclick: async () => {
         btn.disabled = true;
-        try { await api('resume', { method: 'POST' }); toast('Pausa quitada: NQMaster vuelve a operar.'); await app.pollState(); } catch (e) { toast(errText(e, 'No pude quitar la pausa.'), 'bad'); }
+        try {
+          const r = await api('resume', { method: 'POST' });
+          if (r && r.warning) toast(r.warning, 'bad'); else toast('Pausa quitada: NQMaster vuelve a operar.');
+          await app.pollState();
+        } catch (e) { toast(errText(e, 'No pude quitar la pausa.'), 'bad'); }
         btn.disabled = false;
       } });
       const ack = live.pause_ack || {};

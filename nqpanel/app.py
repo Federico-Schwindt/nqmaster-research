@@ -17,6 +17,7 @@ import math
 import os
 import secrets
 import shutil
+import sqlite3
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -524,10 +525,17 @@ def create_app(store: Store | None = None, token: str | None = None, background:
             I.set_pause(nt_dir(), True, "el panel (humano)", reason, s["pause_file"])
         except OSError as e:
             raise HTTPException(409, f"no pude crear el archivo de pausa: {e}") from None
-        store.decision("human", "pausar", {"reason": reason}, reason, True)
-        store.event("warn", "panel", "Pausa pedida desde el panel" + (f": {reason}" if reason else ""))
         out = {"paused": True}
-        saved = store.get("pause_file")
+        # La pausa ya está puesta: el archivo existe y NQMaster lo lee en la barra siguiente. Si la base está tomada por otro programa, anotarla
+        # falla, pero eso no puede volver como un error (r4: devolvía 500 tras 87 s y la persona creía que no había pausado).
+        try:
+            store.decision("human", "pausar", {"reason": reason}, reason, True)
+            store.event("warn", "panel", "Pausa pedida desde el panel" + (f": {reason}" if reason else ""))
+            saved = store.get("pause_file")
+        except sqlite3.Error as e:
+            saved = None
+            out["warning"] = (f"La pausa quedó puesta (el archivo {s['pause_file']} existe), pero no pude anotarla en el historial del panel porque "
+                              f"la base está ocupada por otro programa ({e}). No hace falta volver a pausar.")
         if saved is not None and ST.pause_name_error(saved):      # el nombre guardado no sirve: la pausa se creó con el nombre por defecto
             out["warning"] = (f"El nombre guardado del archivo de pausa no es válido; la pausa se creó como {s['pause_file']}. Si en NQMaster cambiaste el "
                               "parámetro PauseFile, la estrategia no la va a ver: corregí el nombre en Ajustes y volvé a pausar.")
@@ -540,15 +548,28 @@ def create_app(store: Store | None = None, token: str | None = None, background:
             I.set_pause(nt_dir(), False, "el panel (humano)", "", s["pause_file"])
         except OSError as e:
             raise HTTPException(409, f"no pude borrar el archivo de pausa: {e}") from None
-        store.decision("human", "reanudar", {}, "", True)
-        store.event("info", "panel", "Pausa quitada desde el panel")
-        return ok({"paused": False})
+        out = {"paused": False}
+        try:                                                       # igual que al pausar: el archivo ya no está, eso es lo que cuenta
+            store.decision("human", "reanudar", {}, "", True)
+            store.event("info", "panel", "Pausa quitada desde el panel")
+        except sqlite3.Error as e:
+            out["warning"] = (f"La pausa quedó quitada (el archivo {s['pause_file']} ya no está), pero no pude anotarlo en el historial del panel "
+                              f"porque la base está ocupada por otro programa ({e}).")
+        return ok(out)
 
     app.include_router(api)
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException):
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+    @app.exception_handler(sqlite3.OperationalError)
+    async def db_error(_: Request, exc: sqlite3.OperationalError):
+        msg = str(exc)
+        if "locked" in msg.lower() or "busy" in msg.lower():      # otra copia del panel, `nqpanel ingest`, un visor de SQLite o una copia de seguridad
+            return JSONResponse({"detail": "La base del panel está ocupada por otro programa (otra ventana del panel, una copia de seguridad o un "
+                                           "visor de SQLite). No se guardó nada: probá de nuevo en unos segundos."}, status_code=503)
+        return JSONResponse({"detail": f"falla de la base del panel: {msg}"}, status_code=500)
 
     app.mount("/", StaticFiles(directory=str(STATIC), html=True), name="static")
     return app

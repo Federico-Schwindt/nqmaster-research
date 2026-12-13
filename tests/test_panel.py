@@ -240,6 +240,31 @@ class Ingest(PanelCase):
             st = I.scan(self.store, self.tmp / "no existe")              # lo mismo cuando la carpeta no está
             self.assertEqual((st["ok"], st["errors"]), (False, 1))
 
+    def test_a_database_held_by_another_program_does_not_freeze_the_panel(self):
+        # r4: con la base tomada de verdad por otro programa, cada escritura esperaba 30 s con el candado del panel tomado. Nadie más del panel
+        # podía leer mientras tanto: la pantalla quedaba congelada casi un minuto por pasada. Acá la toma una segunda conexión real, no un mock.
+        import sqlite3, time
+        from nqpanel import store as S
+        self.assertLessEqual(S.BUSY_S, 5.0)
+        self.assertEqual(list(self.store.q("PRAGMA busy_timeout")[0].values())[0], int(S.BUSY_S * 1000))     # la espera corta es la que rige
+        self.day()
+        other = sqlite3.connect(str(self.store.path), isolation_level=None, timeout=0); self.addCleanup(other.close)
+        other.execute("BEGIN IMMEDIATE")
+        try:
+            t = time.monotonic(); st = I.scan(self.store, self.nt); took = time.monotonic() - t
+            self.assertEqual(st["trades"], 0); self.assertIn("locked", st["last_error"])
+            self.assertLess(took, 2 * S.BUSY_S + 3)                     # una espera por la pasada y otra por el latido, no 30 s cada una
+            t = time.monotonic(); self.store.q("SELECT COUNT(*) AS n FROM files")
+            self.assertLess(time.monotonic() - t, 1.0)                  # leer no espera: la base está en modo WAL
+            t = time.monotonic()
+            with self.assertRaises(sqlite3.OperationalError):
+                self.store.set("prueba", 1)
+            self.assertLess(time.monotonic() - t, S.BUSY_S + 2)
+        finally:
+            other.execute("ROLLBACK")
+        st = I.scan(self.store, self.nt)                                 # suelta la base, la pasada siguiente lee todo sin perder nada
+        self.assertEqual((st["errors"], st["trades"]), (0, 1))
+
     def test_the_text_log_reader_fails_the_same_way(self):
         # el respaldo por log de texto tiene las mismas dos redes que la telemetría: un dato raro se saltea, una falla del lector no avanza el archivo
         import sqlite3

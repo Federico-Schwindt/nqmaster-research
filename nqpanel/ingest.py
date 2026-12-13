@@ -321,7 +321,7 @@ def scan(store: Store, nt: Path) -> dict:
         return stats
     tele = nt / TELE_DIR
     stems = set()
-    busy = False                             # la base está tomada por otro: no tiene sentido esperar 30 s por cada archivo que falta
+    busy = False                             # la base está tomada por otro: no tiene sentido esperar (store.BUSY_S) por cada archivo que falta
     if tele.is_dir():
         for p in sorted(tele.glob("*.jsonl")):
             if not TELE_NAME_RE.match(p.name):

@@ -278,6 +278,58 @@ class Control(ApiCase):
             self.assertEqual(self.c.post("/api/import", json=body).status_code, 422, body)
 
 
+class BusyDatabase(ApiCase):
+    """r4: la base tomada por otro programa (otra ventana del panel, `nqpanel ingest`, un visor de SQLite). Una segunda conexión real la toma."""
+
+    def hold(self):
+        import sqlite3
+        other = sqlite3.connect(str(self.store.path), isolation_level=None, timeout=0); self.addCleanup(other.close)
+        other.execute("BEGIN IMMEDIATE")
+        return other
+
+    def test_the_view_and_the_pause_keep_working(self):
+        import time
+        from nqpanel import store as S
+        other = self.hold()
+        try:
+            t = time.monotonic(); r = self.c.get("/api/state")
+            self.assertEqual(r.status_code, 200); self.assertLess(time.monotonic() - t, S.BUSY_S + 3)    # antes: hasta 59 s
+            t = time.monotonic(); r = self.c.post("/api/pause", json={"reason": "prueba"})
+            self.assertLess(time.monotonic() - t, 2 * S.BUSY_S + 3)                                      # antes: 87 s
+            self.assertEqual(r.status_code, 200)                         # antes: 500, con la pausa puesta igual
+            b = r.json()
+            self.assertTrue(b["paused"]); self.assertIn("quedó puesta", b["warning"]); self.assertIn("No hace falta volver a pausar", b["warning"])
+            self.assertTrue((self.nt / "pause_trading.txt").exists())
+            r = self.c.get("/api/state")
+            self.assertEqual(r.status_code, 200); self.assertTrue(r.json()["live"]["paused"])
+            r = self.c.post("/api/settings", json={"key": "llm_every_hours", "value": 6})                 # un cambio que sí depende de la base
+            self.assertEqual(r.status_code, 503); self.assertIn("ocupada por otro programa", r.json()["detail"])
+            r = self.c.post("/api/resume")
+            self.assertEqual(r.status_code, 200); self.assertFalse(r.json()["paused"]); self.assertIn("quedó quitada", r.json()["warning"])
+            self.assertFalse((self.nt / "pause_trading.txt").exists())
+        finally:
+            other.execute("ROLLBACK")
+        self.assertEqual(self.c.post("/api/pause", json={}).json(), {"paused": True})        # con la base libre, sin aviso
+        self.assertEqual([d["action"] for d in self.store.q("SELECT action FROM decisions WHERE actor='human'")], ["pausar"])
+        self.assertNotEqual(ST.load(self.store)["llm_every_hours"], 6)                       # el 503 no guardó nada
+
+    def test_a_reader_pass_does_not_hold_the_panel(self):
+        import time
+        from nqpanel import store as S
+        w = self.A.Worker(self.store)
+        self.write([line("2026-12-09T16:00:01Z", "trade", **{**TRADE, "sig": "VW13", "out_et": "2026-12-09 11:00:00"})], mode="a")
+        other = self.hold()
+        try:
+            t = time.monotonic(); w.tick()
+            self.assertLess(time.monotonic() - t, 3 * S.BUSY_S + 3)     # antes: casi un minuto con el candado del panel tomado
+            self.assertEqual(w.health["streak"], 1); self.assertIn("locked", w.health["error"])
+        finally:
+            other.execute("ROLLBACK")
+        w.tick()
+        self.assertEqual((w.health["streak"], w.health["error"]), (0, ""))
+        self.assertEqual(self.c.get("/api/trades").json()["total"], 2)  # la operación que llegó con la base tomada entró en la pasada siguiente
+
+
 class SupervisorApi(ApiCase):
     def test_off_dry_and_run(self):
         self.assertEqual(self.c.post("/api/supervisor/run", json={}).status_code, 409)             # apagado

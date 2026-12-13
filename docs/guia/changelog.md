@@ -2,6 +2,20 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: con la base ocupada por otro programa, el panel se congelaba y Pausar daba error
+
+> Sección agregada el 2026-12-13. Lo encontró la cuarta revisión adversarial del panel (r4) con una segunda conexión real a la base, no con un mock.
+
+### Qué pasaba
+- Todo el panel usa una sola conexión a SQLite detrás de un candado. Si otro programa tenía tomada la base (otra ventana del panel, `python -m nqpanel ingest`, un visor de SQLite, una copia de seguridad), cada escritura esperaba **30 s** con el candado tomado: la pasada de lectura esperaba 30 s por sus filas y otros 30 por el latido. Medido: `/api/state` tardaba 58-59 s cada dos consultas.
+- **Pausar** creaba el archivo de pausa y después intentaba anotarlo en el historial: con la base tomada devolvía **error 500 a los 87 s, con la pausa ya puesta**. Quien lo usa cree que no pausó.
+
+### Qué cambió
+- `nqpanel/store.py`: la espera por una base tomada baja a **2 s** (`BUSY_S`) después de abrir; al abrir (esquema y migración) sigue en 30 s. La lectura de NinjaTrader es idempotente: una pasada que no pudo escribir se repite sola 3 s después sin perder nada.
+- `/api/pause` y `/api/resume`: si el archivo ya se creó (o se borró) y lo único que falla es anotarlo, contestan bien con un aviso ("la pausa quedó puesta… no hace falta volver a pausar"). La página muestra ese aviso también al reanudar.
+- Cualquier otro cambio con la base tomada contesta **503** con un mensaje claro ("no se guardó nada, probá de nuevo en unos segundos") en lugar de un 500 sin explicación.
+- **Tests nuevos** con una segunda conexión real que toma la base (`BEGIN IMMEDIATE`): la pasada tarda menos de 2 esperas, leer no espera, la vista contesta en segundos, Pausar y Reanudar contestan 200 con aviso y el archivo correcto, un ajuste contesta 503 sin guardar, y al soltar la base la pasada siguiente lee todo. 4 mutaciones probadas, 4 detectadas. Tests del panel: 164.
+
 ## 2026-12-13: el instalador de la PC se cortaba a la mitad
 
 > Sección agregada el 2026-12-13.
