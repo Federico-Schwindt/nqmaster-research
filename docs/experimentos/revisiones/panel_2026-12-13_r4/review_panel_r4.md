@@ -15,7 +15,7 @@
 > | 9 | `ingesta_parada` con un archivo ilegible | Arreglado; el falso negativo con todas las líneas rotas queda documentado |
 > | 10 | Copia leída antes del original | Documentado (exige copiar a mano con nombre válido) |
 > | 11 | S9 traza, S6 tolerancia | Arreglados; S4 sigue siendo la limitación documentada de las dos fotos |
-> | — | `LucidConsistencyPct` sin paridad en `propcycle.py` | Documentado, pendiente |
+> | — | `LucidConsistencyPct` sin paridad en `propcycle.py` | Sin cambio: PropCycle recibe la consistencia ya resuelta; paridad 900 casos / 0 diferencias con 40 % y 50 %, y el valor declarado lo cubre `tests/test_cs_mono.py` |
 
 # Revisión adversarial r4 del panel local (commits 09d188e, 1b34e2e, bd44cb9)
 

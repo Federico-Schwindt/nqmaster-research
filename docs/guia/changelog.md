@@ -45,7 +45,7 @@
 - Plan del día: un setup que cierra sin evento de salida mientras otro sigue abierto queda "abierta" hasta que la cuenta queda plana. Una foto plana sellada antes del fill da "entró"; exige una carrera entre hilos que NinjaTrader probablemente no permite.
 - Una copia con nombre válido (`<cuenta>_<fecha>.jsonl`) leída antes que el original se queda con las operaciones. Exige copiarla a mano con ese nombre.
 - Si un cambio de formato rompiera todas las líneas, la salud diría "ok": las líneas rotas se cuentan aparte. Inferido del código, sin script.
-- `research/mine/propcycle.py` no tiene `LucidConsistencyPct`: la paridad de PropCycle con ese parámetro distinto de 0 no está probada.
+- **Comprobado después, no hacía falta arreglo:** la revisión marcó que `research/mine/propcycle.py` no tiene `LucidConsistencyPct`. PropCycle no lo necesita: recibe la consistencia ya resuelta (`ConsistencyPct`), y su prueba de paridad cubre 40 % y 50 % (`python3 tools/propcycle_test/run_test.py`: 900 casos, 0 diferencias). Cómo el valor declarado pisa el del preset y el corte del día (450 → 562,5) lo cubre `tests/test_cs_mono.py`.
 
 ### Pruebas
 - Tests nuevos: `Verify.test_r4_false_alarms_and_false_passes`, `DayPlan.test_r4_setup_status_counts_quantity_per_setup`, `Ingest.test_two_instances_across_local_midnight_keep_both_trades`, `Background.test_one_unreadable_file_is_not_a_stopped_reader` y los casos 8, 8b y 9 de `TelemetryMono.test_virtual_mark_on_timelines`.

@@ -17,6 +17,7 @@ Lo nuevo de este archivo (cada cosa con su control):
   write_md   arma el informe desde el JSON (no calcula nada)
 Controles que comparan con lo publicado: R (la base = exp18_new_rules.json), K (tres 50K viejas = exp12_fast_payout.json),
 A (seat18 + fund18 = objective.seat_flow), L (límite diario), T (topes por número de retiro).
+Solo en --selftest: C (precios de compra de la FundedNext Flex contra una cuenta hecha a mano, revisión del 13-dic; no entra en el JSON).
 
 Run (desde research/mine): python3 exp20_50k.py [--jobs 2]   -> exp20_50k.json + docs/experimentos/20_cuentas_50k.md
      python3 exp20_50k.py --selftest [--jobs 2] | --md
@@ -154,6 +155,18 @@ def flows20(pay, cnt, price, orden=None):
         buy = cnt[:, :3].sum(axis=1); k = np.cumsum(buy, axis=1)
         cost = np.where((buy > 0) & (k <= orden[0]), orden[1] * buy, cost)
     return pay - cost
+
+
+def hand_prices():
+    """Control C (solo en --selftest; revisión del 13-dic): una compra de cada tipo, con los precios cargados en fnflex50, contra la cuenta a mano.
+    Primera, reset, reset y nueva después de una fondeada: 74,99 + 74,99 (las dos primeras, cupón) + 82,99 + 84,99 = 317,96; al precio de lista
+    4 × 141,99 = 567,96. Cubre los parámetros de compra, que los controles R, K y O no fijan contra un número escrito fuera del código."""
+    c = [x for x in fnflex50(1.0) if x["evk"] == "1c" and x["id"].endswith("pide apenas puede")][0]
+    cnt = np.zeros((1, 4, 30)); cnt[0, 0, 0] = 1; cnt[0, 2, 5] = 1; cnt[0, 2, 10] = 1; cnt[0, 1, 20] = 1
+    pay = np.zeros((1, 30))
+    got = dict(principal=-flows20(pay, cnt, c["prices"]["principal"], c["orden"]["principal"]).sum(), adversa=-flows20(pay, cnt, c["prices"]["adversa"]).sum())
+    want = dict(principal=317.96, adversa=567.96)
+    return dict(got={k: round(float(v), 2) for k, v in got.items()}, want=want, ok=all(abs(got[k] - want[k]) < 1e-6 for k in want))
 
 
 def flows_brute(pay, cnt, price, orden):
@@ -934,8 +947,8 @@ def write_md(out, path):
 if __name__ == "__main__":
     jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 2
     if "--selftest" in sys.argv:
-        t0 = time.time(); cand, ctl, PP, EQ, EXT = compute(1000, jobs, "check"); S = controls(cand, ctl); S["segundos"] = round(time.time() - t0, 1)
-        print(json.dumps(S, indent=1, ensure_ascii=False)); sys.exit(0 if S["todos_ok"] else 1)
+        t0 = time.time(); cand, ctl, PP, EQ, EXT = compute(1000, jobs, "check"); S = controls(cand, ctl); S["C"] = hand_prices(); S["segundos"] = round(time.time() - t0, 1)
+        print(json.dumps(S, indent=1, ensure_ascii=False)); sys.exit(0 if S["todos_ok"] and S["C"]["ok"] else 1)
     if "--md" in sys.argv: out = json.load(open(JS))
     else:
         out = run(1000, jobs); json.dump(out, open(JS, "w"), indent=1, ensure_ascii=False); out = json.load(open(JS))
