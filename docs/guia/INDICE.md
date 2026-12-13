@@ -9,6 +9,7 @@ así que lo más nuevo suele estar arriba en `changelog.md` y `reglas-prop.md`.
 | `modulos.md` | Perfiles (Ultra, WR70Plus, Durable, Custom), módulos NF05/LF06/LATE15, confluencia, monitor de ventaja, uso básico | Antes de tocar un módulo o un perfil |
 | `reglas-prop.md` | Reglas y presets de Lucid / MFFU / Apex, planes de cuentas, tamaño por fase, pasar evaluación, retiros | Antes de elegir cuenta, preset o tamaño |
 | `validacion.md` | Auditorías, revisiones de código 1-5, bugs corregidos, paridad NT vs investigación, ideas descartadas | Antes de proponer algo que quizá ya se probó |
+| `mcp-ninjatrader.md` | Conector MCP de solo lectura entre Claude y NinjaTrader 8 (`ntmcp/`): herramientas, instalación, cómo evaluar otro activo con `BarExporterUTC` | Para conectar Claude a la PC de NinjaTrader |
 | `panel-local.md` | Panel web en la PC de NinjaTrader (`nqpanel/`): instalación en localhost, pantallas, supervisor sobre Claude, seguridad, qué no está probado | Para instalar o usar el panel, o antes de tocar la telemetría |
 | `changelog.md` | Rondas de cambios por fecha: panel y ciclo de cuenta (21-oct), overhaul (12-oct), seis años (16-oct), UltraQ/CPI09, order flow, warm-up | Para saber qué cambió y cuándo |
 
