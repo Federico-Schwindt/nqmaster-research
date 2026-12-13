@@ -1120,6 +1120,16 @@
    }
   },
   {
+   "id": "experimento:22_cuentas_escalonadas",
+   "kind": "experiment",
+   "label": "Experimento 22: cuentas escalonadas en el plan de Lucid 150K — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/22_cuentas_escalonadas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp22.md. Script: research/mine/exp22_tramos.py → research/mine/exp22_tramos.json. Motor: objective.py y prop_wf.py sin tocar; mismas operaciones y mismos caminos que el experimento 02. Plan: 5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K, arranques cada 5 días. Cada celda es T1 / T2 (arranques 2020-22 / 2023-26). Es una simulación: no promete ingresos."
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1187,6 +1197,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/Cuentas de 50K con las reglas de diciembre (13-dic).md",
     "resumen": "Experimento 20. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp20.md (commit 37ca4c4). Informe: docs/experimentos/20_cuentas_50k.md. Script: research/mine/exp20_50k.py."
+   }
+  },
+  {
+   "id": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "kind": "discarded",
+   "label": "Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuentas escalonadas en el plan de Lucid 150K (13-dic).md",
+    "resumen": "Experimento 22. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp22.md (commit 1b59a64). Informe: docs/experimentos/22_cuentas_escalonadas.md. Script: research/mine/exp22_tramos.py."
    }
   },
   {
@@ -3056,6 +3076,24 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:22_cuentas_escalonadas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:22_cuentas_escalonadas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:22_cuentas_escalonadas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -3262,6 +3300,24 @@
   {
    "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
    "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "dst": "preset:Mffu50K",
    "kind": "trata de",
    "weight": 1.0
   },

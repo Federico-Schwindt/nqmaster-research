@@ -433,6 +433,16 @@ Informe: `docs/experimentos/21_fundednext_flex_1c.md`. Pre-registro: `docs/PLAN_
 - **Las reglas de la firma no chocan con la estrategia:** ninguna salida después de las 16:10 ET (la última, 15:55 ET); de la ganancia de las operaciones ganadoras, 0 % viene de operaciones de una barra y 3,4 % de las de hasta 2 barras (la regla de micro-scalping descuenta arriba de 40 %, medido en segundos y por ciclo, que acá no se puede medir).
 - **Qué no cambia:** `NQMaster.cs`, los presets y el runbook. Primera cuenta: Lucid Flex 25K sin límite diario (preset `Lucid25K`).
 
+## Experimento 22 (2026-12-13, nube): cuentas escalonadas en el plan de Lucid 150K — sin cambio
+
+Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp22.md` (commit `1b59a64`). Código: `research/mine/exp22_tramos.py` (motor del 02 sin tocar; el control R reproduce `objective_baseline.json` con diferencia 0 en 36 métricas).
+
+- **Qué se midió:** en el plan de campaña (5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K), darle a cada Lucid fondeada un tamaño o un umbral de retiro distinto (F1 2-3-3-3-4, F2 2-2-3-4-4, X1 retiros de 4.600 a 8.000 y sus combinaciones) para que no compren evals todas el mismo día. Objetivo: bajar M2 (ventanas de 60 días con caja negativa), el único criterio que la base no cumple.
+- **Veredicto por la regla: sin cambio.** T1 elige F2 (M2 bootstrap 10,9 % contra 13,4 % de la base). En T2 cumple el mecanismo (los pares que compran el mismo día bajan de 95,6 a 88,4 %) y la mejora bootstrap (1,3 / 1,2 puntos), pero falla la historia contigua (+0,5 / −0,3 puntos, se pedían 3), el edge cero (pierde $839/mes contra $566), el orden inverso de las cuentas y las reglas de diciembre con −35 %.
+- **Tres casos de la base (bootstrap, mediana $/mes · M2; 2020-22 / 2023-26):** edge completo 16.173 / 14.689 · 4,5 / 8,5 %; −35 % 8.824 / 8.418 · 22,3 / 22,6 %; edge cero −789 / −566 · 63,4 / 63,1 %. Historia contigua: 12.685 / 18.522 · 12,5 / 22,4 %; 6.163 / 11.285 · 30,8 / 27,5 %; −3.583 / 512 · 79,3 / 73,2 %. Es una simulación del plan: no promete ingresos.
+- **Lectura:** repartir el tamaño entre cuentas no separa las rachas negativas, que vienen de semanas malas para todas a la vez. Con esto, el escalonado (en tamaño y en retiro) queda probado y descartado.
+- **Qué no cambia:** `NQMaster.cs`, los presets y el runbook.
+
 ## Panel local y telemetría (2026-12-12, nube)
 
 Guía: `docs/guia/panel-local.md`. Código: `nqpanel/`. Es el panel de HELIX migrado a NinjaTrader.

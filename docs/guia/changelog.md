@@ -2,6 +2,14 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 22, cuentas escalonadas en el plan de Lucid 150K
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp22.md`.
+
+- **Veredicto pre-registrado: sin cambio.** T1 elige contratos 2-2-3-4-4 en las cinco Lucid fondeadas. En T2 cumple el mecanismo (pares que compran el mismo día 95,6 → 88,4 %) y la mejora bootstrap (1,3 / 1,2 puntos de M2), pero falla la historia contigua (+0,5 / −0,3 puntos, se pedían 3), el edge cero (−$839/mes contra −$566), el orden inverso y las reglas de diciembre con −35 %.
+- Controles: R reproduce `objective_baseline.json` con diferencia 0 (12 celdas, 36 métricas); S, 0 diferencias. Corrida completa: 95 s.
+- No cambia `NQMaster.cs`, los presets ni el runbook.
+
 ## 2026-12-13: experimento 21, la FundedNext Flex 50K a 1 contrato con lecturas adversas
 
 > Sección agregada el 2026-12-13. Informe: `docs/experimentos/21_fundednext_flex_1c.md`.
