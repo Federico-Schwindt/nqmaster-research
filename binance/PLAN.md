@@ -5,6 +5,7 @@ Todas las cifras salen de [`research/RESULTADOS.md`](research/RESULTADOS.md). So
 ## La respuesta corta
 
 - **NQMaster en Binance: no.** Sobre el perpetuo del Nasdaq (QQQUSDT) el movimiento es el mismo que en MNQ (correlación 0,996), pero la comisión es más de 15 veces mayor y se come el edge: profit factor 0,57 con taker, 1,10 con maker y taker, contra 1,58 en MNQ. Módulo por módulo tampoco (anexo H, seis años de trades): eligiendo con 2020-23, ningún módulo paga la comisión taker; el edge bruto medio es de 8 a 11 puntos de NQ por trade y Binance cobra de 15 a 23. Con capital propio, NQMaster va en MNQ con un broker de futuros.
+- **El script "ZigZag PA V4.1" de TradingView en Solana: no** (anexo I). Su rendimiento en TradingView viene de mirar el futuro: es Pine v1 y en el histórico ve, al abrir cada hora, cómo cierra esa hora (el 98-99,9 % de sus operaciones va a favor del color de la hora). Con lo que se puede saber en vivo no tiene edge ni antes de costos y pierde en las 6 versiones probadas; en 1 minuto, peor.
 - **Lo que sí pasó la validación es otra cosa:** una manga de momentum entre los 20 perpetuos cripto más líquidos. Es un edge modesto con una incertidumbre grande.
 - **De 13 estrategias direccionales que se veían bien en 2020-23, sobrevivió una** en 2024-26. Tendencia, carry de funding y machine learning quedaron rechazadas.
 - Un sistema que "rompa el mercado" no existe en estos datos. Lo que hay es un sistema ordenado, con riesgo acotado y con una forma de saber si deja de funcionar.

@@ -20,6 +20,7 @@ Protocolo fijado antes de mirar resultados ([`research/PROTOCOLO.md`](research/P
 - De 64 configuraciones, 19 pasan el filtro de IS y 7 también pasan OOS. Seis de esas siete son cash-and-carry.
 - La manga B compra los perpetuos que más subieron en 14 días y vende los que menos, entre los 20 más líquidos, con peso inverso a la volatilidad.
 - El cash-and-carry pasa la regla pero hoy rinde como una letra del Tesoro, necesita spot y transferencias, y no está automatizado.
+- **El script "ZigZag PA V4.1" de TradingView sobre SOLUSDT no pasa** (anexo I, `research/ZIGZAG_PA.md`): lo que muestra TradingView sale de un repintado de Pine v1; sin mirar el futuro el bruto por operación es cero y las 6 versiones pierden.
 - **NQMaster sobre el perpetuo del Nasdaq (QQQUSDT) no pasa**: profit factor 0,57 con comisión taker contra 1,58 en MNQ. La comisión de Binance es más de 15 veces el costo de MNQ. Módulo por módulo tampoco (anexo H): eligiendo con 2020-23, ningún módulo paga la comisión taker.
 
 ## Probarlo en tu máquina

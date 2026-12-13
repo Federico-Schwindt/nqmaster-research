@@ -2,6 +2,15 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: HELIX, anexo I: script "ZigZag PA V4.1" de TradingView sobre SOLUSDT
+
+> Sección agregada el 2026-12-13. Pre-registro: `binance/research/PROTOCOLO.md`, anexo I (commit `1eccf37`). Informe: `binance/research/ZIGZAG_PA.md`. Script: `binance/helix/research/zigzag_pa.py`.
+
+- Federico trajo el script porque en TradingView rendía muy bien en Solana. Es Pine v1 (sin `//@version`, variables que se leen a sí mismas) y en el histórico `security()` le da, en el primer minuto de cada hora, el valor final de esa hora: el 98-99,9 % de sus operaciones va a favor del color con que cierra la hora. Con eso da winrate 81-97 % y Sharpe 13-24.
+- Con la señal que existe en vivo (pivote de la hora ya cerrada, o zigzag del propio gráfico), en 1, 5 y 15 minutos: bruto por operación −0,1 a −4 pb, costo 14 pb ida y vuelta, Sharpe OOS −5 a −75. 0 de 6 candidatas pasan; ninguna condición se cumple.
+- Control sin futuro: limpio en las versiones operables; detecta la fuga en `TV` 1m y 5m con 5 cortes, y en 15m recién con 200 cortes (ronda 2, declarada). 3 tests nuevos en `binance/tests/test_zigzag_pa.py`.
+- Ya se había descartado igual sobre NQ (`docs/historia/ifvg-sniper-nt8-project.md:53`).
+
 ## 2026-12-13: explorador de la ronda 9 (ideas sobre las operaciones)
 
 > Sección agregada el 2026-12-13. Informe sin revisión ni pre-registro: `docs/experimentos/revisiones/ideas_2026-12-13_r9/informe.md`.
