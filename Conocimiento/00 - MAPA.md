@@ -40,6 +40,7 @@
 - [[Descartado/Cuenta propia de 1000 sola (12-dic)]]: los $1.000 en una cuenta propia de futuros en vez de evals; se queda sin plata en más del 70 % de los caminos con −35 % de edge
 - [[Descartado/Modulo de dia de NFP (12-dic)]]: fade del movimiento de las 08:30 en días de NFP con fechas oficiales del BLS; falla C24, REAL y 2015-19
 - [[Descartado/Cuentas de 50K con las reglas de diciembre (13-dic)]]: Lucid Flex 50K, MFFU Rapid EOD 50K y FundedNext Flex 50K contra la Lucid Flex 25K; la elegida por la regla se queda sin caja en 33,3 % de los caminos de 2023-26
+- [[Descartado/FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)]]: con precio de lista, cargo de 3,5 % y día sin operar gana en robustez pero con edge cero pierde $994 contra $970 de la base (experimento 21)
 - [[Plan 2026-2027 (19-oct)]]: default 2027 (Ultra + 6 años durables), cuentas grandes vs 25K de Lucid, alarmas trimestrales; descarte [[Descartado/Lote 9 WR alto RR negativo (19-oct)]]
 - [[Plan 250-300 por dia (17-oct)]]: $ por contrato y por conjunto de cuentas, escalera de tamaño para $200/día por cuenta; descartes en [[Descartado/Lote 8 y re-entradas (17-oct)]] y [[Descartado/RR negativo (19-oct)]]
 

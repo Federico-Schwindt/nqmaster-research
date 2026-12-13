@@ -1220,6 +1220,16 @@
    }
   },
   {
+   "id": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "kind": "discarded",
+   "label": "FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic).md",
+    "resumen": "Experimento 21. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp21.md (commit 875d905). Informe: docs/experimentos/21_fundednext_flex_1c.md. Script: research/mine/exp21_fnflex_adverse.py."
+   }
+  },
+  {
    "id": "descartado:ICT Sniper y PO3",
    "kind": "discarded",
    "label": "ICT Sniper y PO3",
@@ -3307,6 +3317,24 @@
    "src": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
    "dst": "modulo:VOLB",
    "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
    "weight": 1.0
   },
   {

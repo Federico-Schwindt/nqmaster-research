@@ -2,6 +2,14 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 21, la FundedNext Flex 50K a 1 contrato con lecturas adversas
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/21_fundednext_flex_1c.md`.
+
+- **Veredicto pre-registrado: pista que no se sostiene con lecturas adversas.** Con las tres reglas nuevas juntas (precio de lista $141,99, cargo de 3,5 % al cobrar, un día sin operar para pedir el retiro) la candidata gana a la base en caja agotada, neto y años en pérdida en los dos períodos, y falla solo la condición de edge cero por $24 (7 evals de $141,99 contra 10 de $97). No se agrega como segunda opción de primera cuenta.
+- Verificado en la nube: `--selftest` sale con código 0 en 16 s y las cifras del informe coinciden con `research/mine/exp21_fnflex_adverse.json`. La corrida completa (45 s) la hizo el agente dos veces con resultado idéntico.
+- No cambia `NQMaster.cs`, los presets ni el runbook.
+
 ## 2026-12-13: cuarta revisión adversarial del panel y de la telemetría (r4)
 
 > Sección agregada el 2026-12-13. La revisión r4 la hizo un agente con scripts propios sobre una copia del repo; está archivada en `docs/experimentos/revisiones/panel_2026-12-13_r4/`. El arreglo de la base ocupada (sección siguiente) salió de la misma revisión.
