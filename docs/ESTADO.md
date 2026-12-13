@@ -337,11 +337,47 @@ Informe: `docs/experimentos/18_reglas_nuevas.md`. Pre-registro: `docs/PLAN_2026-
 
 Los tres casos del preset nuevo (2020-22 / 2023-26): edge completo 66,9 / 60,2 % y neto 8.395 / 6.929; −35 % los de la tabla; edge cero 14,9 / 19,5 % y neto −970 / −970 (se pierde la caja).
 
-- **Veredicto: sin cambio de firma.** FundedNext cobra antes pero deja menos de la mitad de neto: queda fuera del margen pre-registrado (90 % del neto de la base) y no confirma. MFFU Rapid EOD 25K y Builder 25K no cumplen las restricciones.
+- **Veredicto: sin cambio de firma.** FundedNext (medida acá con el adicional de límite diario) cobra antes pero deja cerca de la mitad de neto (54 % / 42 % del de la base): queda fuera del margen pre-registrado (90 % del neto de la base) y no confirma. MFFU Rapid EOD 25K y Builder 25K no cumplen las restricciones.
 - **Cambia el preset `Lucid25K`:** `ConsistencyPct` 50 → 40, `EvalProfitStop` 560 → 450, precio 89 → 97, en `NQMaster.cs` y en `research/mine/propcycle.py` (`tools/propcycle_test/run_test.py`: 900 casos, 0 diferencias). **Comprar la variante sin límite diario**: la que lo trae es más barata y rinde peor (corta el día en la peor parte: entre 10 % y 35 % del resultado medio diario).
 - **El cambio de reglas de Lucid cuesta** entre 2 y 4 puntos de probabilidad de cobrar en 44 días y entre $400 y $500 de neto mediano contra el experimento 12 (con −35 % de edge). Con el cupón de 30 % ($67,90) la caja se agota 4,0 / 7,1 % en vez de 10,2 / 20,6 %.
-- **Observaciones que la regla no decide** (leídas después de ver los dos períodos, no confirmadas): la variante con el adicional de 50 % ($104) cobra en 44 días 45,9 / 44,4 %; FTMO Growth 50K con eval a 2 contratos da 63,4 / 60,4 % y neto 8.187 / 6.263, pero su mapeo de reglas por tamaño es inferido y hay que verificarlo en su configurador antes de considerarla.
+- **Observaciones que la regla no decide** (leídas después de ver los dos períodos, no confirmadas): la variante con el adicional de 50 % ($104) cobra en 44 días 45,9 / 44,4 %; FTMO Growth 50K con eval a 2 contratos da 63,4 / 60,4 % y neto 8.187 / 6.263 (edge completo 16.402 / 13.108; edge cero −902 / −892). Sus cifras se confirmaron el mismo día en ftmo.com, pero sigue sin poder elegirse (ver *FTMO* más abajo).
 - **Sin medir:** MFFU Rapid 100K y 150K (la fondeada sigue el drawdown intradía y el motor de la fondeada es diario).
+- **Revisión adversarial** (`docs/experimentos/revisiones/18_reglas_nuevas/review_exp18.md`, con sus scripts): re-implementación independiente del motor con diferencia 0, JSON reproducible, veredicto recalculado igual. **Ningún defecto cambia el veredicto.** Tres reservas, ya escritas en el informe:
+  - El límite diario se dispara distinto en la eval (cierre del minuto) y en la fondeada (mínimo del minuto). Las cuentas con límite quedan algo subestimadas; con cualquiera de las cuatro lecturas probadas los veredictos son los mismos. El motor no se tocó.
+  - El corte de 450 contra 560 es una mejora chica y de signo estable: +1,4 / +1,3 puntos de cobro en 44 días con 8.000 caminos, positiva en 12 de 12 sub-períodos, pero con error de historia de alrededor de 1 punto. El corte actúa al cierre del minuto: 12,8 / 17,3 % de los días que cortan terminan arriba de 500.
+  - Precios de Lucid: los $104 de la variante con el adicional de 50 % son una estimación (si el adicional cuesta más de unos $10, la cuenta sin adicional es la opción segura), y el reset se cobró a precio de lista (con descuento la caja se agota 6,0 / 10,7 % en vez de 10,2 / 20,6 %).
+
+## Experimento 18b (2026-12-12, nube): las cuentas sin límite diario que el 18 no midió — sin cambio
+
+Informe: `docs/experimentos/18b_sin_limite_diario.md`. Pre-registro: `docs/PLAN_2026-12-12_exp18b.md`. Código: `research/mine/exp18b_no_dll.py` (importa el motor del 18 sin tocarlo; reproduce 2.886 cifras del 18 con diferencia 0).
+
+- **Por qué:** el 18 midió FundedNext y MFFU Rapid solo con el adicional de límite diario, que con esta estrategia se toca seguido (a 2 contratos, 34,8 / 42,7 % de los días).
+- **Qué se midió:** 16 configuraciones nuevas (8 de FundedNext Rapid Pro 25K y 8 de MFFU Rapid EOD 25K, sin límite diario), mismos caminos y misma regla del 18. Como 2023-26 ya estaba visto en las hermanas, llena un hueco: no es terreno nuevo.
+
+| FundedNext sin límite diario ($64,99), eval 2c · 2020-22 / 2023-26 | Cobra ≤ 44 días | La caja se agota | Neto mediano 12 m |
+|---|---|---|---|
+| Edge completo | 85,7 / 88,6 % | 0,1 / 1,2 % | 7.202 / 6.037 |
+| Edge −35 % | 73,8 / 68,4 % | 5,4 / 18,2 % | 3.637 / 2.147 |
+| Edge cero | 38,4 / 40,3 % | 80,3 / 80,6 % | −945 / −945 |
+| Base (preset `Lucid25K`), edge −35 % | 42,3 / 42,3 % | 10,2 / 20,6 % | 4.336 / 3.288 |
+
+- **Veredicto: sin cambio.** La FundedNext sin límite cobra bastante antes (día mediano 26 contra 45 en 2023-26), pero en el año compra el doble de evals (31,9 contra 16,0) y deja 2.147 de neto contra un piso de 2.959. De las 16 nuevas, 0 pasan la prueba completa. MFFU Rapid EOD sin límite no cumple (caja agotada 37,9 / 51,6 % en la mejor).
+- **Por qué deja menos:** pide siempre el máximo ($600) y queda con un colchón de $400 contra un drawdown de $1.000; el 88 / 87 % de las cuentas que cobran quiebra después.
+- **Queda abierto:** la grilla heredada tiene, en los hechos, una sola política de retiro para FundedNext. Pedir menos o dejar colchón no se probó; necesita su propio plan, sabiendo que 2023-26 ya está visto.
+- `NQMaster.cs` y el preset no se tocan.
+
+### FTMO Futures Growth 50K: cifras confirmadas, sigue sin poder elegirse
+
+Relevamiento: `research/mine/propfirms_ftmo_2026-12-12.md` (páginas públicas de ftmo.com rotuladas por producto y tamaño).
+
+- **Confirmado:** objetivo 3.000, pérdida máxima 2.000 al cierre que se traba en el capital inicial, sin límite diario en la eval y 1.000 blando en la fondeada, consistencia 40 % solo en la eval, $119 por mes y reset $109, 4 días de $150, retiro de hasta 50 % de la ganancia con tope 2.500 y reparto 90 %. Automatización y NinjaScript permitidos; Argentina no figura como país restringido.
+- **Lo que el modelo no tiene:**
+  - **Tamaño distinto en eval y fondeada.** La lista de prácticas prohibidas incluye operar la evaluación de manera materialmente distinta a la fondeada. Todas las configuraciones medidas usan la eval a 2-4 contratos y la fondeada a 1. Es el riesgo más serio: hay que preguntarlo por escrito al soporte.
+  - FTMO puede pasar la cuenta a real cuando quiera: arranca con ganancia 0 y pide juntar 2.000 antes del primer retiro.
+  - La fondeada arranca después de una revisión de 1 a 3 días hábiles, más KYC y contrato.
+  - La mitad de cada pedido tiene que ser ganancia nueva del ciclo.
+- **Lecturas adversas del 18b (informativas):** con "pide con 500" la cuenta cumple y supera a la base en las seis lecturas. La lectura que la rompía con "pide apenas puede" (el límite se traba al cobrar) no es la regla publicada.
+- **Sin verificar:** precio en el configurador (detrás de un login), código de 30 %, plazo de aprobación de un retiro, conexión de NinjaTrader 8 de escritorio con las credenciales de FTMO.
 
 ## Experimento 19 (2026-12-12, nube): cuenta propia de $1.000 contra la plaza prop — la cuenta sola no; el híbrido queda condicional
 

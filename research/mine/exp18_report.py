@@ -33,7 +33,9 @@ def write_md(out, path):
     A(f"Regla pre-registrada: `docs/PLAN_2026-12-12_exp18.md` (commit 93957a2, antes de calcular). Script: `research/mine/exp18_new_rules.py` → "
       f"`research/mine/exp18_new_rules.json`. Reglas y precios: `research/mine/propfirms_2026-12-12.md`. Una plaza, una eval a la vez, caja inicial "
       f"${n(out['B'])}, 252 días hábiles, {out['NB']} caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. "
-      f"**Los precios de Lucid y de MFFU salen de terceros; las reglas de FTMO están mapeadas por inferencia.** Es una simulación: no promete ingresos.\n")
+      f"**Los precios de Lucid y de MFFU salen de terceros.** Las cifras de FTMO se mapearon por inferencia al correr esto; el mismo día se confirmaron en páginas públicas de ftmo.com "
+      f"(`research/mine/propfirms_ftmo_2026-12-12.md`), que además muestran reglas que el modelo no tiene (sección de FTMO). Es una simulación: no promete ingresos. "
+      f"Una revisión adversarial posterior no cambió el veredicto; sus reservas están al final.\n")
     A("## Veredicto\n")
     A(f"**{cap(V['texto'])}.** {cap(V.get('motivo', '')).replace('T1', '2020-22').replace('T2', '2023-26')}.\n")
     A(f"- Configuraciones que compiten: {V['candidatos']}; cumplen las restricciones en 2020-22: {V['elegibles_T1']}.")
@@ -41,7 +43,7 @@ def write_md(out, path):
       f"Restricciones: {'cumple' if V['base_elegible_T1'] else 'NO cumple'} en 2020-22 y {'cumple' if V['base_cumple_T2'] else 'NO cumple'} en 2023-26.")
     if V.get("elegido"):
         A(f"- **Mejor de 2020-22:** {nm(V['mejor_T1'])} ({n(V['mejor_T1_primaria'], 1)} %)."
-          + (f" Mejor de Lucid: {nm(V['mejor_lucid_T1'])} ({n(V['mejor_lucid_T1_primaria'], 1)} %)." if V.get("mejor_lucid_T1") else ""))
+          + (f" Mejor de Lucid entre las que cumplen: {nm(V['mejor_lucid_T1'])} ({n(V['mejor_lucid_T1_primaria'], 1)} %)." if V.get("mejor_lucid_T1") else ""))
         A(f"- **Elegida por la regla:** {nm(V['elegido'])}: {n(V['primaria_T1'], 1)} % / {n(V['primaria_T2'], 1)} %.")
     cf = V.get("confirmacion_T2")
     if cf:
@@ -55,7 +57,7 @@ def write_md(out, path):
           f"**{'Se sostiene' if rb['confirma'] else 'No se sostiene'}.**")
     lc = V.get("lucid_corte", {})
     if lc.get("mejor_T1"):
-        A(f"- **Corte de ganancia de la eval en Lucid (variante c, 1 contrato):** mejor de 2020-22 = {nm(lc['mejor_T1'])} ({n(lc['primaria_T1'], 1)} % / {n(lc['primaria_T2'], 1)} %) "
+        A(f"- **Corte de ganancia de la eval en Lucid (variante c, 1 contrato, entre las que cumplen):** mejor de 2020-22 = {nm(lc['mejor_T1'])} ({n(lc['primaria_T1'], 1)} % / {n(lc['primaria_T2'], 1)} %) "
           f"contra el corte actual de 560 ({n(lc['base_T1'], 1)} % / {n(lc['base_T2'], 1)} %). **{'Cambia el preset' if lc['cambia'] else 'El preset no cambia'}.**")
     la = V.get("lucid_a_contra_c")
     if la:
@@ -89,7 +91,8 @@ def write_md(out, path):
                                         f"{pair(k, e, 'dias_med', 0, rd)} | {pair(k, e, 'primer_cobro_med', 0, rd)} | {pair(k, e, 'P_ruina', 1, rd)} % | {pair(k, e, 'neto_med', 0, rd)} | "
                                         f"{pair(k, e, 'neto_p10', 0, rd)} | {pair(k, e, 'evals_anio', 1, rd)} |")
     A("## Los tres casos: la elegida, la base y la mejor configuración de cada cuenta\n")
-    A("La mejor de cada cuenta es la de mayor métrica primaria en 2020-22 entre las que cumplen las restricciones. El día mediano del primer cobro se calcula solo sobre los caminos que cobran.\n")
+    A("La mejor de cada cuenta es la de mayor métrica primaria en 2020-22 entre las que cumplen las restricciones. El día mediano del primer cobro se calcula solo sobre los caminos que cobran. "
+      "«Evals por año» cuenta las compras que haría la plaza sin frenar cuando la caja se agota: con edge cero sobrestima lo que se llega a pagar (ver la revisión, punto 5).\n")
     for e, et in ED:
         A(f"### {et}\n"); A(head)
         for k in keys: A(row(k, e))
@@ -130,7 +133,8 @@ def write_md(out, path):
           f"y caja agotada {pair(ld, 'menos_35', 'P_ruina', 1)} % contra {pair(V['base'], 'menos_35', 'P_ruina', 1)} %. "
           "La regla solo llevaba a 2023-26 a la mejor de todas las firmas, así que esta comparación no pasó por la confirmación pre-registrada: "
           "es una lectura de la tabla hecha después de ver los dos períodos. No hay parámetro elegido de por medio (es la misma cuenta con la consistencia de 50 % comprada como opción), "
-          "pero vale como indicio y no como resultado confirmado.\n")
+          "pero vale como indicio y no como resultado confirmado. **El precio de $104 de esa variante es una estimación del relevamiento, no un precio publicado**: "
+          "a $111 sigue cumpliendo y a $118 deja de cumplir en 2023-26 (revisión, punto 3).\n")
     fts = sorted((k for k, c in C.items() if c["grupo"] == "ftmo"), key=lambda k: -r(k, "menos_35", "T1")["p44"])
     if fts:
         A("## FTMO Futures Growth 50K (condicional), edge −35 %\n")
@@ -141,13 +145,23 @@ def write_md(out, path):
             A(f"| {nm(k)} | {pair(k, 'menos_35', 'p44', 1)} % | {pair(k, 'menos_35', 'dias_med')} | {pair(k, 'menos_35', 'primer_cobro_med')} | {pair(k, 'menos_35', 'P_ruina', 1)} % | {pair(k, 'completo', 'P_ruina', 1)} % | "
               f"{pair(k, 'menos_35', 'neto_med')} | {pair(k, 'completo', 'neto_med')} | {pair(k, 'cero', 'neto_med')} | {pair(k, 'menos_35', 'cuotas_anio', 1)} | {'sí' if okp(k, 'T1') else 'no'} / {'sí' if okp(k, 'T2') else 'no'} |")
         A("")
+        two = [k for k in fts if "eval 2c" in k]; both = [k for k in two if okp(k, "T1") and okp(k, "T2")]
         A("La regla toma la mejor de 2020-22 por la métrica primaria (eval a 4 contratos), que en 2023-26 se queda sin caja más de lo permitido: por eso \"no confirmaría\". "
-          "La eval a 2 contratos cumple las restricciones en los dos períodos, pero no es la que la regla elegía: es una **observación**, no un resultado confirmado. "
-          "Antes de darle valor hay que verificar las reglas en el configurador de FTMO (está detrás de un login).\n")
+          f"Con la eval a 2 contratos cumplen las restricciones en los dos períodos {len(both)} de las {len(two)} configuraciones, pero ninguna es la que la regla elegía: es una **observación**, no un resultado confirmado.\n")
+        A("**Reglas de FTMO, verificadas el 2026-12-12 después de correr esto** (`research/mine/propfirms_ftmo_2026-12-12.md`). Las cifras que usa el modelo (objetivo 3.000, pérdida máxima 2.000 al cierre que se traba "
+          "en el capital inicial, sin límite diario en la eval y 1.000 blando en la fondeada, consistencia 40 % solo en la eval, $119 por mes, reset $109, 4 días de $150, retiro de hasta 50 % de la ganancia con tope 2.500 y reparto 90 %) "
+          "figuran en páginas públicas de ftmo.com rotuladas por producto y tamaño. Lo que el modelo **no** tiene, y por qué FTMO sigue sin poder elegirse:\n")
+        A("- **Tamaño distinto en la eval y en la fondeada.** La lista de prácticas prohibidas incluye operar la evaluación \"de manera materialmente distinta\" a la fondeada y el tamaño de posición inconsistente. "
+          "Todas las configuraciones de la tabla usan la eval a 2-4 contratos y la fondeada a 1. Si hubiera que operar la eval al tamaño de la fondeada, el objetivo de 3.000 tardaría bastante más. Es el riesgo más serio y hay que preguntarlo por escrito al soporte.")
+        A("- **Pase obligatorio a cuenta real** cuando FTMO lo decide: arranca con ganancia 0 y exige juntar 2.000 antes del primer retiro. El neto a 12 meses de la tabla supone retiros simulados sin fin.")
+        A("- **La fondeada no arranca al día siguiente:** revisión de 1 a 3 días hábiles, más KYC y firma del contrato. El primer cobro se corre unos días.")
+        A("- **La mitad de cada pedido tiene que ser ganancia nueva del ciclo**, y el tope de contratos de la fondeada baja si el saldo baja.")
+        A("- A favor: quebrada la eval se puede esperar a la fecha de cobro y recibir una cuenta nueva sin pagar el reset (el modelo paga siempre el reset), y hay un código de 30 % sin verificar.\n")
     D = out.get("diagnostico_dll")
     if D:
         A("## Por qué rinden menos las variantes con límite diario\n")
-        A("Descriptivo, no decide nada. A 1 contrato, días en que la pérdida del día toca el límite al cierre de algún minuto, cómo habrían terminado sin el límite y cuánto cuesta por día cortar ahí.\n")
+        A("Descriptivo, no decide nada. A 1 contrato, días en que la pérdida del día toca el límite al cierre de algún minuto, cómo habrían terminado sin el límite y cuánto cuesta por día cortar ahí. "
+          "Así corta el motor en la eval. En la fondeada corta cuando el mínimo del minuto toca el límite y anota ese mínimo, que cuesta más que lo de esta tabla (revisión, punto 2).\n")
         A("| Edge | Límite | Días que lo tocan | Cierre medio de esos días sin límite | Cierre medio con el corte | Costo por día | Como parte del resultado medio diario |\n|---|---|---|---|---|---|---|")
         for e, et in ED[:2]:
             for lim in ("500", "600"):
@@ -157,17 +171,79 @@ def write_md(out, path):
         A("")
         rec = [v["cierre_sin"] - v["cierre_con"] for v in D.values()]; sh = [100 * v["costo_dia"] / v["media_dia"] for v in D.values()]
         A(f"Los días que tocan el límite recuperan en promedio entre ${n(min(rec))} y ${n(max(rec))} antes del cierre. El límite los congela en la peor parte: cuesta entre "
-          f"{n(min(sh))} % y {n(max(sh))} % del resultado medio diario. La variante más barata de cada firma es la que trae el límite diario, y con esta estrategia sale más cara.\n")
+          f"{n(min(sh))} % y {n(max(sh))} % del resultado medio diario. En Lucid la variante más barata es la que trae el límite diario, y con esta estrategia sale más cara. "
+          "En FundedNext y en MFFU Rapid esta corrida midió solo la variante con límite; la variante sin límite se midió después (experimento 18b, `docs/experimentos/18b_sin_limite_diario.md`).\n")
     A("## Qué no está modelado\n")
-    A("- **Precios.** Los de Lucid y MFFU salen de páginas de terceros; FundedNext muestra un precio en su centro de ayuda y otro en su sitio web. Confirmar en el checkout antes de pagar.")
+    A("- **Precios.** Los de Lucid y MFFU salen de páginas de terceros; FundedNext muestra un precio en su centro de ayuda y otro en su sitio web. Confirmar en el checkout antes de pagar. "
+      "Los $104 de la variante (d) de Lucid son una estimación del relevamiento. El reset de Lucid se cobra a precio de lista; el relevamiento dice que cuesta más o menos el precio con descuento (revisión, punto 3).")
     A("- **FundedNext:** el monitor de operaciones de menos de 10 segundos y qué pasa con el drawdown después de un retiro (se asume que no se traba).")
     A("- **MFFU Rapid:** la prohibición de operar ±2 minutos alrededor de noticias Tier 1 en la fondeada. Builder: el mínimo de un día que califica no está publicado (se tomó $100).")
-    A("- **FTMO:** el mapeo de cifras por tamaño es inferido; no se modela \"la mitad del pedido tiene que ser ganancia nueva del ciclo\" ni un mínimo de días de la eval.")
-    A("- **Lucid:** los retiros *On Demand* que habilita el límite diario, y el paso a cuenta real después del quinto retiro (la simulación compra otra eval).")
+    A("- **FTMO:** las cifras están confirmadas, pero no se modela el tamaño igual en eval y fondeada, el pase obligatorio a cuenta real, la espera de 1 a 3 días al fondearse, "
+      "\"la mitad del pedido tiene que ser ganancia nueva del ciclo\" ni la cuenta nueva gratis en la fecha de cobro (sección de FTMO).")
+    A("- **Lucid:** los retiros *On Demand* que habilita el límite diario, el paso a cuenta real después del quinto retiro (la simulación compra otra eval) y el código NINJAPROP (50 % en dos evals). Los tres juegan en contra de Lucid en esta comparación.")
     A("- **MFFU Rapid 100K y 150K** no se midieron: su fondeada sigue el drawdown intradía y el motor de la fondeada es diario.")
-    A("- El límite diario blando se modela como corte del día al tocar esa pérdida al cierre de un minuto; el mínimo de días de la eval, como días de espera sin riesgo.")
+    A("- El límite diario blando se modela como corte del día al tocar esa pérdida: en la eval al cierre de un minuto (anota ese cierre) y en la fondeada cuando el mínimo del minuto lo toca (anota ese mínimo). "
+      "Son dos convenciones distintas y las cuentas con límite quedan algo subestimadas (revisión, punto 2). El mínimo de días de la eval, como días de espera sin riesgo.")
+    A("- **FundedNext:** \"10 issued per month\" del relevamiento tampoco se modela. **MFFU Rapid:** la inactividad de 7 días. **Builder:** el límite de $600 figura en la columna de la fondeada y el motor lo aplica también en la eval (en contra; no cumple por lejos igual).")
     A("- No incluye VPS ni datos de mercado. La estrategia se diseñó conociendo 2020-26: 2023-26 no es fuera de muestra para el edge, solo para esta elección.\n")
+    review_notes(A)
     open(path, "w", encoding="utf-8").write("\n".join(L))
+
+
+def review_notes(A):
+    """Reservas de la revisión adversarial (docs/experimentos/revisiones/18_reglas_nuevas/). Texto fijo: las cifras salen de los scripts del revisor, no del JSON."""
+    A("## Revisión adversarial (2026-12-12, después de publicar)\n")
+    A("Un revisor independiente re-implementó el motor sin código compartido (1.300 caminos en 5 celdas, diferencia 0 día a día), regeneró el JSON (216 celdas, diferencia máxima 3,6e-12), "
+      "recalculó el veredicto en todas sus ramas y comparó las cifras de este informe contra el JSON (1.520 celdas, 0 diferencias). **No encontró ningún defecto que cambie el veredicto.** "
+      "Informe completo y scripts: `docs/experimentos/revisiones/18_reglas_nuevas/`. Las cifras de esta sección salen de esos scripts, re-corridos al archivarlos; "
+      "cada celda es 2020-22 / 2023-26, el edge es −35 % salvo que se diga otra cosa, y ninguna pasó por el pre-registro: son lecturas hechas después de ver los dos períodos.\n")
+    A("### 1. FundedNext y MFFU Rapid se midieron solo con el adicional de límite diario\n")
+    A("La variante sin el adicional se midió después, con plan propio, en el experimento 18b (`docs/experimentos/18b_sin_limite_diario.md`). "
+      "FundedNext Rapid Pro 25K sin límite diario ($64,99 la primera, $74,99 las nuevas, $72,99 el reset), eval a 2 contratos:\n")
+    A("| Edge | Cobro ≤ 44 d | Caja agotada | Neto 12 m (mediana) |\n|---|---|---|---|")
+    A("| Completo | 85,7 / 88,6 % | 0,1 / 1,2 % | 7.202 / 6.037 |")
+    A("| −35 % | 73,8 / 68,4 % | 5,4 / 18,2 % | 3.637 / 2.147 |")
+    A("| Cero | 38,4 / 40,3 % | 80,3 / 80,6 % | −945 / −945 |")
+    A("")
+    A("Cobra antes que la Lucid y deja bastante más que su gemela con límite (2.187 / 1.318), pero en 2023-26 el neto sigue por debajo de lo que exige la regla (2.147 contra 2.826, que es el 90 % de la base): "
+      "**el veredicto no cambia**. MFFU Rapid EOD sin límite no cumple las restricciones. "
+      "La elegida de este informe, con la eval a 2 contratos y límite de $500, toca ese límite al cierre de un minuto en 34,8 / 42,7 % de los días (9,3 / 14,7 % a 1 contrato): "
+      "la idea de que el límite \"casi nunca ata\" no vale para esta estrategia.\n")
+    A("### 2. El límite diario se dispara distinto en la eval y en la fondeada\n")
+    A("El motor (`prop_wf.py`) corta la eval cuando la pérdida del día toca el límite al cierre de un minuto y anota ese cierre; en la fondeada corta cuando lo toca el mínimo del minuto y anota ese mínimo. "
+      "Ninguna de las dos mira el futuro. La de la fondeada cuesta 29,0 / 37,8 dólares por día con límite de $500 a 1 contrato (42 % / 57 % del día medio), más que el 10-35 % de la tabla de arriba, que mide la de la eval. "
+      "Las mismas cuentas con una sola convención:\n")
+    A("| Cuenta con límite diario | Como lo hace el motor | Cierre del minuto en las dos fases | Al tocar, anota justo el límite | Mínimo del minuto en las dos fases |\n|---|---|---|---|---|")
+    A("| FundedNext 2c, cobro ≤ 44 d | 55,4 / 46,8 % | 60,9 / 52,9 % | 63,3 / 52,5 % | 55,2 / 46,8 % |")
+    A("| FundedNext 2c, neto 12 m | 2.187 / 1.318 | 2.858 / 1.918 | 2.699 / 1.865 | 2.021 / 1.212 |")
+    A("| Lucid (a), cobro ≤ 44 d | 29,9 / 33,4 % | 33,2 / 36,1 % | 30,3 / 34,6 % | 29,8 / 32,5 % |")
+    A("| Lucid (a), neto 12 m | 3.208 / 2.370 | 3.492 / 3.202 | 3.282 / 2.262 | 3.208 / 1.745 |")
+    A("")
+    A("Las cuentas con límite quedan algo subestimadas, pero en ninguna lectura cambia un veredicto: el neto de FundedNext en 2023-26 llega como máximo a 1.918 (hacen falta 2.826) "
+      "y la Lucid con límite llega como máximo a 36,1 % (la base tiene 40,6 %). El motor no se tocó: es el mismo de los experimentos 2 a 17 y cambiarlo movería todas esas cifras.\n")
+    A("### 3. Precios de Lucid: dos lecturas que el motor no usó\n")
+    A("- **Reset.** El relevamiento dice que el reset cuesta más o menos el precio con descuento; el motor lo cobra a precio de lista. Con el reset a 70 %: la base (corte 560) pasa de caja agotada 10,9 / 22,2 % a 6,0 / 13,1 % "
+      "y de neto 4.085 / 3.140 a 4.312 / 3.648; el preset (corte 450), de 10,2 / 20,6 % a 6,0 / 10,7 % y de 4.336 / 3.288 a 4.572 / 3.770. "
+      "La variante (d) a 2 contratos pasaría a cumplir en 2020-22 (30,0 → 18,3 %) con 54,1 %, pero en 2023-26 se queda sin caja 33,0 % de las veces: sigue \"sin cambio\".")
+    A("- **Variante (d), consistencia 50 % comprada.** Sus $104 son una estimación. A 1 contrato cobra en 44 días o menos 45,9 / 44,4 % contra 42,3 / 42,3 % del preset. "
+      "Neto según el precio: $104 → 4.483 / 3.330; $111 → 4.393 / 3.208; $118 → 4.225 / 2.922; $125 → 4.131 / 2.734, contra 4.336 / 3.288 del preset. "
+      "Caja agotada en 2023-26: 22,6 %, 23,7 %, 29,0 % y 30,2 %. En neto empata con el preset cuando el adicional cuesta unos $9 (2023-26) o unos $16 (2020-22), y con el adicional a $21 deja de cumplir el límite de caja en 2023-26. "
+      "Si el checkout lo muestra a más de unos $10, la cuenta sin adicional es la opción segura.\n")
+    A("### 4. El corte de 450 contra el de 560\n")
+    A("- **El corte no garantiza quedar bajo 500.** El corte actúa al cierre del minuto: 12,8 / 17,3 % de los días que cortan terminan arriba de 500 con el edge completo (13,2 / 16,1 % con −35 %), "
+      "en promedio en 537-565, lo que sube el objetivo efectivo a 1.342-1.413. El motor ya anota el cierre real, así que las cifras del informe lo incluyen.")
+    A("- **Diferencia pareada 450 − 560** en el cobro en 44 días o menos: +0,90 ± 0,59 / +1,70 ± 0,65 puntos en los caminos oficiales; con otras 8 semillas +1,50 / +1,25 de media (positiva en 8 de 8 y en 7 de 8); "
+      "con 8.000 caminos +1,39 ± 0,23 / +1,27 ± 0,23, con caja agotada −1,20 ± 0,20 / −2,21 ± 0,27 puntos y neto medio +193 ± 13 / +197 ± 16.")
+    A("- **Frente a la historia no está demostrado.** Sacando un sexto de cada período por vez la diferencia es positiva en 12 de 12 (0,5 a 2,4 puntos), con error de alrededor de 1,0 punto (z ≈ 1,2). "
+      "Es una mejora chica (unos 1,3 puntos) y de signo estable, no un salto. El nivel de la base se mueve entre 28,9 % y 50,7 % según qué sexto se saque: la incertidumbre de la historia es mucho mayor que la diferencia entre cortes.")
+    A("- **Alcance de la regla.** El plan decía \"el mejor corte de la variante (c)\"; el código lo busca con la eval a 1 contrato y entre las que cumplen. "
+      "A 2 contratos el mejor corte de 2020-22 es 560 (49,6 contra 48,4 %), pero ninguna configuración de 2 contratos cumple las restricciones.\n")
+    A("### 5. \"Evals por año\" y \"Cuotas por año\" no frenan cuando la caja se agota\n")
+    A("Cuentan las compras que haría la plaza con caja infinita. Base con −35 %: 12,9 / 16,2 en la tabla contra 12,1 / 14,3 que la caja alcanza a pagar; con edge cero 23,6 / 27,9 contra 13,4 / 13,8. "
+      "FundedNext con edge cero: 49,9 / 47,5 contra 24,0 / 27,9. El neto y la caja agotada sí respetan la caja; solo esa columna sobrestima.\n")
+    A("### 6. Preexistentes, sin efecto en el veredicto\n")
+    A("- El recorte de edge de 2023-26 se calcula con 942 días y el período tiene 936: con \"edge cero\" el día medio queda en +$1,5, no en 0.")
+    A("- En el sorteo de bloques de 21 días, el último día de cada período nunca sale y los primeros y últimos 20 salen 17-85 veces contra una mediana de 375 / 277.\n")
 
 
 if __name__ == "__main__":

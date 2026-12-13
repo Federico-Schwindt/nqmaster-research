@@ -1,6 +1,6 @@
 # Experimento 18: qué cuenta cobra antes con las reglas de hoy — 2026-12-12
 
-Regla pre-registrada: `docs/PLAN_2026-12-12_exp18.md` (commit 93957a2, antes de calcular). Script: `research/mine/exp18_new_rules.py` → `research/mine/exp18_new_rules.json`. Reglas y precios: `research/mine/propfirms_2026-12-12.md`. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. **Los precios de Lucid y de MFFU salen de terceros; las reglas de FTMO están mapeadas por inferencia.** Es una simulación: no promete ingresos.
+Regla pre-registrada: `docs/PLAN_2026-12-12_exp18.md` (commit 93957a2, antes de calcular). Script: `research/mine/exp18_new_rules.py` → `research/mine/exp18_new_rules.json`. Reglas y precios: `research/mine/propfirms_2026-12-12.md`. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. **Los precios de Lucid y de MFFU salen de terceros.** Las cifras de FTMO se mapearon por inferencia al correr esto; el mismo día se confirmaron en páginas públicas de ftmo.com (`research/mine/propfirms_ftmo_2026-12-12.md`), que además muestran reglas que el modelo no tiene (sección de FTMO). Es una simulación: no promete ingresos. Una revisión adversarial posterior no cambió el veredicto; sus reservas están al final.
 
 ## Veredicto
 
@@ -8,10 +8,10 @@ Regla pre-registrada: `docs/PLAN_2026-12-12_exp18.md` (commit 93957a2, antes de 
 
 - Configuraciones que compiten: 44; cumplen las restricciones en 2020-22: 18.
 - **Base** (lo que pasa si no se cambia nada): Lucid Flex 25K (c) $97 sin límite, 40 % · eval 1c · corte 560. Primer cobro en 44 días o menos con −35 % de edge: 41,4 % / 40,6 %. Restricciones: cumple en 2020-22 y cumple en 2023-26.
-- **Mejor de 2020-22:** FundedNext Rapid Pro 25K · eval 2c · fondeada pide apenas puede, corte 250 (55,4 %). Mejor de Lucid: Lucid Flex 25K (d) $104 sin límite, 50 % · eval 1c · corte 562.5 (45,9 %).
+- **Mejor de 2020-22:** FundedNext Rapid Pro 25K · eval 2c · fondeada pide apenas puede, corte 250 (55,4 %). Mejor de Lucid entre las que cumplen: Lucid Flex 25K (d) $104 sin límite, 50 % · eval 1c · corte 562.5 (45,9 %).
 - **Elegida por la regla:** FundedNext Rapid Pro 25K · eval 2c · fondeada pide apenas puede, corte 250: 55,4 % / 46,8 %.
 - **Confirmación en 2023-26:** restricciones cumple; primaria 46,8 % contra 40,6 % de la base (gana); neto mediano a 12 meses con −35 % 1.318 contra 3.140 de la base (fuera del margen de 10 %). **No confirma.**
-- **Corte de ganancia de la eval en Lucid (variante c, 1 contrato):** mejor de 2020-22 = Lucid Flex 25K (c) $97 sin límite, 40 % · eval 1c · corte 450 (42,3 % / 42,3 %) contra el corte actual de 560 (41,4 % / 40,6 %). **Cambia el preset.**
+- **Corte de ganancia de la eval en Lucid (variante c, 1 contrato, entre las que cumplen):** mejor de 2020-22 = Lucid Flex 25K (c) $97 sin límite, 40 % · eval 1c · corte 450 (42,3 % / 42,3 %) contra el corte actual de 560 (41,4 % / 40,6 %). **Cambia el preset.**
 - **Lucid con límite diario (variante a) contra la base:** Lucid Flex 25K (a) $76 con límite 600, 40 % · eval 1c · corte 450: 29,9 % en 2020-22; en 2023-26 33,4 % contra 40,6 %, neto 2.370 contra 3.140. **No confirma.**
 - **FTMO Growth 50K (condicional, no puede ser elegida):** FTMO Growth 50K · eval 4c · corte 1080 · fondeada pide apenas puede: 71,3 % en 2020-22; en 2023-26 71,5 % contra 40,6 % de la base, neto 5.267 contra 3.140; no confirmaría.
 
@@ -24,7 +24,7 @@ Regla pre-registrada: `docs/PLAN_2026-12-12_exp18.md` (commit 93957a2, antes de 
 
 ## Los tres casos: la elegida, la base y la mejor configuración de cada cuenta
 
-La mejor de cada cuenta es la de mayor métrica primaria en 2020-22 entre las que cumplen las restricciones. El día mediano del primer cobro se calcula solo sobre los caminos que cobran.
+La mejor de cada cuenta es la de mayor métrica primaria en 2020-22 entre las que cumplen las restricciones. El día mediano del primer cobro se calcula solo sobre los caminos que cobran. «Evals por año» cuenta las compras que haría la plaza sin frenar cuando la caja se agota: con edge cero sobrestima lo que se llega a pagar (ver la revisión, punto 5).
 
 ### Edge completo
 
@@ -152,7 +152,7 @@ Sin valor de decisión salvo el punto 5 del plan. Cupón: Lucid −30 %; MFFU co
 
 La fila de referencia usa las reglas viejas ($89, 50 %, sin mínimo de días): es la cuenta del experimento 12, que ya no se vende así.
 
-**Observación que la regla no decide.** La mejor configuración de Lucid en 2020-22 es Lucid Flex 25K (d) $104 sin límite, 50 % · eval 1c · corte 562.5: cobra en 44 días o menos 45,9 / 44,4 % contra 41,4 / 40,6 % de la base, con neto mediano 4.483 / 3.330 contra 4.085 / 3.140 y caja agotada 11,0 / 22,6 % contra 10,9 / 22,2 %. La regla solo llevaba a 2023-26 a la mejor de todas las firmas, así que esta comparación no pasó por la confirmación pre-registrada: es una lectura de la tabla hecha después de ver los dos períodos. No hay parámetro elegido de por medio (es la misma cuenta con la consistencia de 50 % comprada como opción), pero vale como indicio y no como resultado confirmado.
+**Observación que la regla no decide.** La mejor configuración de Lucid en 2020-22 es Lucid Flex 25K (d) $104 sin límite, 50 % · eval 1c · corte 562.5: cobra en 44 días o menos 45,9 / 44,4 % contra 41,4 / 40,6 % de la base, con neto mediano 4.483 / 3.330 contra 4.085 / 3.140 y caja agotada 11,0 / 22,6 % contra 10,9 / 22,2 %. La regla solo llevaba a 2023-26 a la mejor de todas las firmas, así que esta comparación no pasó por la confirmación pre-registrada: es una lectura de la tabla hecha después de ver los dos períodos. No hay parámetro elegido de por medio (es la misma cuenta con la consistencia de 50 % comprada como opción), pero vale como indicio y no como resultado confirmado. **El precio de $104 de esa variante es una estimación del relevamiento, no un precio publicado**: a $111 sigue cumpliendo y a $118 deja de cumplir en 2023-26 (revisión, punto 3).
 
 ## FTMO Futures Growth 50K (condicional), edge −35 %
 
@@ -179,11 +179,19 @@ Todas las configuraciones probadas. "Cumple" = las tres restricciones del plan e
 | FTMO Growth 50K · eval 3c · corte 900 · fondeada pide con 1000 | 39,2 / 42,7 % | 44 / 39 | 1.055 / 1.041 | 22,7 / 31,8 % | 2,6 / 10,3 % | 7.450 / 4.917 | 18.112 / 13.287 | -892 / -892 | 1,9 / 1,6 | sí / no |
 | FTMO Growth 50K · eval 2c · corte 900 · fondeada pide con 1000 | 36,0 / 37,7 % | 51 / 45 | 1.062 / 1.055 | 15,5 / 26,6 % | 1,5 / 5,4 % | 7.698 / 5.580 | 17.501 / 13.294 | -902 / -901 | 2,5 / 2,8 | sí / no |
 
-La regla toma la mejor de 2020-22 por la métrica primaria (eval a 4 contratos), que en 2023-26 se queda sin caja más de lo permitido: por eso "no confirmaría". La eval a 2 contratos cumple las restricciones en los dos períodos, pero no es la que la regla elegía: es una **observación**, no un resultado confirmado. Antes de darle valor hay que verificar las reglas en el configurador de FTMO (está detrás de un login).
+La regla toma la mejor de 2020-22 por la métrica primaria (eval a 4 contratos), que en 2023-26 se queda sin caja más de lo permitido: por eso "no confirmaría". Con la eval a 2 contratos cumplen las restricciones en los dos períodos 5 de las 6 configuraciones, pero ninguna es la que la regla elegía: es una **observación**, no un resultado confirmado.
+
+**Reglas de FTMO, verificadas el 2026-12-12 después de correr esto** (`research/mine/propfirms_ftmo_2026-12-12.md`). Las cifras que usa el modelo (objetivo 3.000, pérdida máxima 2.000 al cierre que se traba en el capital inicial, sin límite diario en la eval y 1.000 blando en la fondeada, consistencia 40 % solo en la eval, $119 por mes, reset $109, 4 días de $150, retiro de hasta 50 % de la ganancia con tope 2.500 y reparto 90 %) figuran en páginas públicas de ftmo.com rotuladas por producto y tamaño. Lo que el modelo **no** tiene, y por qué FTMO sigue sin poder elegirse:
+
+- **Tamaño distinto en la eval y en la fondeada.** La lista de prácticas prohibidas incluye operar la evaluación "de manera materialmente distinta" a la fondeada y el tamaño de posición inconsistente. Todas las configuraciones de la tabla usan la eval a 2-4 contratos y la fondeada a 1. Si hubiera que operar la eval al tamaño de la fondeada, el objetivo de 3.000 tardaría bastante más. Es el riesgo más serio y hay que preguntarlo por escrito al soporte.
+- **Pase obligatorio a cuenta real** cuando FTMO lo decide: arranca con ganancia 0 y exige juntar 2.000 antes del primer retiro. El neto a 12 meses de la tabla supone retiros simulados sin fin.
+- **La fondeada no arranca al día siguiente:** revisión de 1 a 3 días hábiles, más KYC y firma del contrato. El primer cobro se corre unos días.
+- **La mitad de cada pedido tiene que ser ganancia nueva del ciclo**, y el tope de contratos de la fondeada baja si el saldo baja.
+- A favor: quebrada la eval se puede esperar a la fecha de cobro y recibir una cuenta nueva sin pagar el reset (el modelo paga siempre el reset), y hay un código de 30 % sin verificar.
 
 ## Por qué rinden menos las variantes con límite diario
 
-Descriptivo, no decide nada. A 1 contrato, días en que la pérdida del día toca el límite al cierre de algún minuto, cómo habrían terminado sin el límite y cuánto cuesta por día cortar ahí.
+Descriptivo, no decide nada. A 1 contrato, días en que la pérdida del día toca el límite al cierre de algún minuto, cómo habrían terminado sin el límite y cuánto cuesta por día cortar ahí. Así corta el motor en la eval. En la fondeada corta cuando el mínimo del minuto toca el límite y anota ese mínimo, que cuesta más que lo de esta tabla (revisión, punto 2).
 
 | Edge | Límite | Días que lo tocan | Cierre medio de esos días sin límite | Cierre medio con el corte | Costo por día | Como parte del resultado medio diario |
 |---|---|---|---|---|---|---|
@@ -192,15 +200,66 @@ Descriptivo, no decide nada. A 1 contrato, días en que la pérdida del día toc
 | Edge −35 % | $500 | 9,3 / 14,7 % | -348 / -380 | -533 / -540 | 17,3 / 23,6 | 25 / 35 % |
 | Edge −35 % | $600 | 5,2 / 8,5 % | -402 / -496 | -640 / -651 | 12,3 / 13,2 | 18 / 20 % |
 
-Los días que tocan el límite recuperan en promedio entre $137 y $239 antes del cierre. El límite los congela en la peor parte: cuesta entre 10 % y 35 % del resultado medio diario. La variante más barata de cada firma es la que trae el límite diario, y con esta estrategia sale más cara.
+Los días que tocan el límite recuperan en promedio entre $137 y $239 antes del cierre. El límite los congela en la peor parte: cuesta entre 10 % y 35 % del resultado medio diario. En Lucid la variante más barata es la que trae el límite diario, y con esta estrategia sale más cara. En FundedNext y en MFFU Rapid esta corrida midió solo la variante con límite; la variante sin límite se midió después (experimento 18b, `docs/experimentos/18b_sin_limite_diario.md`).
 
 ## Qué no está modelado
 
-- **Precios.** Los de Lucid y MFFU salen de páginas de terceros; FundedNext muestra un precio en su centro de ayuda y otro en su sitio web. Confirmar en el checkout antes de pagar.
+- **Precios.** Los de Lucid y MFFU salen de páginas de terceros; FundedNext muestra un precio en su centro de ayuda y otro en su sitio web. Confirmar en el checkout antes de pagar. Los $104 de la variante (d) de Lucid son una estimación del relevamiento. El reset de Lucid se cobra a precio de lista; el relevamiento dice que cuesta más o menos el precio con descuento (revisión, punto 3).
 - **FundedNext:** el monitor de operaciones de menos de 10 segundos y qué pasa con el drawdown después de un retiro (se asume que no se traba).
 - **MFFU Rapid:** la prohibición de operar ±2 minutos alrededor de noticias Tier 1 en la fondeada. Builder: el mínimo de un día que califica no está publicado (se tomó $100).
-- **FTMO:** el mapeo de cifras por tamaño es inferido; no se modela "la mitad del pedido tiene que ser ganancia nueva del ciclo" ni un mínimo de días de la eval.
-- **Lucid:** los retiros *On Demand* que habilita el límite diario, y el paso a cuenta real después del quinto retiro (la simulación compra otra eval).
+- **FTMO:** las cifras están confirmadas, pero no se modela el tamaño igual en eval y fondeada, el pase obligatorio a cuenta real, la espera de 1 a 3 días al fondearse, "la mitad del pedido tiene que ser ganancia nueva del ciclo" ni la cuenta nueva gratis en la fecha de cobro (sección de FTMO).
+- **Lucid:** los retiros *On Demand* que habilita el límite diario, el paso a cuenta real después del quinto retiro (la simulación compra otra eval) y el código NINJAPROP (50 % en dos evals). Los tres juegan en contra de Lucid en esta comparación.
 - **MFFU Rapid 100K y 150K** no se midieron: su fondeada sigue el drawdown intradía y el motor de la fondeada es diario.
-- El límite diario blando se modela como corte del día al tocar esa pérdida al cierre de un minuto; el mínimo de días de la eval, como días de espera sin riesgo.
+- El límite diario blando se modela como corte del día al tocar esa pérdida: en la eval al cierre de un minuto (anota ese cierre) y en la fondeada cuando el mínimo del minuto lo toca (anota ese mínimo). Son dos convenciones distintas y las cuentas con límite quedan algo subestimadas (revisión, punto 2). El mínimo de días de la eval, como días de espera sin riesgo.
+- **FundedNext:** "10 issued per month" del relevamiento tampoco se modela. **MFFU Rapid:** la inactividad de 7 días. **Builder:** el límite de $600 figura en la columna de la fondeada y el motor lo aplica también en la eval (en contra; no cumple por lejos igual).
 - No incluye VPS ni datos de mercado. La estrategia se diseñó conociendo 2020-26: 2023-26 no es fuera de muestra para el edge, solo para esta elección.
+
+## Revisión adversarial (2026-12-12, después de publicar)
+
+Un revisor independiente re-implementó el motor sin código compartido (1.300 caminos en 5 celdas, diferencia 0 día a día), regeneró el JSON (216 celdas, diferencia máxima 3,6e-12), recalculó el veredicto en todas sus ramas y comparó las cifras de este informe contra el JSON (1.520 celdas, 0 diferencias). **No encontró ningún defecto que cambie el veredicto.** Informe completo y scripts: `docs/experimentos/revisiones/18_reglas_nuevas/`. Las cifras de esta sección salen de esos scripts, re-corridos al archivarlos; cada celda es 2020-22 / 2023-26, el edge es −35 % salvo que se diga otra cosa, y ninguna pasó por el pre-registro: son lecturas hechas después de ver los dos períodos.
+
+### 1. FundedNext y MFFU Rapid se midieron solo con el adicional de límite diario
+
+La variante sin el adicional se midió después, con plan propio, en el experimento 18b (`docs/experimentos/18b_sin_limite_diario.md`). FundedNext Rapid Pro 25K sin límite diario ($64,99 la primera, $74,99 las nuevas, $72,99 el reset), eval a 2 contratos:
+
+| Edge | Cobro ≤ 44 d | Caja agotada | Neto 12 m (mediana) |
+|---|---|---|---|
+| Completo | 85,7 / 88,6 % | 0,1 / 1,2 % | 7.202 / 6.037 |
+| −35 % | 73,8 / 68,4 % | 5,4 / 18,2 % | 3.637 / 2.147 |
+| Cero | 38,4 / 40,3 % | 80,3 / 80,6 % | −945 / −945 |
+
+Cobra antes que la Lucid y deja bastante más que su gemela con límite (2.187 / 1.318), pero en 2023-26 el neto sigue por debajo de lo que exige la regla (2.147 contra 2.826, que es el 90 % de la base): **el veredicto no cambia**. MFFU Rapid EOD sin límite no cumple las restricciones. La elegida de este informe, con la eval a 2 contratos y límite de $500, toca ese límite al cierre de un minuto en 34,8 / 42,7 % de los días (9,3 / 14,7 % a 1 contrato): la idea de que el límite "casi nunca ata" no vale para esta estrategia.
+
+### 2. El límite diario se dispara distinto en la eval y en la fondeada
+
+El motor (`prop_wf.py`) corta la eval cuando la pérdida del día toca el límite al cierre de un minuto y anota ese cierre; en la fondeada corta cuando lo toca el mínimo del minuto y anota ese mínimo. Ninguna de las dos mira el futuro. La de la fondeada cuesta 29,0 / 37,8 dólares por día con límite de $500 a 1 contrato (42 % / 57 % del día medio), más que el 10-35 % de la tabla de arriba, que mide la de la eval. Las mismas cuentas con una sola convención:
+
+| Cuenta con límite diario | Como lo hace el motor | Cierre del minuto en las dos fases | Al tocar, anota justo el límite | Mínimo del minuto en las dos fases |
+|---|---|---|---|---|
+| FundedNext 2c, cobro ≤ 44 d | 55,4 / 46,8 % | 60,9 / 52,9 % | 63,3 / 52,5 % | 55,2 / 46,8 % |
+| FundedNext 2c, neto 12 m | 2.187 / 1.318 | 2.858 / 1.918 | 2.699 / 1.865 | 2.021 / 1.212 |
+| Lucid (a), cobro ≤ 44 d | 29,9 / 33,4 % | 33,2 / 36,1 % | 30,3 / 34,6 % | 29,8 / 32,5 % |
+| Lucid (a), neto 12 m | 3.208 / 2.370 | 3.492 / 3.202 | 3.282 / 2.262 | 3.208 / 1.745 |
+
+Las cuentas con límite quedan algo subestimadas, pero en ninguna lectura cambia un veredicto: el neto de FundedNext en 2023-26 llega como máximo a 1.918 (hacen falta 2.826) y la Lucid con límite llega como máximo a 36,1 % (la base tiene 40,6 %). El motor no se tocó: es el mismo de los experimentos 2 a 17 y cambiarlo movería todas esas cifras.
+
+### 3. Precios de Lucid: dos lecturas que el motor no usó
+
+- **Reset.** El relevamiento dice que el reset cuesta más o menos el precio con descuento; el motor lo cobra a precio de lista. Con el reset a 70 %: la base (corte 560) pasa de caja agotada 10,9 / 22,2 % a 6,0 / 13,1 % y de neto 4.085 / 3.140 a 4.312 / 3.648; el preset (corte 450), de 10,2 / 20,6 % a 6,0 / 10,7 % y de 4.336 / 3.288 a 4.572 / 3.770. La variante (d) a 2 contratos pasaría a cumplir en 2020-22 (30,0 → 18,3 %) con 54,1 %, pero en 2023-26 se queda sin caja 33,0 % de las veces: sigue "sin cambio".
+- **Variante (d), consistencia 50 % comprada.** Sus $104 son una estimación. A 1 contrato cobra en 44 días o menos 45,9 / 44,4 % contra 42,3 / 42,3 % del preset. Neto según el precio: $104 → 4.483 / 3.330; $111 → 4.393 / 3.208; $118 → 4.225 / 2.922; $125 → 4.131 / 2.734, contra 4.336 / 3.288 del preset. Caja agotada en 2023-26: 22,6 %, 23,7 %, 29,0 % y 30,2 %. En neto empata con el preset cuando el adicional cuesta unos $9 (2023-26) o unos $16 (2020-22), y con el adicional a $21 deja de cumplir el límite de caja en 2023-26. Si el checkout lo muestra a más de unos $10, la cuenta sin adicional es la opción segura.
+
+### 4. El corte de 450 contra el de 560
+
+- **El corte no garantiza quedar bajo 500.** El corte actúa al cierre del minuto: 12,8 / 17,3 % de los días que cortan terminan arriba de 500 con el edge completo (13,2 / 16,1 % con −35 %), en promedio en 537-565, lo que sube el objetivo efectivo a 1.342-1.413. El motor ya anota el cierre real, así que las cifras del informe lo incluyen.
+- **Diferencia pareada 450 − 560** en el cobro en 44 días o menos: +0,90 ± 0,59 / +1,70 ± 0,65 puntos en los caminos oficiales; con otras 8 semillas +1,50 / +1,25 de media (positiva en 8 de 8 y en 7 de 8); con 8.000 caminos +1,39 ± 0,23 / +1,27 ± 0,23, con caja agotada −1,20 ± 0,20 / −2,21 ± 0,27 puntos y neto medio +193 ± 13 / +197 ± 16.
+- **Frente a la historia no está demostrado.** Sacando un sexto de cada período por vez la diferencia es positiva en 12 de 12 (0,5 a 2,4 puntos), con error de alrededor de 1,0 punto (z ≈ 1,2). Es una mejora chica (unos 1,3 puntos) y de signo estable, no un salto. El nivel de la base se mueve entre 28,9 % y 50,7 % según qué sexto se saque: la incertidumbre de la historia es mucho mayor que la diferencia entre cortes.
+- **Alcance de la regla.** El plan decía "el mejor corte de la variante (c)"; el código lo busca con la eval a 1 contrato y entre las que cumplen. A 2 contratos el mejor corte de 2020-22 es 560 (49,6 contra 48,4 %), pero ninguna configuración de 2 contratos cumple las restricciones.
+
+### 5. "Evals por año" y "Cuotas por año" no frenan cuando la caja se agota
+
+Cuentan las compras que haría la plaza con caja infinita. Base con −35 %: 12,9 / 16,2 en la tabla contra 12,1 / 14,3 que la caja alcanza a pagar; con edge cero 23,6 / 27,9 contra 13,4 / 13,8. FundedNext con edge cero: 49,9 / 47,5 contra 24,0 / 27,9. El neto y la caja agotada sí respetan la caja; solo esa columna sobrestima.
+
+### 6. Preexistentes, sin efecto en el veredicto
+
+- El recorte de edge de 2023-26 se calcula con 942 días y el período tiene 936: con "edge cero" el día medio queda en +$1,5, no en 0.
+- En el sorteo de bloques de 21 días, el último día de cada período nunca sale y los primeros y últimos 20 salen 17-85 veces contra una mediana de 375 / 277.

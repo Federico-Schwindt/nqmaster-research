@@ -10,9 +10,9 @@ Informe: `docs/experimentos/18_reglas_nuevas.md`. Caja de $1.000, una plaza. Cif
 - **Sigue siendo Lucid Flex 25K, la variante sin límite diario ($97, consistencia 40 %).** Cobra en 44 días hábiles o menos 42,3 / 42,3 %; la caja se agota 10,2 / 20,6 %; neto mediano a 12 meses 4.336 / 3.288. Con edge completo 66,9 / 60,2 % y 8.395 / 6.929; con edge cero se pierde la caja (−970).
 - El preset `Lucid25K` quedó con consistencia 40 % y corte del día de la eval en 450 (antes 50 % y 560).
 - **La variante con límite diario ($76) no conviene:** cobra 29,9 / 33,4 %. El límite corta el día en la peor parte y esos días recuperan en promedio entre $137 y $239 antes del cierre.
-- **FundedNext Rapid Pro 25K es plata por tiempo:** cobra antes (55,4 / 46,8 %) pero deja 2.187 / 1.318 de neto. No se adopta.
+- **FundedNext Rapid Pro 25K es plata por tiempo:** con el adicional de límite diario cobra antes (55,4 / 46,8 %) pero deja 2.187 / 1.318 de neto. Sin el adicional (experimento 18b) cobra mucho antes (73,8 / 68,4 %) y deja 3.637 / 2.147: sigue debajo del piso en 2023-26 (2.959). Con edge completo 7.202 / 6.037; con edge cero −945. No se adopta.
 - **MFFU Rapid EOD 25K y Builder 25K:** no cumplen (la caja se agota en más del 25 % de los caminos).
-- **FTMO Growth 50K** (cuota mensual de $119): pista fuerte (63,4 / 60,4 % y neto 8.187 / 6.263 con eval a 2 contratos) pero con las reglas por tamaño inferidas. Verificar en su configurador antes de considerarla.
+- **FTMO Growth 50K** (cuota mensual de $119): pista fuerte (63,4 / 60,4 % y neto 8.187 / 6.263 con eval a 2 contratos y −35 %; 16.402 / 13.108 con edge completo; −902 / −892 con edge cero). Sus cifras ya están confirmadas en ftmo.com, pero el modelo usa 2 contratos en la eval y 1 en la fondeada, y FTMO lista como práctica prohibida operar la evaluación distinto que la fondeada. Sin la respuesta escrita del soporte no se considera.
 - El cupón de 30 % de Lucid baja mucho el riesgo de quedarse sin caja: 4,0 / 7,1 %.
 - **¿Y poner los $1.000 en una cuenta propia?** No: [[Descartado/Cuenta propia de 1000 sola (12-dic)]] (experimento 19). Con −35 % de edge se queda sin plata en 71,8 / 78,2 % de los caminos; la plaza prop del experimento 12 (reglas viejas), en 6,8 / 15,7 %, y la de hoy, en 10,2 / 20,6 %.
 

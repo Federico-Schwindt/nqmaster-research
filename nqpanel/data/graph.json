@@ -1080,6 +1080,26 @@
    }
   },
   {
+   "id": "experimento:18b_sin_limite_diario",
+   "kind": "experiment",
+   "label": "Experimento 18b: las cuentas sin límite diario que el 18 no midió — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/18b_sin_limite_diario.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp18b.md (commit ba24285, antes de calcular). Script: research/mine/exp18bnodll.py → research/mine/exp18bnodll.json; importa el motor del experimento 18 sin tocarlo. Reglas y precios: research/mine/propfirms2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge, los mismos del experimento 18 (cifras pareadas). C…"
+   }
+  },
+  {
+   "id": "experimento:19_capital_propio",
+   "kind": "experiment",
+   "label": "Experimento 19: cuenta propia de $1.000 contra la plaza prop — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/19_capital_propio.md",
+    "resumen": "Regla pre-registrada: docs/PLAN2026-12-12exp19capitalpropio.md (commit 67e6655, antes de calcular). Script: research/mine/exp19owncapital.py. Salida: research/mine/exp19owncapital.json. Caja inicial $1.000, 252 días hábiles, 1.000 caminos por período y por edge, los mismos del experimento 12; todas las rutas corren sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26 (T1 / T2). Montos en USD. Siempre los …"
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1127,6 +1147,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/Campaña y cuenta, programa 5A-5F (27-oct a 4-nov).md",
     "resumen": "Volver a 00 - MAPA · Detalle en docs/experimentos/ y docs/ESTADO.md"
+   }
+  },
+  {
+   "id": "descartado:Cuenta propia de 1000 sola (12-dic)",
+   "kind": "discarded",
+   "label": "Cuenta propia de 1000 sola (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuenta propia de 1000 sola (12-dic).md",
+    "resumen": "Experimento 19. Regla escrita antes de calcular: docs/PLAN2026-12-12exp19capitalpropio.md (commit 67e6655). Informe: docs/experimentos/19capitalpropio.md. Script: research/mine/exp19owncapital.py."
    }
   },
   {
@@ -2764,6 +2794,54 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:18b_sin_limite_diario",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:19_capital_propio",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -2929,6 +3007,12 @@
    "src": "descartado:Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
    "dst": "preset:Mffu50K",
    "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuenta propia de 1000 sola (12-dic)",
+   "kind": "rechazó",
    "weight": 1.0
   },
   {
