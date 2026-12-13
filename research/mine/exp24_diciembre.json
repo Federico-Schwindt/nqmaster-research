@@ -1,0 +1,2059 @@
+{
+ "plan": "docs/PLAN_2026-12-13_exp24.md",
+ "NB": 1000,
+ "configuraciones": {
+  "O": [
+   [
+    "L_oct",
+    5
+   ],
+   [
+    "M_oct",
+    3
+   ]
+  ],
+  "D": [
+   [
+    "L_dic",
+    5
+   ],
+   [
+    "M_dic",
+    3
+   ]
+  ],
+  "B1": [
+   [
+    "L_dic",
+    5
+   ],
+   [
+    "M_dll",
+    5
+   ]
+  ],
+  "B2": [
+   [
+    "L_pre",
+    5
+   ],
+   [
+    "M_dic",
+    3
+   ]
+  ],
+  "D286": [
+   [
+    "L_dic286",
+    5
+   ],
+   [
+    "M_dic",
+    3
+   ]
+  ],
+  "O379": [
+   [
+    "L_oct379",
+    5
+   ],
+   [
+    "M_dic",
+    3
+   ]
+  ],
+  "D_lista": [
+   [
+    "L_dic",
+    5
+   ],
+   [
+    "M_dic_lista",
+    3
+   ]
+  ],
+  "B1_lista": [
+   [
+    "L_dic",
+    5
+   ],
+   [
+    "M_dll_lista",
+    5
+   ]
+  ]
+ },
+ "precios": {
+  "L_oct": 215.0,
+  "L_dic": 379.0,
+  "L_dic286": 286.0,
+  "L_oct379": 379.0,
+  "L_pre": 379.0,
+  "M_oct": 157.0,
+  "M_dic": 165.0,
+  "M_dll": 120.0,
+  "M_dic_lista": 275.0,
+  "M_dll_lista": 200.0
+ },
+ "controles": {
+  "R0": {
+   "max_dif": 0.0,
+   "dias_iguales": true,
+   "ok": true
+  },
+  "R2": {
+   "celdas": 12,
+   "metricas": 36,
+   "max_dif": 0.0,
+   "ok": true
+  },
+  "R4": {
+   "caminos": 600,
+   "max_dif": 0.0,
+   "ok": true
+  },
+  "R5": {
+   "caminos": 1200,
+   "max_dif": 0.0,
+   "ok": true
+  },
+  "R6": {
+   "fondeadas_vivas_max_por_plaza_B2": 1.0,
+   "nota": "B1: plazas MFFU en serie, como mucho 5 fondeadas y 5 evals por construcción",
+   "ok": true
+  },
+  "S": {
+   "objective_selftest_diferencias": 0,
+   "ok": true
+  }
+ },
+ "boot": {
+  "O": {
+   "completo | T1": {
+    "med_mes": 16173.098660808415,
+    "p10_mes": 9242.53111333369,
+    "p90_mes": 22837.408833225105,
+    "P_anio_neg": 0.0,
+    "neg60": 4.461271676300578,
+    "neg60_mtm": 13.47630057803468,
+    "evals_anio": 47.327,
+    "evals_perdidas_mes": 1.8924166666666666,
+    "cuentas_perdidas_mes": 0.6496666666666667,
+    "retiros_anio": 122.077,
+    "aprobacion": 50.885654346086476,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 14689.388211210191,
+    "p10_mes": 7040.741708862503,
+    "p90_mes": 21646.320976674444,
+    "P_anio_neg": 0.6,
+    "neg60": 8.481502890173411,
+    "neg60_mtm": 17.313872832369942,
+    "evals_anio": 70.269,
+    "evals_perdidas_mes": 3.2841666666666662,
+    "cuentas_perdidas_mes": 1.2562499999999999,
+    "retiros_anio": 110.361,
+    "aprobacion": 42.845955274530844,
+    "dias_aprobar": 8.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 8824.015642478958,
+    "p10_mes": 2463.976612823513,
+    "p90_mes": 15909.868066411182,
+    "P_anio_neg": 3.9,
+    "neg60": 22.256647398843928,
+    "neg60_mtm": 31.145664739884392,
+    "evals_anio": 74.536,
+    "evals_perdidas_mes": 4.001666666666667,
+    "cuentas_perdidas_mes": 1.1688333333333334,
+    "retiros_anio": 69.053,
+    "aprobacion": 34.08554329325207,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 8418.223881386466,
+    "p10_mes": 1800.673601926292,
+    "p90_mes": 15612.642341403709,
+    "P_anio_neg": 4.2,
+    "neg60": 22.59248554913295,
+    "neg60_mtm": 31.308670520231214,
+    "evals_anio": 99.957,
+    "evals_perdidas_mes": 5.720666666666666,
+    "cuentas_perdidas_mes": 1.5934166666666665,
+    "retiros_anio": 67.639,
+    "aprobacion": 29.918124834105804,
+    "dias_aprobar": 8.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -788.625,
+    "p10_mes": -3711.908333333333,
+    "p90_mes": 5309.526280999475,
+    "P_anio_neg": 56.39999999999999,
+    "neg60": 63.379190751445094,
+    "neg60_mtm": 64.95780346820808,
+    "evals_anio": 178.252,
+    "evals_perdidas_mes": 12.423416666666666,
+    "cuentas_perdidas_mes": 1.7514166666666666,
+    "retiros_anio": 18.089,
+    "aprobacion": 14.197985611510791,
+    "dias_aprobar": 7.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -565.7516607052801,
+    "p10_mes": -4182.433333333333,
+    "p90_mes": 5075.13440921382,
+    "P_anio_neg": 55.300000000000004,
+    "neg60": 63.10982658959537,
+    "neg60_mtm": 64.82890173410404,
+    "evals_anio": 202.136,
+    "evals_perdidas_mes": 14.247750000000002,
+    "cuentas_perdidas_mes": 1.913,
+    "retiros_anio": 18.941,
+    "aprobacion": 13.539959949026034,
+    "dias_aprobar": 7.0,
+    "n_caminos": 1000
+   }
+  },
+  "D": {
+   "completo | T1": {
+    "med_mes": 15267.514785601608,
+    "p10_mes": 8371.94974911354,
+    "p90_mes": 22188.90827664179,
+    "P_anio_neg": 0.3,
+    "neg60": 5.809248554913295,
+    "neg60_mtm": 15.018497109826592,
+    "evals_anio": 47.053,
+    "evals_perdidas_mes": 1.8686666666666667,
+    "cuentas_perdidas_mes": 0.6734166666666667,
+    "retiros_anio": 120.363,
+    "aprobacion": 51.084158631822355,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 13710.48677242783,
+    "p10_mes": 5595.9484400807205,
+    "p90_mes": 20929.764199116045,
+    "P_anio_neg": 1.0,
+    "neg60": 11.277456647398845,
+    "neg60_mtm": 20.2242774566474,
+    "evals_anio": 70.93,
+    "evals_perdidas_mes": 3.4516666666666667,
+    "cuentas_perdidas_mes": 1.15175,
+    "retiros_anio": 109.473,
+    "aprobacion": 40.38057402769381,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 7517.330812165001,
+    "p10_mes": 746.8343962826078,
+    "p90_mes": 14843.299755460008,
+    "P_anio_neg": 7.199999999999999,
+    "neg60": 26.226011560693646,
+    "neg60_mtm": 34.75895953757225,
+    "evals_anio": 74.295,
+    "evals_perdidas_mes": 3.987,
+    "cuentas_perdidas_mes": 1.187,
+    "retiros_anio": 67.37,
+    "aprobacion": 34.0210166312712,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7056.553144689861,
+    "p10_mes": -71.57253879895396,
+    "p90_mes": 14617.087006338523,
+    "P_anio_neg": 10.100000000000001,
+    "neg60": 28.1606936416185,
+    "neg60_mtm": 36.38959537572254,
+    "evals_anio": 101.46,
+    "evals_perdidas_mes": 5.915333333333333,
+    "cuentas_perdidas_mes": 1.5287499999999998,
+    "retiros_anio": 66.443,
+    "aprobacion": 28.540796295364174,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -3296.8333333333335,
+    "p10_mes": -6363.541666666667,
+    "p90_mes": 3435.8388334428273,
+    "P_anio_neg": 72.7,
+    "neg60": 72.4635838150289,
+    "neg60_mtm": 73.05260115606936,
+    "evals_anio": 179.864,
+    "evals_perdidas_mes": 12.76925,
+    "cuentas_perdidas_mes": 1.54375,
+    "retiros_anio": 16.489,
+    "aprobacion": 12.52090909609906,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -3104.708333333333,
+    "p10_mes": -7147.541666666667,
+    "p90_mes": 3219.0414125913053,
+    "P_anio_neg": 71.2,
+    "neg60": 71.51965317919075,
+    "neg60_mtm": 71.2757225433526,
+    "evals_anio": 202.273,
+    "evals_perdidas_mes": 14.500166666666667,
+    "cuentas_perdidas_mes": 1.675,
+    "retiros_anio": 18.565,
+    "aprobacion": 12.028676299584417,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  },
+  "B1": {
+   "completo | T1": {
+    "med_mes": 17822.683467683324,
+    "p10_mes": 9688.407865165533,
+    "p90_mes": 26626.54585627018,
+    "P_anio_neg": 0.3,
+    "neg60": 5.308670520231214,
+    "neg60_mtm": 12.979190751445085,
+    "evals_anio": 50.006,
+    "evals_perdidas_mes": 1.92075,
+    "cuentas_perdidas_mes": 0.7007500000000001,
+    "retiros_anio": 162.031,
+    "aprobacion": 52.751983272861445,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 15470.836301171876,
+    "p10_mes": 5953.601016445498,
+    "p90_mes": 24147.328827251535,
+    "P_anio_neg": 0.8999999999999999,
+    "neg60": 11.127167630057803,
+    "neg60_mtm": 19.172832369942196,
+    "evals_anio": 77.036,
+    "evals_perdidas_mes": 3.657166666666667,
+    "cuentas_perdidas_mes": 1.2893333333333332,
+    "retiros_anio": 135.501,
+    "aprobacion": 41.84126479280139,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 8673.392196907742,
+    "p10_mes": 847.0526593909876,
+    "p90_mes": 17627.25277606998,
+    "P_anio_neg": 6.800000000000001,
+    "neg60": 25.45780346820809,
+    "neg60_mtm": 32.980346820809245,
+    "evals_anio": 80.418,
+    "evals_perdidas_mes": 4.2259166666666665,
+    "cuentas_perdidas_mes": 1.2920833333333335,
+    "retiros_anio": 87.158,
+    "aprobacion": 35.2969696969697,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7615.116546237741,
+    "p10_mes": -127.84911480385284,
+    "p90_mes": 16147.98164860389,
+    "P_anio_neg": 10.5,
+    "neg60": 28.154335260115605,
+    "neg60_mtm": 35.75838150289017,
+    "evals_anio": 112.271,
+    "evals_perdidas_mes": 6.401416666666666,
+    "cuentas_perdidas_mes": 1.7793333333333334,
+    "retiros_anio": 77.991,
+    "aprobacion": 29.88718716343258,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -3390.875,
+    "p10_mes": -6519.541666666667,
+    "p90_mes": 4391.792664349746,
+    "P_anio_neg": 72.1,
+    "neg60": 72.27398843930635,
+    "neg60_mtm": 72.82485549132947,
+    "evals_anio": 202.092,
+    "evals_perdidas_mes": 14.303916666666666,
+    "cuentas_perdidas_mes": 1.7013333333333334,
+    "retiros_anio": 20.025,
+    "aprobacion": 12.448228021137249,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -3287.583333333333,
+    "p10_mes": -7339.966666666667,
+    "p90_mes": 3018.2962724595436,
+    "P_anio_neg": 72.89999999999999,
+    "neg60": 71.92369942196531,
+    "neg60_mtm": 71.35838150289018,
+    "evals_anio": 229.858,
+    "evals_perdidas_mes": 16.41091666666667,
+    "cuentas_perdidas_mes": 1.9025833333333333,
+    "retiros_anio": 18.809,
+    "aprobacion": 12.044716590962889,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  },
+  "B2": {
+   "completo | T1": {
+    "med_mes": 16327.081798787442,
+    "p10_mes": 8838.89525151601,
+    "p90_mes": 23423.72344490624,
+    "P_anio_neg": 0.3,
+    "neg60": 5.484393063583815,
+    "neg60_mtm": 13.939884393063581,
+    "evals_anio": 51.171,
+    "evals_perdidas_mes": 2.0535833333333335,
+    "cuentas_perdidas_mes": 0.7178333333333334,
+    "retiros_anio": 125.415,
+    "aprobacion": 50.54684834741426,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 14454.259551465017,
+    "p10_mes": 5664.740530034061,
+    "p90_mes": 22026.10831874631,
+    "P_anio_neg": 1.0,
+    "neg60": 10.686705202312138,
+    "neg60_mtm": 19.315028901734106,
+    "evals_anio": 75.969,
+    "evals_perdidas_mes": 3.7105,
+    "cuentas_perdidas_mes": 1.2265,
+    "retiros_anio": 113.616,
+    "aprobacion": 40.191008368369445,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 7748.028237518876,
+    "p10_mes": 740.8655834428779,
+    "p90_mes": 15695.224276344992,
+    "P_anio_neg": 7.199999999999999,
+    "neg60": 26.116184971098267,
+    "neg60_mtm": 33.99537572254335,
+    "evals_anio": 78.481,
+    "evals_perdidas_mes": 4.2123333333333335,
+    "cuentas_perdidas_mes": 1.2595833333333333,
+    "retiros_anio": 69.353,
+    "aprobacion": 33.98976180526535,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7236.868200747626,
+    "p10_mes": -71.57253879895396,
+    "p90_mes": 15366.889488637127,
+    "P_anio_neg": 10.299999999999999,
+    "neg60": 28.146242774566478,
+    "neg60_mtm": 36.03005780346821,
+    "evals_anio": 107.329,
+    "evals_perdidas_mes": 6.27925,
+    "cuentas_perdidas_mes": 1.6041666666666667,
+    "retiros_anio": 68.182,
+    "aprobacion": 28.274030498600723,
+    "dias_aprobar": 8.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -3303.708333333333,
+    "p10_mes": -6363.541666666667,
+    "p90_mes": 3437.4741583743826,
+    "P_anio_neg": 74.0,
+    "neg60": 72.64219653179191,
+    "neg60_mtm": 73.05491329479769,
+    "evals_anio": 182.322,
+    "evals_perdidas_mes": 12.946083333333334,
+    "cuentas_perdidas_mes": 1.5611666666666668,
+    "retiros_anio": 16.619,
+    "aprobacion": 12.494437716506605,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -3128.7554967600454,
+    "p10_mes": -7147.541666666667,
+    "p90_mes": 3073.598858943111,
+    "P_anio_neg": 72.7,
+    "neg60": 71.75028901734105,
+    "neg60_mtm": 71.39190751445086,
+    "evals_anio": 205.471,
+    "evals_perdidas_mes": 14.731833333333334,
+    "cuentas_perdidas_mes": 1.6987500000000002,
+    "retiros_anio": 18.654,
+    "aprobacion": 12.015050541749824,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  },
+  "D286": {
+   "completo | T1": {
+    "med_mes": 15570.051775962871,
+    "p10_mes": 8736.116939076901,
+    "p90_mes": 22482.57956282493,
+    "P_anio_neg": 0.1,
+    "neg60": 5.227167630057804,
+    "neg60_mtm": 14.31907514450867,
+    "evals_anio": 47.053,
+    "evals_perdidas_mes": 1.8686666666666667,
+    "cuentas_perdidas_mes": 0.6734166666666667,
+    "retiros_anio": 120.363,
+    "aprobacion": 51.084158631822355,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 14214.482486278033,
+    "p10_mes": 6227.1720029101125,
+    "p90_mes": 21294.635556901376,
+    "P_anio_neg": 0.5,
+    "neg60": 10.134682080924856,
+    "neg60_mtm": 19.04393063583815,
+    "evals_anio": 70.93,
+    "evals_perdidas_mes": 3.4516666666666667,
+    "cuentas_perdidas_mes": 1.15175,
+    "retiros_anio": 109.473,
+    "aprobacion": 40.38057402769381,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 7981.653760259904,
+    "p10_mes": 1368.4367894399973,
+    "p90_mes": 15190.643472013242,
+    "P_anio_neg": 5.7,
+    "neg60": 24.797109826589594,
+    "neg60_mtm": 33.28901734104047,
+    "evals_anio": 74.295,
+    "evals_perdidas_mes": 3.987,
+    "cuentas_perdidas_mes": 1.187,
+    "retiros_anio": 67.37,
+    "aprobacion": 34.0210166312712,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7692.235951465023,
+    "p10_mes": 900.6052981414485,
+    "p90_mes": 15162.330753745397,
+    "P_anio_neg": 7.6,
+    "neg60": 25.42890173410405,
+    "neg60_mtm": 34.273410404624286,
+    "evals_anio": 101.46,
+    "evals_perdidas_mes": 5.915333333333333,
+    "cuentas_perdidas_mes": 1.5287499999999998,
+    "retiros_anio": 66.443,
+    "aprobacion": 28.540796295364174,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -2092.25,
+    "p10_mes": -4939.366666666667,
+    "p90_mes": 4317.851879851283,
+    "P_anio_neg": 67.4,
+    "neg60": 69.05202312138728,
+    "neg60_mtm": 70.56473988439306,
+    "evals_anio": 179.864,
+    "evals_perdidas_mes": 12.76925,
+    "cuentas_perdidas_mes": 1.54375,
+    "retiros_anio": 16.489,
+    "aprobacion": 12.52090909609906,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -1768.547163426712,
+    "p10_mes": -5505.224999999999,
+    "p90_mes": 4205.2692421469355,
+    "P_anio_neg": 63.3,
+    "neg60": 67.16242774566474,
+    "neg60_mtm": 68.30924855491331,
+    "evals_anio": 202.273,
+    "evals_perdidas_mes": 14.500166666666667,
+    "cuentas_perdidas_mes": 1.675,
+    "retiros_anio": 18.565,
+    "aprobacion": 12.028676299584417,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  },
+  "O379": {
+   "completo | T1": {
+    "med_mes": 15583.334143288914,
+    "p10_mes": 8681.737380115435,
+    "p90_mes": 22293.425281075506,
+    "P_anio_neg": 0.1,
+    "neg60": 5.572254335260116,
+    "neg60_mtm": 14.728323699421964,
+    "evals_anio": 47.327,
+    "evals_perdidas_mes": 1.8924166666666666,
+    "cuentas_perdidas_mes": 0.6496666666666667,
+    "retiros_anio": 122.077,
+    "aprobacion": 50.885654346086476,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 13858.566883079322,
+    "p10_mes": 5968.526744644163,
+    "p90_mes": 20920.56736975356,
+    "P_anio_neg": 1.0999999999999999,
+    "neg60": 10.432947976878616,
+    "neg60_mtm": 19.42023121387283,
+    "evals_anio": 70.269,
+    "evals_perdidas_mes": 3.2841666666666662,
+    "cuentas_perdidas_mes": 1.2562499999999999,
+    "retiros_anio": 110.361,
+    "aprobacion": 42.845955274530844,
+    "dias_aprobar": 8.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 7944.082583020243,
+    "p10_mes": 1489.2675904881792,
+    "p90_mes": 15175.558144408451,
+    "P_anio_neg": 6.2,
+    "neg60": 24.67630057803468,
+    "neg60_mtm": 33.78728323699422,
+    "evals_anio": 74.536,
+    "evals_perdidas_mes": 4.001666666666667,
+    "cuentas_perdidas_mes": 1.1688333333333334,
+    "retiros_anio": 69.053,
+    "aprobacion": 34.08554329325207,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7361.408515971021,
+    "p10_mes": 175.90833333333347,
+    "p90_mes": 14687.724681396503,
+    "P_anio_neg": 9.0,
+    "neg60": 26.498265895953754,
+    "neg60_mtm": 35.08265895953757,
+    "evals_anio": 99.957,
+    "evals_perdidas_mes": 5.720666666666666,
+    "cuentas_perdidas_mes": 1.5934166666666665,
+    "retiros_anio": 67.639,
+    "aprobacion": 29.918124834105804,
+    "dias_aprobar": 8.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -2805.916666666667,
+    "p10_mes": -6222.25,
+    "p90_mes": 3774.5943495578663,
+    "P_anio_neg": 69.89999999999999,
+    "neg60": 69.54682080924857,
+    "neg60_mtm": 70.19768786127167,
+    "evals_anio": 178.252,
+    "evals_perdidas_mes": 12.423416666666666,
+    "cuentas_perdidas_mes": 1.7514166666666666,
+    "retiros_anio": 18.089,
+    "aprobacion": 14.197985611510791,
+    "dias_aprobar": 7.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -2891.208333333333,
+    "p10_mes": -7062.566666666667,
+    "p90_mes": 3211.043788291097,
+    "P_anio_neg": 72.3,
+    "neg60": 70.6,
+    "neg60_mtm": 70.48612716763006,
+    "evals_anio": 202.136,
+    "evals_perdidas_mes": 14.247750000000002,
+    "cuentas_perdidas_mes": 1.913,
+    "retiros_anio": 18.941,
+    "aprobacion": 13.539959949026034,
+    "dias_aprobar": 7.0,
+    "n_caminos": 1000
+   }
+  },
+  "D_lista": {
+   "completo | T1": {
+    "med_mes": 15211.55943085861,
+    "p10_mes": 8344.44974911354,
+    "p90_mes": 22143.612913518395,
+    "P_anio_neg": 0.3,
+    "neg60": 5.82485549132948,
+    "neg60_mtm": 15.043352601156071,
+    "evals_anio": 47.053,
+    "evals_perdidas_mes": 1.8686666666666667,
+    "cuentas_perdidas_mes": 0.6734166666666667,
+    "retiros_anio": 120.363,
+    "aprobacion": 51.084158631822355,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 13661.877531315746,
+    "p10_mes": 5508.293496266438,
+    "p90_mes": 20884.13562392183,
+    "P_anio_neg": 1.0,
+    "neg60": 11.395375722543353,
+    "neg60_mtm": 20.319653179190748,
+    "evals_anio": 70.93,
+    "evals_perdidas_mes": 3.4516666666666667,
+    "cuentas_perdidas_mes": 1.15175,
+    "retiros_anio": 109.473,
+    "aprobacion": 40.38057402769381,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 7433.317307536753,
+    "p10_mes": 633.6723682328609,
+    "p90_mes": 14815.799755460008,
+    "P_anio_neg": 7.7,
+    "neg60": 26.353179190751447,
+    "neg60_mtm": 34.909826589595376,
+    "evals_anio": 74.295,
+    "evals_perdidas_mes": 3.987,
+    "cuentas_perdidas_mes": 1.187,
+    "retiros_anio": 67.37,
+    "aprobacion": 34.0210166312712,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 6950.332124274206,
+    "p10_mes": -188.03287009842643,
+    "p90_mes": 14569.420339671857,
+    "P_anio_neg": 10.5,
+    "neg60": 28.442196531791904,
+    "neg60_mtm": 36.616184971098264,
+    "evals_anio": 101.46,
+    "evals_perdidas_mes": 5.915333333333333,
+    "cuentas_perdidas_mes": 1.5287499999999998,
+    "retiros_anio": 66.443,
+    "aprobacion": 28.540796295364174,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -3632.061801426503,
+    "p10_mes": -6733.7,
+    "p90_mes": 3292.6978386868573,
+    "P_anio_neg": 74.6,
+    "neg60": 73.23526011560693,
+    "neg60_mtm": 73.61618497109826,
+    "evals_anio": 179.864,
+    "evals_perdidas_mes": 12.76925,
+    "cuentas_perdidas_mes": 1.54375,
+    "retiros_anio": 16.489,
+    "aprobacion": 12.52090909609906,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -3387.7083333333335,
+    "p10_mes": -7538.866666666666,
+    "p90_mes": 3014.193468189267,
+    "P_anio_neg": 74.2,
+    "neg60": 72.21676300578034,
+    "neg60_mtm": 71.78150289017341,
+    "evals_anio": 202.273,
+    "evals_perdidas_mes": 14.500166666666667,
+    "cuentas_perdidas_mes": 1.675,
+    "retiros_anio": 18.565,
+    "aprobacion": 12.028676299584417,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  },
+  "B1_lista": {
+   "completo | T1": {
+    "med_mes": 17789.350134349992,
+    "p10_mes": 9651.074531832202,
+    "p90_mes": 26592.006700624042,
+    "P_anio_neg": 0.3,
+    "neg60": 5.334682080924855,
+    "neg60_mtm": 13.01676300578035,
+    "evals_anio": 50.006,
+    "evals_perdidas_mes": 1.92075,
+    "cuentas_perdidas_mes": 0.7007500000000001,
+    "retiros_anio": 162.031,
+    "aprobacion": 52.751983272861445,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "completo | T2": {
+    "med_mes": 15370.997664296421,
+    "p10_mes": 5827.822194495085,
+    "p90_mes": 24113.09408227045,
+    "P_anio_neg": 1.0,
+    "neg60": 11.257225433526012,
+    "neg60_mtm": 19.306936416184968,
+    "evals_anio": 77.036,
+    "evals_perdidas_mes": 3.657166666666667,
+    "cuentas_perdidas_mes": 1.2893333333333332,
+    "retiros_anio": 135.501,
+    "aprobacion": 41.84126479280139,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T1": {
+    "med_mes": 8610.73604780485,
+    "p10_mes": 650.807267852221,
+    "p90_mes": 17587.350259771854,
+    "P_anio_neg": 7.3,
+    "neg60": 25.56994219653179,
+    "neg60_mtm": 33.15433526011561,
+    "evals_anio": 80.418,
+    "evals_perdidas_mes": 4.2259166666666665,
+    "cuentas_perdidas_mes": 1.2920833333333335,
+    "retiros_anio": 87.158,
+    "aprobacion": 35.2969696969697,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "menos_35 | T2": {
+    "med_mes": 7460.009470821975,
+    "p10_mes": -352.45833333333326,
+    "p90_mes": 16075.487244697033,
+    "P_anio_neg": 10.9,
+    "neg60": 28.46878612716763,
+    "neg60_mtm": 36.05491329479769,
+    "evals_anio": 112.271,
+    "evals_perdidas_mes": 6.401416666666666,
+    "cuentas_perdidas_mes": 1.7793333333333334,
+    "retiros_anio": 77.991,
+    "aprobacion": 29.88718716343258,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   },
+   "cero | T1": {
+    "med_mes": -3772.625,
+    "p10_mes": -7001.5,
+    "p90_mes": 4132.794476838483,
+    "P_anio_neg": 73.8,
+    "neg60": 72.96878612716765,
+    "neg60_mtm": 73.44393063583816,
+    "evals_anio": 202.092,
+    "evals_perdidas_mes": 14.303916666666666,
+    "cuentas_perdidas_mes": 1.7013333333333334,
+    "retiros_anio": 20.025,
+    "aprobacion": 12.448228021137249,
+    "dias_aprobar": 10.0,
+    "n_caminos": 1000
+   },
+   "cero | T2": {
+    "med_mes": -3693.75,
+    "p10_mes": -7831.050000000001,
+    "p90_mes": 2689.8781100695246,
+    "P_anio_neg": 75.4,
+    "neg60": 72.65780346820809,
+    "neg60_mtm": 71.98092485549134,
+    "evals_anio": 229.858,
+    "evals_perdidas_mes": 16.41091666666667,
+    "cuentas_perdidas_mes": 1.9025833333333333,
+    "retiros_anio": 18.809,
+    "aprobacion": 12.044716590962889,
+    "dias_aprobar": 9.0,
+    "n_caminos": 1000
+   }
+  }
+ },
+ "cont": {
+  "O": {
+   "completo | T1": {
+    "med_mes": 12685.236679784208,
+    "p10_mes": 6924.554737283377,
+    "p90_mes": 24812.634089787087,
+    "P_anio_neg": 0.0,
+    "neg60": 12.48279658684283,
+    "neg60_mtm": 18.194329755023396,
+    "evals_anio": 54.04761904761905,
+    "evals_perdidas_mes": 2.6240079365079363,
+    "cuentas_perdidas_mes": 0.47420634920634924,
+    "retiros_anio": 111.23809523809524,
+    "aprobacion": 40.212477396021704,
+    "dias_aprobar": 7.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 18522.179063116033,
+    "p10_mes": 2100.9166666666665,
+    "p90_mes": 22485.690433178395,
+    "P_anio_neg": 5.303030303030303,
+    "neg60": 22.420739183744963,
+    "neg60_mtm": 23.922753547031,
+    "evals_anio": 72.07575757575758,
+    "evals_perdidas_mes": 3.477272727272727,
+    "cuentas_perdidas_mes": 1.1767676767676767,
+    "retiros_anio": 108.52272727272727,
+    "aprobacion": 41.040462427745666,
+    "dias_aprobar": 10.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 6163.046313434923,
+    "p10_mes": 894.2000000000002,
+    "p90_mes": 19281.412770525112,
+    "P_anio_neg": 0.0,
+    "neg60": 30.780346820809246,
+    "neg60_mtm": 30.27112579135701,
+    "evals_anio": 82.32142857142857,
+    "evals_perdidas_mes": 5.027777777777778,
+    "cuentas_perdidas_mes": 0.7688492063492064,
+    "retiros_anio": 67.16666666666667,
+    "aprobacion": 24.50469238790407,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 11285.303297290884,
+    "p10_mes": -1502.475,
+    "p90_mes": 15228.403319750527,
+    "P_anio_neg": 14.393939393939394,
+    "neg60": 27.49167980381853,
+    "neg60_mtm": 32.615169031354,
+    "evals_anio": 109.6590909090909,
+    "evals_perdidas_mes": 7.198232323232323,
+    "cuentas_perdidas_mes": 0.8945707070707071,
+    "retiros_anio": 69.91666666666667,
+    "aprobacion": 19.907277325091318,
+    "dias_aprobar": 8.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -3582.958333333334,
+    "p10_mes": -4211.816666666667,
+    "p90_mes": 6708.502226560208,
+    "P_anio_neg": 59.523809523809526,
+    "neg60": 79.29397192402973,
+    "neg60_mtm": 78.39939443985686,
+    "evals_anio": 192.73809523809524,
+    "evals_perdidas_mes": 13.675595238095239,
+    "cuentas_perdidas_mes": 1.6359126984126984,
+    "retiros_anio": 19.845238095238095,
+    "aprobacion": 13.000946670874091,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": 512.1863025546492,
+    "p10_mes": -5078.141666666666,
+    "p90_mes": 5309.8041808531325,
+    "P_anio_neg": 49.24242424242424,
+    "neg60": 73.16079873883344,
+    "neg60_mtm": 74.61902259590121,
+    "evals_anio": 216.12878787878788,
+    "evals_perdidas_mes": 16.005050505050505,
+    "cuentas_perdidas_mes": 1.2310606060606062,
+    "retiros_anio": 22.28030303030303,
+    "aprobacion": 9.295169946332738,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   }
+  },
+  "D": {
+   "completo | T1": {
+    "med_mes": 12117.21752257397,
+    "p10_mes": 6452.949677446081,
+    "p90_mes": 24231.82575645375,
+    "P_anio_neg": 0.0,
+    "neg60": 15.882191026699696,
+    "neg60_mtm": 19.185246352876405,
+    "evals_anio": 49.69047619047619,
+    "evals_perdidas_mes": 2.2529761904761902,
+    "cuentas_perdidas_mes": 0.498015873015873,
+    "retiros_anio": 109.85714285714286,
+    "aprobacion": 43.96743153219837,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 16175.291548912672,
+    "p10_mes": 1681.8916666666669,
+    "p90_mes": 21073.198118011027,
+    "P_anio_neg": 6.8181818181818175,
+    "neg60": 19.950954633035558,
+    "neg60_mtm": 19.87651077246453,
+    "evals_anio": 70.82575757575758,
+    "evals_perdidas_mes": 3.644570707070707,
+    "cuentas_perdidas_mes": 0.9690656565656566,
+    "retiros_anio": 107.47727272727273,
+    "aprobacion": 36.81733610594287,
+    "dias_aprobar": 15.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 3769.3554670491585,
+    "p10_mes": -2880.483333333333,
+    "p90_mes": 18123.741905150575,
+    "P_anio_neg": 26.190476190476193,
+    "neg60": 47.35067437379576,
+    "neg60_mtm": 46.01568951279933,
+    "evals_anio": 80.16666666666667,
+    "evals_perdidas_mes": 4.658730158730159,
+    "cuentas_perdidas_mes": 0.9632936507936508,
+    "retiros_anio": 61.773809523809526,
+    "aprobacion": 28.096769254325526,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 9943.22691491625,
+    "p10_mes": -3125.9999999999995,
+    "p90_mes": 14827.323326003761,
+    "P_anio_neg": 16.666666666666664,
+    "neg60": 29.795060430898584,
+    "neg60_mtm": 36.4906288316693,
+    "evals_anio": 106.68181818181819,
+    "evals_perdidas_mes": 6.909090909090909,
+    "cuentas_perdidas_mes": 0.9362373737373737,
+    "retiros_anio": 70.32575757575758,
+    "aprobacion": 20.856233728666474,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5968.583333333334,
+    "p10_mes": -6978.45,
+    "p90_mes": 5066.393893226875,
+    "P_anio_neg": 64.28571428571429,
+    "neg60": 81.72309386182219,
+    "neg60_mtm": 80.26424442609415,
+    "evals_anio": 193.21428571428572,
+    "evals_perdidas_mes": 13.946428571428571,
+    "cuentas_perdidas_mes": 1.4097222222222223,
+    "retiros_anio": 19.25,
+    "aprobacion": 11.378679947046587,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1489.983320649828,
+    "p10_mes": -8634.25,
+    "p90_mes": 3645.5625141864666,
+    "P_anio_neg": 55.3030303030303,
+    "neg60": 76.09038360483446,
+    "neg60_mtm": 76.32685233841302,
+    "evals_anio": 211.0530303030303,
+    "evals_perdidas_mes": 15.592171717171716,
+    "cuentas_perdidas_mes": 1.220959595959596,
+    "retiros_anio": 21.901515151515152,
+    "aprobacion": 9.44821264894592,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "B1": {
+   "completo | T1": {
+    "med_mes": 13708.314165448439,
+    "p10_mes": 6961.80323800053,
+    "p90_mes": 29183.561235405174,
+    "P_anio_neg": 0.0,
+    "neg60": 13.528764106798791,
+    "neg60_mtm": 17.40297274979356,
+    "evals_anio": 52.345238095238095,
+    "evals_perdidas_mes": 2.301587301587302,
+    "cuentas_perdidas_mes": 0.503968253968254,
+    "retiros_anio": 144.66666666666666,
+    "aprobacion": 45.74368568755847,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 18003.820851973673,
+    "p10_mes": 1674.681132698631,
+    "p90_mes": 24171.387900655416,
+    "P_anio_neg": 6.8181818181818175,
+    "neg60": 19.407952355929233,
+    "neg60_mtm": 18.904361534419337,
+    "evals_anio": 76.5909090909091,
+    "evals_perdidas_mes": 3.83459595959596,
+    "cuentas_perdidas_mes": 1.0928030303030303,
+    "retiros_anio": 132.90151515151516,
+    "aprobacion": 38.528489019330024,
+    "dias_aprobar": 15.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 3704.3461471149553,
+    "p10_mes": -2995.108333333333,
+    "p90_mes": 21211.001467489445,
+    "P_anio_neg": 26.190476190476193,
+    "neg60": 49.08477842003854,
+    "neg60_mtm": 45.024772914946325,
+    "evals_anio": 92.69047619047619,
+    "evals_perdidas_mes": 5.248015873015873,
+    "cuentas_perdidas_mes": 1.2549603174603174,
+    "retiros_anio": 70.76190476190476,
+    "aprobacion": 29.419613075383587,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 10148.161849923783,
+    "p10_mes": -3262.1249999999995,
+    "p90_mes": 15486.89891594048,
+    "P_anio_neg": 17.424242424242426,
+    "neg60": 30.684007707129098,
+    "neg60_mtm": 34.58136276055352,
+    "evals_anio": 117.34848484848484,
+    "evals_perdidas_mes": 7.532828282828283,
+    "cuentas_perdidas_mes": 1.0391414141414141,
+    "retiros_anio": 79.33333333333333,
+    "aprobacion": 21.556768128328184,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -6113.916666666666,
+    "p10_mes": -7162.825,
+    "p90_mes": 7376.03008740066,
+    "P_anio_neg": 63.095238095238095,
+    "neg60": 81.72309386182219,
+    "neg60_mtm": 79.82383704927058,
+    "evals_anio": 221.8452380952381,
+    "evals_perdidas_mes": 16.1359126984127,
+    "cuentas_perdidas_mes": 1.4484126984126984,
+    "retiros_anio": 32.38095238095238,
+    "aprobacion": 10.484314804623004,
+    "dias_aprobar": 9.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1661.4928717479982,
+    "p10_mes": -8803.25,
+    "p90_mes": 3248.819944045934,
+    "P_anio_neg": 56.060606060606055,
+    "neg60": 76.09038360483447,
+    "neg60_mtm": 76.21737607286738,
+    "evals_anio": 238.12121212121212,
+    "evals_perdidas_mes": 17.54419191919192,
+    "cuentas_perdidas_mes": 1.3636363636363635,
+    "retiros_anio": 22.893939393939394,
+    "aprobacion": 9.481775837920589,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "B2": {
+   "completo | T1": {
+    "med_mes": 12275.134189240634,
+    "p10_mes": 6563.491344112748,
+    "p90_mes": 27157.241711921437,
+    "P_anio_neg": 0.0,
+    "neg60": 11.95981282686485,
+    "neg60_mtm": 18.60033030553262,
+    "evals_anio": 49.714285714285715,
+    "evals_perdidas_mes": 2.2162698412698414,
+    "cuentas_perdidas_mes": 0.4226190476190476,
+    "retiros_anio": 115.57142857142857,
+    "aprobacion": 45.565302144249515,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 16240.416548912672,
+    "p10_mes": 1672.4166666666665,
+    "p90_mes": 22702.488514385484,
+    "P_anio_neg": 6.8181818181818175,
+    "neg60": 20.060430898581185,
+    "neg60_mtm": 19.372919950954635,
+    "evals_anio": 75.31060606060606,
+    "evals_perdidas_mes": 3.719065656565656,
+    "cuentas_perdidas_mes": 1.2146464646464648,
+    "retiros_anio": 109.03030303030303,
+    "aprobacion": 39.52987066310819,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 4537.946153029894,
+    "p10_mes": -2880.483333333333,
+    "p90_mes": 21263.4510642131,
+    "P_anio_neg": 26.190476190476193,
+    "neg60": 46.917148362235075,
+    "neg60_mtm": 47.17175887696119,
+    "evals_anio": 90.94047619047619,
+    "evals_perdidas_mes": 5.4523809523809526,
+    "cuentas_perdidas_mes": 0.9533730158730158,
+    "retiros_anio": 67.54761904761905,
+    "aprobacion": 25.5889520714866,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 10159.847384275488,
+    "p10_mes": -3125.9999999999995,
+    "p90_mes": 14888.748126770739,
+    "P_anio_neg": 17.424242424242426,
+    "neg60": 30.070940620073568,
+    "neg60_mtm": 36.56507269224032,
+    "evals_anio": 114.31060606060606,
+    "evals_perdidas_mes": 7.40530303030303,
+    "cuentas_perdidas_mes": 1.0252525252525253,
+    "retiros_anio": 71.23484848484848,
+    "aprobacion": 20.635994587280106,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5968.583333333334,
+    "p10_mes": -6978.45,
+    "p90_mes": 5224.310559893542,
+    "P_anio_neg": 64.28571428571429,
+    "neg60": 81.72309386182219,
+    "neg60_mtm": 80.26424442609415,
+    "evals_anio": 191.60714285714286,
+    "evals_perdidas_mes": 13.663690476190476,
+    "cuentas_perdidas_mes": 1.548611111111111,
+    "retiros_anio": 19.25,
+    "aprobacion": 12.402213318069071,
+    "dias_aprobar": 9.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1672.4891464853915,
+    "p10_mes": -8634.25,
+    "p90_mes": 3338.976108778361,
+    "P_anio_neg": 56.81818181818182,
+    "neg60": 76.11665790856541,
+    "neg60_mtm": 76.3575056927658,
+    "evals_anio": 214.99242424242425,
+    "evals_perdidas_mes": 15.907828282828284,
+    "cuentas_perdidas_mes": 1.2178030303030303,
+    "retiros_anio": 22.356060606060606,
+    "aprobacion": 9.310779197408674,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "D286": {
+   "completo | T1": {
+    "med_mes": 12493.09252257397,
+    "p10_mes": 6848.974677446081,
+    "p90_mes": 24613.90075645375,
+    "P_anio_neg": 0.0,
+    "neg60": 13.411780897330031,
+    "neg60_mtm": 18.5177539223782,
+    "evals_anio": 49.69047619047619,
+    "evals_perdidas_mes": 2.2529761904761902,
+    "cuentas_perdidas_mes": 0.498015873015873,
+    "retiros_anio": 109.85714285714286,
+    "aprobacion": 43.96743153219837,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 16679.107243903174,
+    "p10_mes": 2245.3166666666666,
+    "p90_mes": 21461.14933576163,
+    "P_anio_neg": 4.545454545454546,
+    "neg60": 17.765808372744786,
+    "neg60_mtm": 18.803643370117356,
+    "evals_anio": 70.82575757575758,
+    "evals_perdidas_mes": 3.644570707070707,
+    "cuentas_perdidas_mes": 0.9690656565656566,
+    "retiros_anio": 107.47727272727273,
+    "aprobacion": 36.81733610594287,
+    "dias_aprobar": 15.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 4374.915098869453,
+    "p10_mes": -2131.058333333333,
+    "p90_mes": 18474.210816680315,
+    "P_anio_neg": 25.0,
+    "neg60": 46.70382603908615,
+    "neg60_mtm": 44.83897605284889,
+    "evals_anio": 80.16666666666667,
+    "evals_perdidas_mes": 4.658730158730159,
+    "cuentas_perdidas_mes": 0.9632936507936508,
+    "retiros_anio": 61.773809523809526,
+    "aprobacion": 28.096769254325526,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 10654.365717047218,
+    "p10_mes": -2021.6249999999998,
+    "p90_mes": 15304.399931673772,
+    "P_anio_neg": 15.151515151515152,
+    "neg60": 27.653704676826063,
+    "neg60_mtm": 34.839726747241194,
+    "evals_anio": 106.68181818181819,
+    "evals_perdidas_mes": 6.909090909090909,
+    "cuentas_perdidas_mes": 0.9362373737373737,
+    "retiros_anio": 70.32575757575758,
+    "aprobacion": 20.856233728666474,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -4635.583333333333,
+    "p10_mes": -5427.675,
+    "p90_mes": 5970.693893226876,
+    "P_anio_neg": 63.095238095238095,
+    "neg60": 81.69556840077072,
+    "neg60_mtm": 79.45912469033856,
+    "evals_anio": 193.21428571428572,
+    "evals_perdidas_mes": 13.946428571428571,
+    "cuentas_perdidas_mes": 1.4097222222222223,
+    "retiros_anio": 19.25,
+    "aprobacion": 11.378679947046587,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -195.7333206498281,
+    "p10_mes": -6704.5,
+    "p90_mes": 4565.404180853133,
+    "P_anio_neg": 50.0,
+    "neg60": 74.41758626729727,
+    "neg60_mtm": 75.74443860571029,
+    "evals_anio": 211.0530303030303,
+    "evals_perdidas_mes": 15.592171717171716,
+    "cuentas_perdidas_mes": 1.220959595959596,
+    "retiros_anio": 21.901515151515152,
+    "aprobacion": 9.44821264894592,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "O379": {
+   "completo | T1": {
+    "med_mes": 11882.403346450876,
+    "p10_mes": 6187.651076427115,
+    "p90_mes": 24064.434089787086,
+    "P_anio_neg": 0.0,
+    "neg60": 15.214698596201487,
+    "neg60_mtm": 19.5981282686485,
+    "evals_anio": 54.04761904761905,
+    "evals_perdidas_mes": 2.6240079365079363,
+    "cuentas_perdidas_mes": 0.47420634920634924,
+    "retiros_anio": 111.23809523809524,
+    "aprobacion": 40.212477396021704,
+    "dias_aprobar": 7.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 17775.3457297827,
+    "p10_mes": 840.8833333333334,
+    "p90_mes": 21896.293052096113,
+    "P_anio_neg": 8.333333333333332,
+    "neg60": 24.05412506568576,
+    "neg60_mtm": 26.164827465405498,
+    "evals_anio": 72.07575757575758,
+    "evals_perdidas_mes": 3.477272727272727,
+    "cuentas_perdidas_mes": 1.1767676767676767,
+    "retiros_anio": 108.52272727272727,
+    "aprobacion": 41.040462427745666,
+    "dias_aprobar": 10.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 5230.879646768257,
+    "p10_mes": -397.1666666666664,
+    "p90_mes": 18468.732256212235,
+    "P_anio_neg": 11.904761904761903,
+    "neg60": 31.688687035507847,
+    "neg60_mtm": 33.87007982383705,
+    "evals_anio": 82.32142857142857,
+    "evals_perdidas_mes": 5.027777777777778,
+    "cuentas_perdidas_mes": 0.7688492063492064,
+    "retiros_anio": 67.16666666666667,
+    "aprobacion": 24.50469238790407,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 9930.073422825526,
+    "p10_mes": -3478.7083333333335,
+    "p90_mes": 14258.83665308386,
+    "P_anio_neg": 18.181818181818183,
+    "neg60": 30.596426694692585,
+    "neg60_mtm": 35.76808547906814,
+    "evals_anio": 109.6590909090909,
+    "evals_perdidas_mes": 7.198232323232323,
+    "cuentas_perdidas_mes": 0.8945707070707071,
+    "retiros_anio": 69.91666666666667,
+    "aprobacion": 19.907277325091318,
+    "dias_aprobar": 8.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5952.791666666666,
+    "p10_mes": -6978.45,
+    "p90_mes": 5143.527226560209,
+    "P_anio_neg": 63.095238095238095,
+    "neg60": 79.3421414808698,
+    "neg60_mtm": 79.15634461877235,
+    "evals_anio": 192.73809523809524,
+    "evals_perdidas_mes": 13.675595238095239,
+    "cuentas_perdidas_mes": 1.6359126984126984,
+    "retiros_anio": 19.845238095238095,
+    "aprobacion": 13.000946670874091,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1922.73823542474,
+    "p10_mes": -8378.658333333333,
+    "p90_mes": 3444.6958475198,
+    "P_anio_neg": 57.57575757575758,
+    "neg60": 74.87300753196708,
+    "neg60_mtm": 75.92397968120511,
+    "evals_anio": 216.12878787878788,
+    "evals_perdidas_mes": 16.005050505050505,
+    "cuentas_perdidas_mes": 1.2310606060606062,
+    "retiros_anio": 22.28030303030303,
+    "aprobacion": 9.295169946332738,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   }
+  },
+  "D_lista": {
+   "completo | T1": {
+    "med_mes": 12066.800855907302,
+    "p10_mes": 6384.199677446081,
+    "p90_mes": 24204.325756453756,
+    "P_anio_neg": 0.0,
+    "neg60": 15.882191026699696,
+    "neg60_mtm": 19.185246352876405,
+    "evals_anio": 49.69047619047619,
+    "evals_perdidas_mes": 2.2529761904761902,
+    "cuentas_perdidas_mes": 0.498015873015873,
+    "retiros_anio": 109.85714285714286,
+    "aprobacion": 43.96743153219837,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 16129.458215579338,
+    "p10_mes": 1483.8916666666667,
+    "p90_mes": 21045.698118011023,
+    "P_anio_neg": 6.8181818181818175,
+    "neg60": 20.253109125941492,
+    "neg60_mtm": 20.060430898581185,
+    "evals_anio": 70.82575757575758,
+    "evals_perdidas_mes": 3.644570707070707,
+    "cuentas_perdidas_mes": 0.9690656565656566,
+    "retiros_anio": 107.47727272727273,
+    "aprobacion": 36.81733610594287,
+    "dias_aprobar": 15.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 3631.8554670491594,
+    "p10_mes": -3064.733333333333,
+    "p90_mes": 18080.65857181724,
+    "P_anio_neg": 27.380952380952383,
+    "neg60": 47.453894852738784,
+    "neg60_mtm": 46.33223231489127,
+    "evals_anio": 80.16666666666667,
+    "evals_perdidas_mes": 4.658730158730159,
+    "cuentas_perdidas_mes": 0.9632936507936508,
+    "retiros_anio": 61.773809523809526,
+    "aprobacion": 28.096769254325526,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 9911.143581582917,
+    "p10_mes": -3394.5833333333326,
+    "p90_mes": 14797.724931673773,
+    "P_anio_neg": 17.424242424242426,
+    "neg60": 29.943948152040633,
+    "neg60_mtm": 36.5431774391312,
+    "evals_anio": 106.68181818181819,
+    "evals_perdidas_mes": 6.909090909090909,
+    "cuentas_perdidas_mes": 0.9362373737373737,
+    "retiros_anio": 70.32575757575758,
+    "aprobacion": 20.856233728666474,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -6326.083333333334,
+    "p10_mes": -7417.533333333334,
+    "p90_mes": 4957.610559893542,
+    "P_anio_neg": 64.28571428571429,
+    "neg60": 81.72309386182219,
+    "neg60_mtm": 80.49821084503166,
+    "evals_anio": 193.21428571428572,
+    "evals_perdidas_mes": 13.946428571428571,
+    "cuentas_perdidas_mes": 1.4097222222222223,
+    "retiros_anio": 19.25,
+    "aprobacion": 11.378679947046587,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1700.8166539831614,
+    "p10_mes": -9147.583333333332,
+    "p90_mes": 3480.5625141864666,
+    "P_anio_neg": 56.81818181818182,
+    "neg60": 76.16044841478367,
+    "neg60_mtm": 76.53704676826064,
+    "evals_anio": 211.0530303030303,
+    "evals_perdidas_mes": 15.592171717171716,
+    "cuentas_perdidas_mes": 1.220959595959596,
+    "retiros_anio": 21.901515151515152,
+    "aprobacion": 9.44821264894592,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "B1_lista": {
+   "completo | T1": {
+    "med_mes": 13658.314165448435,
+    "p10_mes": 6891.803238000529,
+    "p90_mes": 29150.227902071838,
+    "P_anio_neg": 0.0,
+    "neg60": 13.528764106798791,
+    "neg60_mtm": 17.40985411505643,
+    "evals_anio": 52.345238095238095,
+    "evals_perdidas_mes": 2.301587301587302,
+    "cuentas_perdidas_mes": 0.503968253968254,
+    "retiros_anio": 144.66666666666666,
+    "aprobacion": 45.74368568755847,
+    "dias_aprobar": 8.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 17960.487518640344,
+    "p10_mes": 1437.3477993652978,
+    "p90_mes": 24126.054567322088,
+    "P_anio_neg": 6.8181818181818175,
+    "neg60": 19.850236468733577,
+    "neg60_mtm": 19.153967419863374,
+    "evals_anio": 76.5909090909091,
+    "evals_perdidas_mes": 3.83459595959596,
+    "cuentas_perdidas_mes": 1.0928030303030303,
+    "retiros_anio": 132.90151515151516,
+    "aprobacion": 38.528489019330024,
+    "dias_aprobar": 15.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 3517.905600015295,
+    "p10_mes": -3255.7750000000005,
+    "p90_mes": 21132.33480082278,
+    "P_anio_neg": 27.380952380952383,
+    "neg60": 49.201761629507295,
+    "neg60_mtm": 45.32755298651252,
+    "evals_anio": 92.69047619047619,
+    "evals_perdidas_mes": 5.248015873015873,
+    "cuentas_perdidas_mes": 1.2549603174603174,
+    "retiros_anio": 70.76190476190476,
+    "aprobacion": 29.419613075383587,
+    "dias_aprobar": 12.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 10083.608578575902,
+    "p10_mes": -3621.4583333333335,
+    "p90_mes": 15434.98670686902,
+    "P_anio_neg": 18.181818181818183,
+    "neg60": 32.47066036083377,
+    "neg60_mtm": 34.78717813977931,
+    "evals_anio": 117.34848484848484,
+    "evals_perdidas_mes": 7.532828282828283,
+    "cuentas_perdidas_mes": 1.0391414141414141,
+    "retiros_anio": 79.33333333333333,
+    "aprobacion": 21.556768128328184,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -6584.958333333334,
+    "p10_mes": -7724.825,
+    "p90_mes": 7182.696754067326,
+    "P_anio_neg": 63.095238095238095,
+    "neg60": 81.72309386182219,
+    "neg60_mtm": 79.83759977979634,
+    "evals_anio": 221.8452380952381,
+    "evals_perdidas_mes": 16.1359126984127,
+    "cuentas_perdidas_mes": 1.4484126984126984,
+    "retiros_anio": 32.38095238095238,
+    "aprobacion": 10.484314804623004,
+    "dias_aprobar": 9.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -1988.159538414665,
+    "p10_mes": -9429.250000000002,
+    "p90_mes": 3015.4866107126013,
+    "P_anio_neg": 59.09090909090909,
+    "neg60": 76.0947626554563,
+    "neg60_mtm": 76.51515151515152,
+    "evals_anio": 238.12121212121212,
+    "evals_perdidas_mes": 17.54419191919192,
+    "cuentas_perdidas_mes": 1.3636363636363635,
+    "retiros_anio": 22.893939393939394,
+    "aprobacion": 9.481775837920589,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  }
+ },
+ "estres": {
+  "D": {
+   "completo | T1": {
+    "med_mes": 5658.56292743429,
+    "p10_mes": -432.46666666666664,
+    "p90_mes": 20915.43308346827,
+    "P_anio_neg": 11.904761904761903,
+    "neg60": 36.51252408477843,
+    "neg60_mtm": 37.33140655105973,
+    "evals_anio": 69.95238095238095,
+    "evals_perdidas_mes": 3.677579365079365,
+    "cuentas_perdidas_mes": 0.9890873015873015,
+    "retiros_anio": 71.8452380952381,
+    "aprobacion": 35.30541012216405,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 11862.632337412699,
+    "p10_mes": -1920.4999999999993,
+    "p90_mes": 15699.32815043323,
+    "P_anio_neg": 15.909090909090908,
+    "neg60": 31.152566123664393,
+    "neg60_mtm": 31.76563321071992,
+    "evals_anio": 87.58333333333333,
+    "evals_perdidas_mes": 5.171085858585859,
+    "cuentas_perdidas_mes": 1.042929292929293,
+    "retiros_anio": 80.56060606060606,
+    "aprobacion": 27.628556282028626,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 1789.9583333333333,
+    "p10_mes": -4527.516666666666,
+    "p90_mes": 13038.407650460276,
+    "P_anio_neg": 36.904761904761905,
+    "neg60": 52.97274979355904,
+    "neg60_mtm": 55.82163501238647,
+    "evals_anio": 116.21428571428571,
+    "evals_perdidas_mes": 7.600198412698412,
+    "cuentas_perdidas_mes": 1.2817460317460319,
+    "retiros_anio": 43.726190476190474,
+    "aprobacion": 19.085340092944655,
+    "dias_aprobar": 11.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 5340.9188396632,
+    "p10_mes": -5152.733333333334,
+    "p90_mes": 11584.98473273293,
+    "P_anio_neg": 35.60606060606061,
+    "neg60": 48.59432475039411,
+    "neg60_mtm": 48.11262918199335,
+    "evals_anio": 133.6818181818182,
+    "evals_perdidas_mes": 8.862373737373737,
+    "cuentas_perdidas_mes": 1.3762626262626263,
+    "retiros_anio": 49.40909090909091,
+    "aprobacion": 19.005308100623125,
+    "dias_aprobar": 10.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5817.541666666667,
+    "p10_mes": -6812.283333333333,
+    "p90_mes": 5307.973897217638,
+    "P_anio_neg": 64.28571428571429,
+    "neg60": 81.96394164602258,
+    "neg60_mtm": 80.46380401871733,
+    "evals_anio": 193.91666666666666,
+    "evals_perdidas_mes": 14.217261904761905,
+    "cuentas_perdidas_mes": 1.195436507936508,
+    "retiros_anio": 22.63095238095238,
+    "aprobacion": 9.913251194367614,
+    "dias_aprobar": 9.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -3710.9416126851247,
+    "p10_mes": -8613.475,
+    "p90_mes": 1688.4020844949212,
+    "P_anio_neg": 67.42424242424242,
+    "neg60": 84.25731301453845,
+    "neg60_mtm": 84.07777193904363,
+    "evals_anio": 217.15151515151516,
+    "evals_perdidas_mes": 16.307449494949495,
+    "cuentas_perdidas_mes": 1.1464646464646464,
+    "retiros_anio": 18.007575757575758,
+    "aprobacion": 7.969930169588143,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  },
+  "B1": {
+   "completo | T1": {
+    "med_mes": 6228.343121602367,
+    "p10_mes": -432.84166666666664,
+    "p90_mes": 24335.490719634363,
+    "P_anio_neg": 11.904761904761903,
+    "neg60": 36.127167630057805,
+    "neg60_mtm": 36.065235342692,
+    "evals_anio": 75.29761904761905,
+    "evals_perdidas_mes": 3.990079365079365,
+    "cuentas_perdidas_mes": 0.9553571428571428,
+    "retiros_anio": 92.19047619047619,
+    "aprobacion": 35.087153001936734,
+    "dias_aprobar": 11.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 12229.550094580998,
+    "p10_mes": -2039.249999999999,
+    "p90_mes": 17553.30092221697,
+    "P_anio_neg": 15.909090909090908,
+    "neg60": 31.463478717813974,
+    "neg60_mtm": 30.911718339464002,
+    "evals_anio": 98.16666666666667,
+    "evals_perdidas_mes": 5.761363636363637,
+    "cuentas_perdidas_mes": 1.1723484848484849,
+    "retiros_anio": 91.81818181818181,
+    "aprobacion": 28.170011806375445,
+    "dias_aprobar": 12.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 1734.2921290476904,
+    "p10_mes": -4641.266666666666,
+    "p90_mes": 15868.355843992653,
+    "P_anio_neg": 36.904761904761905,
+    "neg60": 52.89017341040463,
+    "neg60_mtm": 54.796311588219105,
+    "evals_anio": 131.73809523809524,
+    "evals_perdidas_mes": 8.521825396825397,
+    "cuentas_perdidas_mes": 1.4940476190476188,
+    "retiros_anio": 58.04761904761905,
+    "aprobacion": 19.742128375221903,
+    "dias_aprobar": 11.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 5438.141718720097,
+    "p10_mes": -5242.733333333334,
+    "p90_mes": 11581.659293481865,
+    "P_anio_neg": 35.60606060606061,
+    "neg60": 50.604308985811876,
+    "neg60_mtm": 49.69346645647224,
+    "evals_anio": 146.06060606060606,
+    "evals_perdidas_mes": 9.664141414141413,
+    "cuentas_perdidas_mes": 1.4457070707070707,
+    "retiros_anio": 49.77272727272727,
+    "aprobacion": 19.07379995770776,
+    "dias_aprobar": 10.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5969.416666666667,
+    "p10_mes": -6998.908333333333,
+    "p90_mes": 7243.116150619047,
+    "P_anio_neg": 63.095238095238095,
+    "neg60": 81.96394164602258,
+    "neg60_mtm": 80.33993944398571,
+    "evals_anio": 217.60714285714286,
+    "evals_perdidas_mes": 16.2390873015873,
+    "cuentas_perdidas_mes": 0.9910714285714285,
+    "retiros_anio": 32.44047619047619,
+    "aprobacion": 8.013486934532171,
+    "dias_aprobar": 13.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -3942.286750559293,
+    "p10_mes": -8856.449999999999,
+    "p90_mes": 1676.8843727647888,
+    "P_anio_neg": 65.9090909090909,
+    "neg60": 84.41057978630232,
+    "neg60_mtm": 83.6398668768611,
+    "evals_anio": 243.54545454545453,
+    "evals_perdidas_mes": 18.23169191919192,
+    "cuentas_perdidas_mes": 1.2582070707070707,
+    "retiros_anio": 17.992424242424242,
+    "aprobacion": 8.022804000254794,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   }
+  },
+  "B2": {
+   "completo | T1": {
+    "med_mes": 6045.396260767623,
+    "p10_mes": -432.46666666666664,
+    "p90_mes": 22278.917076439942,
+    "P_anio_neg": 11.904761904761903,
+    "neg60": 36.078998073217726,
+    "neg60_mtm": 38.67327277731902,
+    "evals_anio": 70.22619047619048,
+    "evals_perdidas_mes": 3.3878968253968256,
+    "cuentas_perdidas_mes": 1.2380952380952381,
+    "retiros_anio": 74.38095238095238,
+    "aprobacion": 40.328499038965575,
+    "dias_aprobar": 10.0,
+    "n_caminos": 84
+   },
+   "completo | T2": {
+    "med_mes": 12207.7940677466,
+    "p10_mes": -1920.4999999999993,
+    "p90_mes": 17319.696135114074,
+    "P_anio_neg": 15.909090909090908,
+    "neg60": 31.310211946050092,
+    "neg60_mtm": 32.142231564196884,
+    "evals_anio": 91.25757575757575,
+    "evals_perdidas_mes": 5.386363636363637,
+    "cuentas_perdidas_mes": 1.0984848484848484,
+    "retiros_anio": 82.8030303030303,
+    "aprobacion": 27.78059928897918,
+    "dias_aprobar": 11.0,
+    "n_caminos": 132
+   },
+   "menos_35 | T1": {
+    "med_mes": 588.8333333333333,
+    "p10_mes": -4527.516666666666,
+    "p90_mes": 17300.583191424517,
+    "P_anio_neg": 38.095238095238095,
+    "neg60": 53.45444536195981,
+    "neg60_mtm": 56.62675474814203,
+    "evals_anio": 124.25,
+    "evals_perdidas_mes": 8.398809523809524,
+    "cuentas_perdidas_mes": 1.0337301587301588,
+    "retiros_anio": 49.61904761904762,
+    "aprobacion": 16.615778587609572,
+    "dias_aprobar": 11.0,
+    "n_caminos": 84
+   },
+   "menos_35 | T2": {
+    "med_mes": 5447.8879575139135,
+    "p10_mes": -5152.733333333334,
+    "p90_mes": 10976.319292852488,
+    "P_anio_neg": 35.60606060606061,
+    "neg60": 48.603082851637765,
+    "neg60_mtm": 48.309686459975474,
+    "evals_anio": 139.3030303030303,
+    "evals_perdidas_mes": 9.308080808080808,
+    "cuentas_perdidas_mes": 1.3737373737373737,
+    "retiros_anio": 49.86363636363637,
+    "aprobacion": 18.311263781926975,
+    "dias_aprobar": 10.0,
+    "n_caminos": 132
+   },
+   "cero | T1": {
+    "med_mes": -5817.541666666667,
+    "p10_mes": -6812.283333333333,
+    "p90_mes": 5465.890563884305,
+    "P_anio_neg": 64.28571428571429,
+    "neg60": 81.96394164602258,
+    "neg60_mtm": 80.45692265345446,
+    "evals_anio": 192.3095238095238,
+    "evals_perdidas_mes": 13.93452380952381,
+    "cuentas_perdidas_mes": 1.334325396825397,
+    "retiros_anio": 22.63095238095238,
+    "aprobacion": 10.920852359208522,
+    "dias_aprobar": 9.0,
+    "n_caminos": 84
+   },
+   "cero | T2": {
+    "med_mes": -3713.371068417907,
+    "p10_mes": -8613.475,
+    "p90_mes": 1056.7354178282544,
+    "P_anio_neg": 68.18181818181817,
+    "neg60": 85.35207566999475,
+    "neg60_mtm": 84.22228060956385,
+    "evals_anio": 225.37121212121212,
+    "evals_perdidas_mes": 16.982954545454543,
+    "cuentas_perdidas_mes": 1.1464646464646464,
+    "retiros_anio": 18.007575757575758,
+    "aprobacion": 7.677259935479443,
+    "dias_aprobar": 9.0,
+    "n_caminos": 132
+   }
+  }
+ },
+ "veredicto": {
+  "B1": {
+   "a": {
+    "ganancia": {
+     "media": 1683.2852158601454,
+     "mediana": 1652.1044225159853,
+     "p_mejor": 85.6,
+     "p_peor": 14.399999999999999
+    },
+    "umbral_p": 75.0,
+    "ok": true
+   },
+   "b": {
+    "ganancia": {
+     "media": 649.1935055300465,
+     "mediana": 458.40208817364737,
+     "p_mejor": 64.3,
+     "p_peor": 35.699999999999996
+    },
+    "ok": true
+   },
+   "c": {
+    "completo": {
+     "media": 1683.881323220719,
+     "mediana": 1789.5511057538715,
+     "p_mejor": 84.84848484848484,
+     "p_peor": 15.151515151515152
+    },
+    "menos_35": {
+     "media": 456.43009218396134,
+     "mediana": 381.7432107651366,
+     "p_mejor": 60.60606060606061,
+     "p_peor": 39.39393939393939
+    },
+    "ok": true
+   },
+   "d": {
+    "empeora_M2": {
+     "boot completo": -0.1502890173410414,
+     "boot menos_35": -0.006358381502895583,
+     "cont completo": -0.543002277106325,
+     "cont menos_35": 0.888947276230514
+    },
+    "ok": true
+   },
+   "e": {
+    "cambio_p10": -56.276576004898885,
+    "ok": true
+   },
+   "f": {
+    "cambio_mediana_cero": {
+     "boot": -182.875,
+     "cont": -171.50955109817005
+    },
+    "ok": true
+   },
+   "g": {
+    "ganancia": {
+     "media": 627.7203171410216,
+     "mediana": 683.5754078216178,
+     "p_mejor": 72.72727272727273,
+     "p_peor": 27.27272727272727
+    },
+    "empeora_M2": 0.31091259414958117,
+    "ok": true
+   },
+   "acepta": true
+  },
+  "B2": {
+   "a": {
+    "ganancia": {
+     "media": 773.0265833333333,
+     "mediana": 317.79166666666697,
+     "p_mejor": 60.6,
+     "p_peor": 31.1
+    },
+    "umbral_p": 60.0,
+    "ok": true
+   },
+   "b": {
+    "ganancia": {
+     "media": 205.91241666666664,
+     "mediana": 0.0,
+     "p_mejor": 36.9,
+     "p_peor": 41.8
+    },
+    "ok": true
+   },
+   "c": {
+    "completo": {
+     "media": 207.78535353535364,
+     "mediana": 0.0,
+     "p_mejor": 40.15151515151515,
+     "p_peor": 43.93939393939394
+    },
+    "menos_35": {
+     "media": -36.39709595959624,
+     "mediana": -15.791666666667538,
+     "p_mejor": 33.33333333333333,
+     "p_peor": 50.0
+    },
+    "ok": false
+   },
+   "d": {
+    "empeora_M2": {
+     "boot completo": -0.5907514450867062,
+     "boot menos_35": -0.014450867052023142,
+     "cont completo": 0.10947626554562717,
+     "cont menos_35": 0.275880189174984
+    },
+    "ok": true
+   },
+   "e": {
+    "cambio_p10": 0.0,
+    "ok": true
+   },
+   "f": {
+    "cambio_mediana_cero": {
+     "boot": -24.04716342671236,
+     "cont": -182.50582583556343
+    },
+    "ok": true
+   },
+   "g": {
+    "ganancia": {
+     "media": 388.5006313131315,
+     "mediana": 0.0,
+     "p_mejor": 38.63636363636363,
+     "p_peor": 43.93939393939394
+    },
+    "empeora_M2": 0.15764582238569957,
+    "ok": true
+   },
+   "acepta": false
+  }
+ },
+ "sensibilidad_sin_club": {
+  "boot | completo": {
+   "media": 1661.0585491934787,
+   "mediana": 1643.3172170116814,
+   "p_mejor": 85.0,
+   "p_peor": 15.0
+  },
+  "boot | menos_35": {
+   "media": 607.0101721967133,
+   "mediana": 426.6312853503098,
+   "p_mejor": 63.2,
+   "p_peor": 36.8
+  },
+  "boot | cero": {
+   "media": -252.49813251969525,
+   "mediana": -247.91666666666606,
+   "p_mejor": 16.6,
+   "p_peor": 83.2
+  },
+  "cont | completo": {
+   "media": 1665.276525240922,
+   "mediana": 1775.5346233734163,
+   "p_mejor": 83.33333333333334,
+   "p_peor": 16.666666666666664
+  },
+  "cont | menos_35": {
+   "media": 415.1485265273958,
+   "mediana": 354.05615052582743,
+   "p_mejor": 59.09090909090909,
+   "p_peor": 40.909090909090914
+  },
+  "cont | cero": {
+   "media": -189.84448205442308,
+   "mediana": -304.16666666666697,
+   "p_mejor": 15.151515151515152,
+   "p_peor": 84.84848484848484
+  }
+ },
+ "segundos": 132.6
+}

@@ -32,9 +32,11 @@ MFFU_FP = (2, 2000.0, 4100.0, 1e9, 1, 0.0, 0.0, 0.0, 0.0, 2000.0)      # Fund.ti
 
 # clase de plaza -> (nombre en O.SEATS o "MDLL", precio, modo); modo "pre" = eval siguiente tras el 4.º retiro
 KINDS = {"L_oct": (LUC_O, 215.0, "std"), "L_dic": (LUC_D, 379.0, "std"), "L_dic286": (LUC_D, 286.0, "std"), "L_oct379": (LUC_O, 379.0, "std"),
-         "L_pre": (LUC_D, 379.0, "pre"), "M_oct": (MFF, 157.0, "std"), "M_dic": (MFF, 165.0, "std"), "M_dll": ("MDLL", 120.0, "std")}
+         "L_pre": (LUC_D, 379.0, "pre"), "M_oct": (MFF, 157.0, "std"), "M_dic": (MFF, 165.0, "std"), "M_dll": ("MDLL", 120.0, "std"),
+         "M_dic_lista": (MFF, 275.0, "std"), "M_dll_lista": ("MDLL", 200.0, "std")}
 CONF = {"O": [("L_oct", 5), ("M_oct", 3)], "D": [("L_dic", 5), ("M_dic", 3)], "B1": [("L_dic", 5), ("M_dll", 5)], "B2": [("L_pre", 5), ("M_dic", 3)],
-        "D286": [("L_dic286", 5), ("M_dic", 3)], "O379": [("L_oct379", 5), ("M_dic", 3)]}
+        "D286": [("L_dic286", 5), ("M_dic", 3)], "O379": [("L_oct379", 5), ("M_dic", 3)],
+        "D_lista": [("L_dic", 5), ("M_dic_lista", 3)], "B1_lista": [("L_dic", 5), ("M_dll_lista", 5)]}     # informativas (sin CLUB), no pre-registradas
 TRIG = 4
 
 
@@ -260,21 +262,40 @@ def run():
     R6["ok"] = bool(R6["fondeadas_vivas_max_por_plaza_B2"] <= 1.0)
     ctrl_ok = bool(R0["ok"] and R2["ok"] and R4["ok"] and R5["ok"] and R6["ok"] and S["ok"])
     V = {a: verdict(boot, cont, st, a) for a in ("B1", "B2")} if ctrl_ok else dict(nota="algún control (R0, R2, R4, R5, R6, S) falla: no se lee ningún brazo")
+    SENS = {f"{src} | {e}": paired(X["B1_lista"], X["D_lista"], f"{e} | T2") for src, X in (("boot", boot), ("cont", cont)) for e in HCN.values()}
     return dict(plan="docs/PLAN_2026-12-13_exp24.md", NB=NB, configuraciones={c: CONF[c] for c in CONF}, precios={k: v[1] for k, v in KINDS.items()},
                 controles=dict(R0=R0, R2=R2, R4=R4, R5=R5, R6=R6, S=S),
                 boot={c: {k: strip(r) for k, r in d.items()} for c, d in boot.items()}, cont={c: {k: strip(r) for k, r in d.items()} for c, d in cont.items()},
-                estres={c: {k: strip(r) for k, r in d.items()} for c, d in st.items()}, veredicto=V, segundos=round(time.time() - t0, 1))
+                estres={c: {k: strip(r) for k, r in d.items()} for c, d in st.items()}, veredicto=V, sensibilidad_sin_club=SENS, segundos=round(time.time() - t0, 1))
 
 
 def n(x, d=0):
     s = f"{x:,.{d}f}"; return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-LECTURA = ""                                   # se escribe después de leer el resultado, sin tocar las cifras
+LECTURA = (                                    # escrita después de leer el resultado, sin tocar las cifras
+    "**Parte A: con los precios y las reglas de diciembre el plan rinde menos.** En el bootstrap de 2023-26 la mediana pasa de 14.689 a "
+    "13.710 $/mes con edge completo, de 8.418 a 7.057 con −35 % y de −566 a −3.105 con edge cero. M2 con edge completo sube de 8,5 a "
+    "11,3 %: ahora supera el tope de 10 % aun con todo el edge. En la historia contigua de 2020-22 con −35 % la mediana cae de 6.163 a "
+    "3.769 $/mes y M2 sube de 30,8 a 47,4 %. Ahí pesan sobre todo las reglas (consistencia 40 % y 3 días): con las reglas de octubre y "
+    "los precios nuevos queda en 5.231 y 31,7 %. Con edge cero pesa el precio. Si el cupón de octubre siguiera en la misma proporción "
+    "(Lucid a $286), el bootstrap de 2023-26 daría 14.214 / 7.692 / −1.769.\n\n"
+    "**B1 (5 MFFU con DLL en vez de 3 sin DLL) cumple las siete condiciones.** Gana 1.683 $/mes en promedio con edge completo (mejor en "
+    "85,6 % de los caminos) y 649 con −35 % (64,3 %). En la historia contigua gana 1.684 y 456. M2 queda igual (entre −0,5 y +0,9 "
+    "puntos) y con edge cero pierde unos 180 $/mes más. Es capacidad, no edge: dos cuentas más con la misma economía por cuenta. Sin el "
+    "código CLUB el resultado es parecido (+1.661 / +607 / −252 en el bootstrap). **Queda condicionado** a que MFFU confirme por escrito "
+    "que se pueden tener 5 Rapid EOD 50K fondeadas con DLL a la vez; hasta entonces no cambia el runbook.\n\n"
+    "**B2 (eval de Lucid tras el 4.º retiro) no pasa:** en la historia contigua con −35 % pierde 36 $/mes en promedio (se pedía ≥ 0). Con "
+    "edge completo la ganancia se concentra en pocos caminos (mediana 0; mejor en 40 %, peor en 44 % de los arranques contiguos).\n\n"
+    "Nota de procedimiento: una prueba corta con 20 caminos, para buscar errores, mostró las medianas contiguas de 2023-26 de D, B1 y B2 "
+    "antes de la corrida completa. La regla ya estaba commiteada (`50543a5`) y no se tocó. La sensibilidad sin CLUB se agregó después de "
+    "leer el veredicto y no cuenta para él."
+)
 
 NOMBRES = {"O": "Octubre (reglas del 02, Lucid $215, MFFU $157)", "D": "Diciembre (Lucid 40 %, 3 días, $379; MFFU $165)",
            "B1": "B1: 5 MFFU con DLL a $120", "B2": "B2: eval de Lucid tras el 4.º retiro", "D286": "Diciembre con Lucid a $286",
-           "O379": "Reglas de octubre, Lucid $379 y MFFU $165"}
+           "O379": "Reglas de octubre, Lucid $379 y MFFU $165", "D_lista": "Diciembre sin CLUB (MFFU $275)",
+           "B1_lista": "B1 sin CLUB (MFFU con DLL $200)"}
 COND = {"a": "Bootstrap, edge completo: ganancia media > 0 y P(ganancia > 0) ≥ umbral", "b": "Bootstrap, −35 %: ganancia (B1: media > 0 y P ≥ 60 %; B2: media ≥ 0)",
         "c": "Contiguo: ganancia media > 0 (completo) y ≥ 0 (−35 %)", "d": "M2 no empeora más de 1,0 (bootstrap) ni 2,0 (contiguo)",
         "e": "p10 con −35 % (bootstrap) no baja más de $200", "f": "Edge cero: mediana no empeora más de $200", "g": "+4 ticks, contiguo: ganancia media > 0 y M2 ≤ +2,0"}
@@ -326,6 +347,13 @@ def write_md(o):
                 a(f"| {NOMBRES[c]} ({tit}) | {en} | {n(r1['med_mes'])} / {n(r2['med_mes'])} | {n(r1['p10_mes'])} / {n(r2['p10_mes'])} | {n(r1['neg60'], 1)} / {n(r2['neg60'], 1)} | "
                   f"{n(r1['P_anio_neg'], 1)} / {n(r2['P_anio_neg'], 1)} | {n(r1['evals_perdidas_mes'], 2)} / {n(r2['evals_perdidas_mes'], 2)} |")
     a("")
+    if o.get("sensibilidad_sin_club"):
+        a("## Sensibilidad sin el código CLUB (informativa, no pre-registrada)\n")
+        a("B1 contra diciembre con MFFU a precio de lista en los dos lados ($200 con DLL, $275 sin DLL). Ganancia emparejada en T2.\n")
+        a("| Fuente | Edge | Ganancia media $/mes | Mejor en % | Peor en % |\n|---|---|---|---|---|")
+        for k, g in o["sensibilidad_sin_club"].items():
+            src, e = k.split(" | "); a(f"| {'bootstrap' if src == 'boot' else 'contiguo'} | {e.replace('menos_35', '−35 %')} | {n(g['media'])} | {n(g['p_mejor'], 1)} | {n(g['p_peor'], 1)} |")
+        a("")
     a("## +4 ticks por lado (condición g, contiguo)\n"); a("| Plan | Edge | Mediana $/mes | p10 $/mes | M2 % |\n|---|---|---|---|---|")
     for c, d in o["estres"].items():
         for e, en in (("completo", "completo"), ("menos_35", "−35 %"), ("cero", "cero")):
