@@ -199,10 +199,14 @@ class T {
     Console.WriteLine("8b " + s2a + (s2.teleVirt ? "v" : "r"));
     // 9. en tiempo real, una salida sobrellenada es la entrada de la operación que abre: esa operación es real (antes salía virtual y el panel no la contaba)
     T w = new T(); w.GoLive(true, true); Execution o1 = new Execution("Profit target", "12:00:00"); string fo = w.Fill(o1); Console.WriteLine("9 " + fo + w.Trade(o1));
+    // 10. revisión r5: una ejecución posterior con el mismo nombre y la misma hora (otra parte de la misma orden, ya en tiempo real) no pasa a real
+    //     una operación virtual: la primera ejecución de la clave decide
+    T z = new T(); z.GoLive(true, false); Execution z1 = new Execution("Stop loss", "11:05:00"); z.Fill(z1); string za = z.Trade(z1);
+    z.TeleFlat(MarketPosition.Flat); z.Fill(new Execution("Stop loss", "11:05:00")); Console.WriteLine("10 " + za + z.Trade(z1));
   } }""" % "\n  ".join(parts)
         out = mono_run(code).split()
         self.assertEqual(out, ["0", "vvvrr", "1", "rr", "2", "vv", "3", "rrv", "3b", "rrv", "4", "rv", "5", "rrv", "6", "0v", "7", "0",
-                               "8", "vvrvr", "8b", "vr", "9", "rr"])
+                               "8", "vvrvr", "8b", "vr", "9", "rr", "10", "vv"])
 
 
 if __name__ == "__main__":

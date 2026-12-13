@@ -2,6 +2,38 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: quinta revisión adversarial del panel y de la telemetría (r5)
+
+> Sección agregada el 2026-12-13. La revisión r5 la hizo un agente con scripts propios sobre una copia del repo (commit `ca25fab`); está archivada en `docs/experimentos/revisiones/panel_2026-12-13_r5/`. Ningún hallazgo alto; dos regresiones medias de la r4.
+
+### Regresiones de la r4, arregladas
+- **Salud con la base llena o dañada.** La r4 hizo que un solo archivo ilegible no fuera "lectura parada". Pero un error de la base (`database or disk is full`, base dañada) también caía en ese caso y quedaba como aviso. Ahora un error de SQLite cuenta como lectura parada: vuelve el error "El panel dejó de leer NinjaTrader".
+- **Verificador, "Entradas y cierres".** Al reactivar con una entrada real abierta, la r4 reiniciaba todo y daba PASA. El resultado real de esa posición no estaba en ninguna operación del panel. Ahora da AVISO: "N entrada(s) real(es) seguían abiertas al reactivar la estrategia… miralo en Executions".
+
+### Verificador
+- **"Límite de pérdida" en Sim:** en una cuenta Sim cada activación abre una cuenta simulada nueva y no hay archivo prop, así que ya no avisa "bajó al reactivar". Los avisos de este punto salen todos juntos y el saldo por debajo del límite va primero (antes lo tapaba el de la reactivación). La fila de la guía ya no da por perdido el pico sin preguntar si reseteaste la cuenta.
+- **Salida sobrellenada:** la operación que abre lleva el nombre de la salida ("Stop loss", "StopX"…). Ahora sale como "operación abierta por una salida sobrellenada", no como "cierre sin entrada".
+- **"Marca de lo virtual" con Start behavior equivocado:** el conteo "operaciones marcadas virtuales que pudieron ir a la cuenta" incluye ahora la posición que venía del historial, que es justo la que manda órdenes enseguida. Antes casi siempre daba 0 y la frase no salía.
+- **Una ejecución con `qty` 0 o negativa** ya no corta el verificador (`KeyError`): "Tipos" la marca como FALLA.
+
+### Plan del día
+- Una reentrada antes de la línea de la operación anterior ya no da "operó" con la segunda vuelta abierta: las salidas pendientes de la vuelta anterior se guardan aparte.
+- En el mismo segundo, la salida se procesa antes que su operación. Una salida parcial ya no da "operó" con un contrato abierto si la operación llega primero.
+- La operación de una salida sobrellenada tiene su propio aviso, no "Operaciones fuera del plan: Stop loss".
+- El texto de "entró, sin cierre" dice las dos causas: la cuenta figura plana o pasó más de un minuto desde la salida.
+
+### Estrategia (`NQMaster.cs`, solo la telemetría)
+- La primera ejecución de cada clave (nombre y hora) decide la marca de lo virtual. Una ejecución posterior con la misma clave (otra parte de la misma orden, ya en tiempo real) no puede pasar a real una operación virtual. Exige una salida que cruce el plano en la fase virtual, que es muy improbable. Stub bien; caso 10 nuevo en mono; el mutante de la regla anterior se detecta.
+
+### Lo que queda abierto (documentado, sin arreglar)
+- Si se reactiva con una posición real abierta y la cuenta la conserva, la salida virtual de esa posición escribe un evento `exit` sin marca `hist`. El plan del día puede decir "entró, sin cierre" con la posición todavía en la cuenta. Arreglarlo cambia el contrato de la telemetría (`exit` con `hist`).
+- Dos instancias en la misma cuenta, con cierres a los dos lados de la medianoche local y el archivo del día vaciado antes de leer el siguiente: la operación del día siguiente se descarta. Exige dos instancias por cuenta, que el runbook no usa.
+
+### Pruebas
+- Tests nuevos: `Background.test_a_full_or_broken_database_is_a_stopped_reader`, `Verify.test_r5_overfill_zero_qty_and_carried`, `Verify.test_r5_rules_no_test_was_holding` (regla de la minoría de la hora de Nueva York, diferencia negativa como zona, otro saldo inicial al reactivar y margen de reloj del chequeo 7: los cuatro mutantes que sobrevivían en la revisión), `DayPlan.test_r5_reentry_same_second_order_and_overfill`, caso 10 de `TelemetryMono.test_virtual_mark_on_timelines`, y casos nuevos en `test_r4_false_alarms_and_false_passes` y en el test de Start behavior.
+- Mutaciones de los arreglos: de 13 mutantes de los arreglos del panel se detectan 12; el que sobrevive es equivalente (`open_q.get(s, 0)` con la clave que ya existe). Los 4 que sobrevivían en la revisión (V2-V5) ahora se detectan. Estrategia: 1 de 1.
+- Tests del panel: 172 (127 + 37 + 8). `bash tools/run_tests.sh --rapido`: 192 bien, 1 omitido (el SHA de los datos). Stub de `NQMaster.cs`: sale 0.
+
 ## 2026-12-13: experimento 22, cuentas escalonadas en el plan de Lucid 150K
 
 > Sección agregada el 2026-12-13. Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp22.md`.

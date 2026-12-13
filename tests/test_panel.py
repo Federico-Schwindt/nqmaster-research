@@ -1064,6 +1064,39 @@ class DayPlan(PanelCase):
         s1 = st(plan("2026-12-08T18:40:30Z")); self.assertEqual((s1["VOLB"], s1["CRT11"]), ("abierta", "abierta"))      # la operación llega enseguida
         s2 = st(plan("2026-12-08T18:42:00Z")); self.assertEqual((s2["VOLB"], s2["CRT11"]), ("entró", "abierta"))
 
+    def test_r5_reentry_same_second_order_and_overfill(self):
+        # r5 (revisión adversarial): estados falsos que quedaban con la lógica por cantidades
+        self.normal_day()
+        flat, held = {**STATE, "contracts": 2, "pos": 0, "spos": 0}, {**STATE, "contracts": 2, "pos": 1, "spos": 1}
+        more = lambda *ls: (self.write(list(ls), name="SIM-1_20261208.jsonl", mode="a"), I.scan(self.store, self.nt))
+        plan = lambda now: DP.build(self.store, now=self.at(now))
+        st = lambda p: {r["sig"]: r["status"] for r in p["rows"]}
+        # D-b) sale por stop y vuelve a entrar ANTES de la línea de la operación de la primera vuelta: la segunda vuelta sigue abierta
+        more(line("2026-12-08T16:31:00Z", "fill", sig="VOLB", dir=1, qty=1, px=21500.25, hist=False), line("2026-12-08T16:31:30Z", "state", **held),
+             line("2026-12-08T16:40:10Z", "exit", sig="VOLB", name="Stop loss", qty=1, px=21480.25),
+             line("2026-12-08T16:40:40Z", "fill", sig="VOLB", dir=1, qty=1, px=21490.25, hist=False),
+             line("2026-12-08T16:41:00Z", "trade", **{**TRADE, "sig": "VOLB", "pnl": -41.9, "in_et": "2026-12-08 11:31:00", "out_et": "2026-12-08 11:40:10"}),
+             line("2026-12-08T16:41:00Z", "state", **held))
+        self.assertEqual(st(plan("2026-12-08T16:42:00Z"))["VOLB"], "abierta")               # antes: «operó» con la segunda vuelta abierta
+        # D-c) en el mismo segundo la línea de la operación llega antes que la salida parcial (entra 2, sale 1): queda 1 abierto
+        more(line("2026-12-08T18:02:00Z", "fill", sig="VW13", dir=1, qty=2, px=21500.25, hist=False), line("2026-12-08T18:02:30Z", "state", **{**held, "pos": 3, "spos": 3}),
+             line("2026-12-08T18:10:00Z", "trade", **{**TRADE, "sig": "VW13", "in_et": "2026-12-08 13:02:00", "out_et": "2026-12-08 13:10:00"}),
+             line("2026-12-08T18:10:00Z", "exit", sig="VW13", name="Profit target", qty=1, px=21520.25),
+             line("2026-12-08T18:10:01Z", "state", **{**held, "pos": 2, "spos": 2}))
+        self.assertEqual(st(plan("2026-12-08T18:11:00Z"))["VW13"], "abierta")
+        # D-e) una salida sobrellenada abre una operación con el nombre de la salida: aviso propio, no «fuera del plan»
+        more(line("2026-12-08T18:30:00Z", "exit", sig="VOLB", name="Profit target", qty=1, px=21520.25),
+             line("2026-12-08T18:30:00Z", "exit", sig="VOLB", name="Stop loss", qty=1, px=21519.25),
+             line("2026-12-08T18:31:00Z", "trade", **{**TRADE, "sig": "VOLB", "in_et": "2026-12-08 11:40:40", "out_et": "2026-12-08 13:30:00"}),
+             line("2026-12-08T18:31:00Z", "trade", **{**TRADE, "sig": "Stop loss", "dir": -1, "in_px": 21519.25, "out_px": 21521.25, "pnl": -11.9,
+                                                        "in_et": "2026-12-08 13:30:00", "out_et": "2026-12-08 13:31:00", "exit": "Buy to cover"}),
+             line("2026-12-08T18:31:01Z", "state", **flat))
+        titles = [f["title"] for f in plan("2026-12-08T18:32:00Z")["flags"]]
+        self.assertIn("Operación abierta por una salida sobrellenada: Stop loss", titles)
+        self.assertFalse([t for t in titles if t.startswith("Operaciones fuera del plan")], titles)
+        # el texto de «sin cierre anotado» dice las dos causas (foto plana o más de un minuto desde la salida)
+        self.assertIn("pasó más de un minuto desde la salida", (Path(_ROOT) / "nqpanel" / "dayplan.py").read_text(encoding="utf-8"))
+
     def test_an_entry_without_its_close_and_a_virtual_one(self):
         self.normal_day()
         flat, held = {**STATE, "contracts": 2, "pos": 0, "spos": 0}, {**STATE, "contracts": 2, "pos": 2, "spos": 2}
@@ -1693,6 +1726,11 @@ class Verify(PanelCase):
         self.put(rows)
         c = self.check("Marca")
         self.assertEqual(c["level"], "warn"); self.assertIn("Wait until flat", c["title"])
+        # r5: con Immediately submit también cuenta la virtual que venía del historial (entrada antes de activar): es la que manda órdenes enseguida
+        rows[-3] = (rows[-3][0], "trade", "SIM-1", dict(rows[-3][3], hist=True, in_et="2026-12-09 09:50:00"))
+        rows = [r for r in rows if r[1] != "fill"]
+        self.put(rows)
+        c = self.check("Marca"); self.assertEqual(c["level"], "warn"); self.assertIn("1 operación(es) marcada(s) virtual(es) que pudieron ir a la cuenta", c["detail"])
 
     def test_new_york_clock(self):
         rows = self.rows(); rows[-3][3].update(in_et="2026-12-09 11:05:00", out_et="2026-12-09 11:40:00")
@@ -1765,7 +1803,9 @@ class Verify(PanelCase):
         rows += [("2026-12-09T15:40:01Z", "trade", "SIM-1", dict(TRADE, hist=True)), ("2026-12-09T15:40:02Z", "state", "SIM-1", dict(FULL, eq=25338.6)),
                  ("2026-12-09T15:45:00Z", "state", "SIM-1", dict(FULL, eq=25338.6))]
         self.put(rows)
-        self.assertEqual(self.check("Entradas")["level"], "ok"); self.assertEqual(self.check("Marca")["level"], "ok")
+        # r5: la marca está bien, pero el cierre real de esa entrada no figura en ninguna operación: aviso (r4 lo dejaba en PASA)
+        c = self.check("Entradas"); self.assertEqual(c["level"], "warn"); self.assertIn("al reactivar", c["title"]); self.assertIn("Executions", c["detail"])
+        self.assertEqual(self.check("Marca")["level"], "ok")
         self.assertEqual(self.check("Posición")["level"], "warn")                                 # lo que sí dice: siguió una posición virtual
         # 2) una ejecución que llega 40 min tarde (NinjaTrader desconectado) con otra que coincide: aviso, no «no operes»
         rows = self.rows()
@@ -1787,11 +1827,25 @@ class Verify(PanelCase):
         rows = self.rows(); rows[-3][3]["comm"] = 0.5; rows[-1][3]["eq"] = rows[-2][3]["eq"] = 25300.5 + 38.1 - 0.5
         self.put(rows)
         self.assertIn("no trae descontada la comisión", self.check("Saldo")["title"])
-        # 5) el límite de pérdida que baja al reactivar (pico perdido): avisa, no «nunca bajó»
+        # 5) el límite de pérdida que baja al reactivar (pico perdido): avisa, no «nunca bajó». Solo en una cuenta real (r5)
+        real = lambda r: (r[0], r[1], r[2], dict(r[3], sim=False)) if r[1] in ("start", "state") else r
+        rows = [real(r) for r in self.rows()] + [("2026-12-09T16:00:00Z", "start", "SIM-1", dict(START, sim=False)),
+                                                  ("2026-12-09T16:00:01Z", "state", "SIM-1", dict(FULL, eq=25338.6, thr=24000, sim=False))]
+        self.put(rows)
+        c = self.check("Límite"); self.assertEqual(c["level"], "warn"); self.assertIn("al reactivar", c["title"]); self.assertIn("PropPeakOverride", c["detail"])
+        # en Sim cada activación abre una cuenta simulada nueva (sin archivo prop): que arranque más abajo es lo esperado
         rows = self.rows() + [("2026-12-09T16:00:00Z", "start", "SIM-1", dict(START)),
                               ("2026-12-09T16:00:01Z", "state", "SIM-1", dict(FULL, eq=25338.6, thr=24000))]
         self.put(rows)
-        c = self.check("Límite"); self.assertEqual(c["level"], "warn"); self.assertIn("al reactivar", c["title"]); self.assertIn("PropPeakOverride", c["detail"])
+        self.assertEqual(self.check("Límite")["level"], "ok")
+        # el saldo por debajo del límite no queda tapado por un «bajó al reactivar»: los dos, el saldo primero
+        rows = [real(r) for r in self.rows()]
+        rows[20] = (rows[20][0], "state", "SIM-1", dict(rows[20][3], eq=24300.0, un=0.0))
+        rows += [("2026-12-09T16:00:00Z", "start", "SIM-1", dict(START, sim=False)),
+                 ("2026-12-09T16:00:01Z", "state", "SIM-1", dict(FULL, eq=25338.6, thr=24000, sim=False))]
+        self.put(rows)
+        c = self.check("Límite"); self.assertEqual(c["level"], "warn"); self.assertIn("por debajo", c["title"]); self.assertIn("1 aviso(s) más", c["title"])
+        self.assertIn("al reactivar", c["detail"])
         # 6) un archivo dañado (pos no entero) no tumba al verificador: lo informa
         rows = self.rows()
         for r in rows[5:10]:
@@ -1799,6 +1853,52 @@ class Verify(PanelCase):
         self.put(rows)
         self.assertEqual(self.check("Tipos")["level"], "fail")
         self.assertIn("1.5", self.check("Posición de la cuenta")["detail"])
+
+    def test_r5_rules_no_test_was_holding(self):
+        # r5: mutantes que sobrevivían. Hora de NY: dos de dos escritas 40 min tarde no son «NinjaTrader desconectado», es el reloj o la zona
+        rows = self.rows()
+        rows[-3] = ("2026-12-09T16:20:01Z", "trade", "SIM-1", rows[-3][3])
+        rows += [("2026-12-09T16:50:00Z", "fill", "SIM-1", dict(sig="VW13", dir=1, qty=1, px=21510.0, hist=False)),
+                 ("2026-12-09T17:00:01Z", "trade", "SIM-1", dict(TRADE, sig="VW13", in_et="2026-12-09 11:10:00", out_et="2026-12-09 11:20:00", hist=False))]
+        rows.sort(key=lambda r: r[0]); self.put(rows)
+        c = self.check("Hora"); self.assertEqual(c["level"], "fail"); self.assertIn("2 de 2", c["title"])
+        # una escrita 40 min ANTES de su cierre no es un retraso de conexión: cuenta como zona aunque la otra coincida
+        rows = self.rows() + [("2026-12-09T16:50:00Z", "fill", "SIM-1", dict(sig="VW13", dir=1, qty=1, px=21510.0, hist=False)),
+                              ("2026-12-09T17:00:01Z", "trade", "SIM-1", dict(TRADE, sig="VW13", in_et="2026-12-09 12:30:00", out_et="2026-12-09 12:40:00", hist=False))]
+        rows.sort(key=lambda r: r[0]); self.put(rows)
+        c = self.check("Hora"); self.assertEqual(c["level"], "fail"); self.assertIn("1 de 2", c["title"])
+        # límite de pérdida: una reactivación con otro saldo inicial es otra cuenta, no un pico perdido
+        real = lambda r: (r[0], r[1], r[2], dict(r[3], sim=False)) if r[1] in ("start", "state") else r
+        rows = [real(r) for r in self.rows()] + [("2026-12-09T16:00:00Z", "start", "SIM-1", dict(START, sim=False, start=20000)),
+                                                  ("2026-12-09T16:00:01Z", "state", "SIM-1", dict(FULL, eq=20000.0, start=20000, thr=19000, sim=False))]
+        self.put(rows)
+        self.assertEqual(self.check("Límite")["level"], "ok")
+        # chequeo 7: una operación real que entró 59 s antes de la activación según la ejecución, sin entrada escrita, es un cierre sin entrada
+        # (el margen de 120 s es por el reloj de la PC); sin el margen pasaba como «venía de antes»
+        rows = [r for r in self.rows() if r[1] != "fill"]
+        rows[-3][3]["in_et"] = "2026-12-09 09:59:00"
+        self.put(rows)
+        c = self.check("Entradas"); self.assertEqual(c["level"], "warn"); self.assertIn("sin una entrada", c["title"])
+
+    def test_r5_overfill_zero_qty_and_carried(self):
+        # una salida sobrellenada abre una posición: la operación lleva el nombre de la salida y no tiene entrada escrita. Aviso propio, no «cierre sin entrada»
+        rows = self.rows()
+        rows[-2:-2] = [("2026-12-09T15:40:30Z", "trade", "SIM-1", dict(TRADE, sig="Profit target", dir=-1, in_et="2026-12-09 10:40:00",
+                                                                        out_et="2026-12-09 10:40:30", pnl=-2.4, hist=False))]
+        self.put(rows)
+        c = self.check("Entradas"); self.assertEqual(c["level"], "warn"); self.assertIn("sobrellenada", c["title"]); self.assertNotIn("sin una entrada", c["title"])
+        # la misma operación marcada virtual no avisa (en la fase virtual no hay cuenta que mirar)
+        rows[-3][3]["hist"] = True; self.put(rows)
+        self.assertEqual(self.check("Entradas")["level"], "ok")
+        # una ejecución de 0 contratos: no tumba al verificador (KeyError antes) y «Tipos» la marca
+        rows = self.rows(); rows[2][3]["qty"] = 0
+        self.put(rows)
+        self.assertEqual(self.check("Tipos")["level"], "fail"); self.assertIn("fill.qty", self.check("Tipos")["title"])
+        self.assertIn("Entradas y cierres", self.check("Entradas")["title"])
+        # lo real abierto al reactivar se anota aunque después no cierre nada (cuenta plana, estrategia plana)
+        rows = self.rows()[:10] + [("2026-12-09T15:12:00Z", "start", "SIM-1", dict(START)), ("2026-12-09T15:12:01Z", "state", "SIM-1", dict(FULL))]
+        self.put(rows)
+        c = self.check("Entradas"); self.assertEqual(c["level"], "warn"); self.assertIn("1 entrada(s) real(es)", c["title"])
 
     def test_accounts_days_and_the_demo(self):
         self.put(self.rows()); self.put(self.rows("SIM-2"), "SIM-2_20261209.jsonl")

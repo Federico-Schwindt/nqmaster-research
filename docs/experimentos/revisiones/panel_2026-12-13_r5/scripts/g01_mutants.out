@@ -1,0 +1,11 @@
+SOBREVIVE  D1 plan: no reinicia las salidas pendientes en cada entrada
+DETECTADO  D2 plan: gracia de 60 s -> 1 hora  <- test_r4_setup_status_counts_quantity_per_setup
+DETECTADO  D3 plan: las salidas no restan (vuelve a mirar solo entradas y cierres)  <- test_r4_setup_status_counts_quantity_per_setup
+DETECTADO  V1 verif.: el aviso de Start behavior vale para cualquier activación  <- test_r4_false_alarms_and_false_passes
+SOBREVIVE  V2 verif.: hora de NY sin la regla de la minoría
+SOBREVIVE  V3 verif.: hora de NY, una escrita antes del cierre ya no es zona
+SOBREVIVE  V4 verif.: el límite al reactivar compara también con otro start
+SOBREVIVE  V5 verif.: chequeo 7 sin margen de reloj al arranque
+DETECTADO  I1 lectura: las filas '#viejo' cuentan solo en el mismo segundo  <- test_a_shrunk_original_and_its_copy_count_once
+DETECTADO  H1 salud: cualquier archivo con error vuelve a ser lectura parada  <- test_one_unreadable_file_is_not_a_stopped_reader
+copia restaurada: sin cambios

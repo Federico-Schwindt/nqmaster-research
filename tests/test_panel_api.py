@@ -395,6 +395,17 @@ class Background(ApiCase):
             w.tick()
             self.assertEqual(w.health["streak"], 1); self.assertIn("disco", w.health["error"])
 
+    def test_a_full_or_broken_database_is_a_stopped_reader(self):
+        # r5: con la base llena, de solo lectura o dañada, un archivo viejo ya leído contaba como «leído bien» y la salud decía que todo andaba
+        import sqlite3
+        w = self.A.Worker(self.store)
+        self.write([line("2026-12-08T16:00:01Z", "state", **STATE)], name="SIM-1_20261208.jsonl")
+        w.tick(); self.assertEqual(w.health["streak"], 0)                                 # los dos archivos leídos: el de ayer ya no tiene nada nuevo
+        self.write([line("2026-12-09T16:05:01Z", "state", **STATE)])
+        with mock.patch.object(I, "_tele_line", side_effect=sqlite3.OperationalError("database or disk is full")):
+            w.tick()
+        self.assertEqual(w.health["streak"], 1); self.assertIn("disk is full", w.health["error"])
+
     def test_tick_survives_failures(self):
         w = self.A.Worker(self.store)
         ST.apply(self.store, "llm_backend", "claude_code"); ST.apply(self.store, "llm_every_hours", 1)

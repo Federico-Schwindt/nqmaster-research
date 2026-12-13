@@ -1,0 +1,8 @@
+tests Verify con el arreglo: FAILED (failures=1)
+  [PASA ] Posición de la cuenta y de la estrategia: coinciden en las 7 fotos
+  [AVISO] Entradas y cierres: 1 entrada(s) real(es) seguían abiertas al reactivar la estrategia
+  [PASA ] Marca de lo virtual: coherente con las activaciones
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.
+
+
+Detalle: el único test que falla es Verify.test_r4_false_alarms_and_false_passes, línea 1768: exige "ok" en "Entradas" para el caso S1 (reactivar con la posición REAL abierta). Es justamente el PASA que este hallazgo discute; con el arreglo esa línea pasa a esperar "warn".

@@ -1,0 +1,9 @@
+1) pasada normal: {'streak': 0, 'error': ''}
+   scan 0: errors=1 read_ok=1 busy=False last_error='SIM-1_20261209.jsonl: OperationalError: database or disk is full'
+   scan 1: errors=1 read_ok=1 busy=False last_error='SIM-1_20261209.jsonl: OperationalError: database or disk is full'
+   scan 2: errors=1 read_ok=1 busy=False last_error='SIM-1_20261209.jsonl: OperationalError: database or disk is full'
+   scan 3: errors=1 read_ok=1 busy=False last_error='SIM-1_20261209.jsonl: OperationalError: database or disk is full'
+2) con la base llena: {'streak': 0, 'error': ''}
+   latido guardado: {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 1, "read_ok": 1, "busy": false, "nt_dir": "/tmp/r5h01_nmtdh5sl/NT", "ok": t
+   alertas de lectura: {'ingesta': ('warn', 'El panel no pudo guardar parte de la telemetría')}
+   filas de estado de hoy en la base: 1 | eventos de hoy: 0

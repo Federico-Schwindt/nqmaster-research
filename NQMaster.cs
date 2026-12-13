@@ -533,7 +533,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		private void TeleEntry(Execution e)
 		{
 			if (!PanelTelemetry || State != State.Realtime || e == null) return;
-			try { teleEntryHist[TeleKey(e)] = teleVirt; } catch { }
+			try { string k = TeleKey(e); if (!teleEntryHist.ContainsKey(k)) teleEntryHist[k] = teleVirt; } catch { }	// the first execution of a key decides: a later one with the same name and time cannot turn a virtual trade real (r5)
 		}
 		private static string TeleKey(Execution e) { return (e.Name ?? "") + "|" + e.Time.Ticks.ToString(CultureInfo.InvariantCulture); }
 		// true = this trade never reached the account. Its own entry execution decides (every partial fill is an execution of its own); an entry

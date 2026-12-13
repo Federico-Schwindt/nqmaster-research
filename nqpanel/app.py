@@ -245,9 +245,10 @@ class Worker:
         h["last_try"] = now_ms()
         try:
             st = I.scan(self.store, nt_dir())
-            # la pasada falla si la base estaba tomada o si no pudo leer ningún archivo. Un solo archivo ilegible con el resto al día no es una
-            # lectura parada (r4: daba el error «ninguna lectura termina bien» para siempre); queda el aviso de la telemetría sin guardar
-            whole = st.get("busy") or not st.get("read_ok") or "locked" in str(st.get("last_error") or "").lower()
+            # la pasada falla si la base estaba tomada o dio cualquier error de SQLite (llena, de solo lectura, dañada: r5), o si no pudo leer
+            # ningún archivo. Un solo archivo ilegible (error del disco o del lector) con el resto al día no es una lectura parada (r4: daba el
+            # error «ninguna lectura termina bien» para siempre); queda el aviso de la telemetría sin guardar
+            whole = st.get("busy") or st.get("db_error") or not st.get("read_ok") or "locked" in str(st.get("last_error") or "").lower()
             err = str(st.get("last_error") or "no pude guardar parte de la telemetría") if st.get("errors") and whole else ""
         except Exception as e:                # una pasada que falla no tumba el panel: queda anotada y se reintenta
             err = f"{type(e).__name__}: {e}"[:200]

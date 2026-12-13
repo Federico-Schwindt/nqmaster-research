@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from . import metrics as M
 from .guard import et_from_utc, market_open, utc_ms_from_et
+from .ingest import EXIT_NAME_RE
 from .store import Store, now_ms
 
 PLAN = M.load_json("dayplan.json")
@@ -194,11 +195,12 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
     if a is not None and started and a.get("state_ts"):
         open_q: dict[str, int] = {}
         pend: dict[str, int] = {}                           # salidas todavía sin su línea de operación (la operación se escribe después)
+        old_p: dict[str, int] = {}                          # salidas de una vuelta anterior cuya operación todavía no llegó (r5: reentrada antes del cierre)
         fill_ts: dict[str, int] = {}
         exit_ts: dict[str, int] = {}
         trade_ts: dict[str, int] = {}
         for e in store.q("SELECT ts, ev, message FROM events WHERE account=? AND ts>=? AND ts<=? AND src LIKE 't:%' AND ev IN ('fill','exit','trade','virtual') "
-                         "ORDER BY ts, id", (a["account"], day0, now)):
+                         "ORDER BY ts, CASE ev WHEN 'trade' THEN 1 ELSE 0 END, id", (a["account"], day0, now)):   # en el mismo segundo, la salida antes que su operación (r5)
             msg = e["message"] or ""
             sig = msg.split(" ", 1)[0]
             m = QTY_RE.search(msg)
@@ -207,7 +209,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                 virtual.add(sig)
             elif e["ev"] == "fill":
                 open_q[sig] = open_q.get(sig, 0) + q
-                pend[sig] = 0
+                old_p[sig] = old_p.get(sig, 0) + pend.pop(sig, 0)   # r5: antes se tiraban y la operación de la vuelta anterior restaba la nueva
                 fill_ts[sig] = e["ts"]
             elif e["ev"] == "exit" and open_q.get(sig, 0) > 0:
                 k = min(q, open_q[sig])
@@ -215,9 +217,11 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                 pend[sig] = pend.get(sig, 0) + k
                 exit_ts[sig] = e["ts"]
             elif e["ev"] == "trade":
-                k = min(q, pend.get(sig, 0))                    # el cierre de una salida ya restada no se resta dos veces
+                k0 = min(q, old_p.get(sig, 0))                  # el cierre de una salida ya restada no se resta dos veces: primero la vuelta anterior,
+                old_p[sig] = old_p.get(sig, 0) - k0             # después la actual y lo que quede, de lo abierto
+                k = min(q - k0, pend.get(sig, 0))
                 pend[sig] = pend.get(sig, 0) - k
-                open_q[sig] = max(0, open_q.get(sig, 0) - (q - k))
+                open_q[sig] = max(0, open_q.get(sig, 0) - (q - k0 - k))
                 trade_ts[sig] = e["ts"]
         flat = store.q("SELECT MAX(ts) AS ts FROM state WHERE account=? AND ts>=? AND ts<=? AND COALESCE(pos,0)=0 AND COALESCE(spos,0)=0",
                        (a["account"], day0, now))[0]["ts"] or 0
@@ -232,7 +236,9 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                     opened.add(sig)                         # la salida acaba de pasar: la línea de la operación llega enseguida
     rows = []
     setups = PLAN.get("setups") or {}
-    unexpected = sorted({k for k in (*done, *opened, *entered) if k not in setups})
+    # r5: la operación que abre una salida sobrellenada lleva el nombre de la salida («Stop loss», «StopX»): no es un setup fuera del plan
+    overfilled = sorted(k for k in done if k not in setups and EXIT_NAME_RE.match(k))
+    unexpected = sorted({k for k in (*done, *opened, *entered) if k not in setups and k not in overfilled})
     for sig, w in setups.items():
         rule, src = SETUPS.get(sig, ("", ""))
         sets = (ref.get("modules") or {}).get(sig) or {}
@@ -297,7 +303,7 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
                                 + ". No es que no hubo señal: la estrategia no estaba activa (o no escribía) a esa hora."})
     if any(r["status"] == "entró" for r in rows):
         flags.append({"level": "warn", "title": "Entradas de hoy sin cierre anotado: " + ", ".join(r["sig"] for r in rows if r["status"] == "entró"),
-                      "detail": "La telemetría trae la entrada y después la cuenta figura plana, pero falta el evento de cierre con su resultado. "
+                      "detail": "La telemetría trae la entrada y después la cuenta figura plana o pasó más de un minuto desde la salida, pero falta el evento de cierre con su resultado. "
                                 "El resultado de hoy que muestra el panel puede no incluirla: miralo en NinjaTrader (pestaña Trades)."})
     if any(r["status"] == "virtual" for r in rows):
         flags.append({"level": "info", "title": "Entradas virtuales de hoy: " + ", ".join(r["sig"] for r in rows if r["status"] == "virtual"),
@@ -321,6 +327,10 @@ def build(store: Store, account: str = "", now: int | None = None, accounts: lis
         flags.append({"level": "warn", "title": "Operaciones fuera del plan: " + ", ".join(sorted(unexpected)),
                       "detail": "Operaron setups que el plan daba por apagados, sin referencia o en un día sin operación. Si cambiaste a mano los interruptores de la estrategia "
                                 "es esperado; si no, revisá su configuración en NinjaTrader."})
+    if overfilled:
+        flags.append({"level": "warn", "title": "Operación abierta por una salida sobrellenada: " + ", ".join(overfilled),
+                      "detail": "Una salida se ejecutó por más contratos que la posición y abrió una del otro lado. La estrategia avisa nqm_overfill y la aplana; "
+                                "su resultado ya está en el del día. Si se repite, revisá en NinjaTrader que no haya dos instancias en la misma cuenta."})
     if paused:
         flags.append({"level": "warn", "title": "En pausa", "detail": "Existe el archivo de pausa: NQMaster no abre operaciones nuevas hasta que lo saques."})
     if a and (a.get("status") or "ok") not in ("ok", ""):

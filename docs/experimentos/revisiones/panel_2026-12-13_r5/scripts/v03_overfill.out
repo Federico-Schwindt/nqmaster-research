@@ -1,0 +1,15 @@
+  [PASA ] Líneas legibles: 13 de 13
+  [PASA ] Claves de cada evento: completas (start 1, state 6, fill 1, exit 2, trade 2, warn 1)
+  [PASA ] Tipos de los valores: correctos
+  [PASA ] Arranque: 1 activación(es); la última 08-12 07:00:00 ET
+  [AVISO] Cadencia de las fotos: 2 hueco(s) con el mercado abierto
+  [PASA ] Posición de la cuenta y de la estrategia: coinciden en las 6 fotos
+  [AVISO] Entradas y cierres: 1 cierre(s) sin una entrada escrita antes
+  [PASA ] Saldo contra operaciones: coinciden
+  [PASA ] Marca de lo virtual: coherente con las activaciones
+  [PASA ] Hora de Nueva York: las 2 operaciones cerraron a la hora que marca el reloj (desvío mayor 60 s)
+  [PASA ] Comisión: $1.90 por contrato (la investigación usa $1.90)
+  [PASA ] Tamaños: coherentes
+  [S/D  ] Pausa: no se probó en estos archivos
+  [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,400, saldo 25,326.70)
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.

@@ -1,0 +1,6 @@
+copia: /tmp/claude-0/s/213661026531/scratchpad/rev5/wt_prev
+A1 gemelas + copia (original primero): (2, ['t:SIM-1_20261208.jsonl']) esperado 2
+A1 gemelas + copia (copia primero): (2, ['t:AAA_20261208.jsonl']) esperado 2
+A2 original vaciado + copia leída después: (1, ['t:SIM-1_20261208.jsonl#viejo']) esperado 1
+A3 dos instancias a los dos lados de la medianoche: (1, ['t:SIM-1_20261208.jsonl']) esperado 2
+A4 dos instancias + archivo D vaciado antes de leer D+1: (1, ['t:SIM-1_20261208.jsonl#viejo']) esperado 2

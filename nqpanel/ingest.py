@@ -32,6 +32,9 @@ FILL_RE = re.compile(r"^(\w+) filled @ ([\d.,]+)")
 EXIT_RE = re.compile(r"^(\w+) exit fill: (.+?) x(\d+) @ ([\d.,]+)")
 LIVE_RE = re.compile(r"^LIVE on (.+?) \| profile (\w+) \| contracts (\d+) \| prop (\w+)")
 TELE_NAME_RE = re.compile(r"^.+_\d{8}\.jsonl$")        # <cuenta>_<yyyyMMdd>.jsonl y nada más: una copia ("... - copia.jsonl") no se lee
+# nombres de las órdenes de salida de NQMaster (SetStopLoss / SetProfitTarget, StopX / TargetX, <señal>X, aplanados) y de NinjaTrader. Una
+# operación con uno de estos nombres de entrada la abrió una salida sobrellenada (revisión r5): no es un setup fuera del plan
+EXIT_NAME_RE = re.compile(r"^(Stop loss|Profit target|StopX|TargetX|Sell|Buy to cover|Exit on session close|Close position|\S+X)$")
 # una línea rara (JSON válido con un tipo inesperado, o un valor que la base no acepta): se cuenta y se saltea. Una base ocupada o un disco
 # que falla (sqlite3.OperationalError, OSError) no entra acá: ahí el archivo no avanza y se reintenta.
 DATA_ERRORS = (TypeError, ValueError, KeyError, AttributeError, IndexError, OverflowError, RecursionError,
@@ -319,7 +322,7 @@ def _locked(e: BaseException) -> bool:
 
 def scan(store: Store, nt: Path) -> dict:
     """Una pasada sobre la carpeta de NinjaTrader. Idempotente: repetirla no duplica nada."""
-    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "read_ok": 0, "busy": False, "nt_dir": str(nt),
+    stats = {"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "read_ok": 0, "busy": False, "db_error": False, "nt_dir": str(nt),
              "ok": nt.is_dir()}
     if not nt.is_dir():
         _beat(store, stats)
@@ -351,6 +354,8 @@ def scan(store: Store, nt: Path) -> dict:
                 stats.update(snap)             # lo contado de este archivo se deshizo junto con el lote
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
+                if isinstance(e, sqlite3.Error):
+                    stats["db_error"] = True   # base llena, de solo lectura o dañada: es de toda la base, no de este archivo (revisión r5)
                 if _locked(e):
                     busy = stats["busy"] = True
                     break
@@ -380,6 +385,8 @@ def scan(store: Store, nt: Path) -> dict:
                 stats.update(snap)
                 stats["errors"] += 1
                 stats["last_error"] = f"{p.name}: {type(e).__name__}: {e}"[:200]
+                if isinstance(e, sqlite3.Error):
+                    stats["db_error"] = True
                 if _locked(e):
                     stats["busy"] = True
                     break

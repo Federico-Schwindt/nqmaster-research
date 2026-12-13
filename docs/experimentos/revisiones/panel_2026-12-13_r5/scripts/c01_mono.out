@@ -1,0 +1,7 @@
+C1 cruce en una ejecucion: operacion corta = virtual
+C2 cruce en dos parciales (misma hora): operacion corta = real | clave compartida: True
+C2b cruce en dos parciales (horas distintas): operacion corta = real
+C3 la operacion de z1: antes de z2 = virtual, despues de z2 (mismo nombre y hora) = real
+C4 Immediately submit: entrada en tiempo real = real
+C5 crece y achica del mismo lado: virtual virtual
+

@@ -1,0 +1,10 @@
+tests DayPlan con el arreglo: OK
+copia: /tmp/claude-0/s/213661026531/scratchpad/rev5/mut
+D-a 11:40:30 ET ({'MOM11': 'abierta'}, [], [])
+D-a 11:43 ET   ({'MOM11': 'entró'}, ['Entradas de hoy sin cierre anotado: MOM11'], [])
+D-b 10:22 ET (segunda vuelta abierta, pos 1) ({'VOLB': 'abierta'}, [], [])
+D-c 10:41 ET (queda 1 abierto) ({'ORB60': 'abierta'}, [], [])
+D-d 03:20:50 ET ({'LON': 'abierta'}, [], [])
+D-d 03:21:10 ET ({'LON': 'entró'}, ['Entradas de hoy sin cierre anotado: LON'], [])
+D-e 10:32 ET ({'ORB60': 'operó'}, ['Operaciones fuera del plan: Stop loss'], ['Stop loss'])
+

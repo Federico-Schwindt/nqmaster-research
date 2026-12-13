@@ -1,0 +1,3 @@
+  [AVISO] Límite de pérdida: bajó al reactivar la estrategia (1 vez/veces)
+          09-12 09:00:01 ET: de 24,400 a 24,000. Si reseteaste la cuenta o empezaste una nueva, es lo esperado. Si no, la estrategia perdió el pico del drawdown (archivo nqmaster_prop_<cuenta>.txt borrado o copiado de otra PC, o PropPeakOverride mal cargado) y ahora cree que tenés más margen que el que te da la firma: cargá el pico real en PropPeakOverride y reactivá.
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.

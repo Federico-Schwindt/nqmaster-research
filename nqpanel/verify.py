@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .guard import et_from_utc, market_open, utc_ms_from_et
-from .ingest import TELE_DIR, TELE_NAME_RE, parse_utc
+from .ingest import EXIT_NAME_RE, TELE_DIR, TELE_NAME_RE, parse_utc
 
 # lo que la estrategia escribe en cada evento. tests/test_panel.py (clase Verify) lo compara con la fuente de la estrategia: si allá cambia una
 # clave y acá no, falla el test y no la primera sesión.
@@ -198,6 +198,8 @@ def check_account(acct: str, a: dict) -> list[dict]:
         for k in INTS.get(ev, ()):
             if k in o and not (isinstance(o[k], int) and not isinstance(o[k], bool)):
                 bad_t[f"{ev}.{k}"] = bad_t.get(f"{ev}.{k}", 0) + 1
+            elif k == "qty" and ev in ("fill", "exit", "trade") and k in o and o[k] <= 0:   # r5: una ejecución de 0 o menos contratos no existe
+                bad_t[f"{ev}.{k}"] = bad_t.get(f"{ev}.{k}", 0) + 1
         for k in BOOLS.get(ev, ()):
             if k in o and not isinstance(o[k], bool):
                 bad_t[f"{ev}.{k}"] = bad_t.get(f"{ev}.{k}", 0) + 1
@@ -282,19 +284,26 @@ def check_account(acct: str, a: dict) -> list[dict]:
     if fills or trades:
         open_q: dict[str, int] = {}
         last_hist: dict[str, object] = {}
-        orphan, mixed = [], []
+        orphan, mixed, carried, overfill = [], [], [], []
         t_on = rows[0][0]
         for ts, ev, o, _, _ in rows:
+            qty_ok = isinstance(o.get("qty"), int) and not isinstance(o.get("qty"), bool) and o["qty"] > 0      # qty <= 0 lo marca «Tipos» (r5)
             if ev == "start":
                 # una activación nueva arranca sin nada propio abierto: lo que traiga del historial es virtual y su cierre sale hist:true. Sin
-                # este reinicio, la receta de la guía (reactivar con la posición abierta) daba FALLA de marca mezclada (r4)
+                # este reinicio, la receta de la guía (reactivar con la posición abierta) daba FALLA de marca mezclada (r4). Lo real que quedaba
+                # abierto se anota: su cierre no va a figurar como operación real del panel (r5)
+                carried += [(s, ts) for s, q in open_q.items() if q > 0 and last_hist.get(s) is False]
                 open_q.clear(); last_hist.clear(); t_on = ts
-            elif ev == "fill" and isinstance(o.get("qty"), int):
+            elif ev == "fill" and qty_ok:
                 s = str(o.get("sig"))
                 open_q[s] = open_q.get(s, 0) + o["qty"]
                 last_hist[s] = o.get("hist")
-            elif ev == "trade" and isinstance(o.get("qty"), int):
+            elif ev == "trade" and qty_ok:
                 s = str(o.get("sig"))
+                if EXIT_NAME_RE.match(s) and open_q.get(s, 0) == 0:
+                    if o.get("hist") is not True:
+                        overfill.append((s, ts))       # la abrió una salida sobrellenada: no es un cierre sin entrada (r5)
+                    continue
                 try:
                     before = playback or utc_ms_from_et(str(o.get("in_et"))) < t_on - START_SLACK_S * 1000
                 except (ValueError, TypeError):
@@ -304,7 +313,7 @@ def check_account(acct: str, a: dict) -> list[dict]:
                         orphan.append((s, ts))
                     open_q[s] = 0
                 else:
-                    open_q[s] -= o["qty"]
+                    open_q[s] = open_q.get(s, 0) - o["qty"]
                     if s in last_hist and isinstance(last_hist[s], bool) and isinstance(o.get("hist"), bool) and last_hist[s] != o["hist"]:
                         mixed.append((s, ts))
         still = {s: q for s, q in open_q.items() if q}
@@ -312,9 +321,20 @@ def check_account(acct: str, a: dict) -> list[dict]:
         if mixed:
             add("fail", f"Entradas y cierres: {len(mixed)} operación(es) con la entrada y el cierre marcados distinto (virtual / real)",
                 f"La primera: {mixed[0][0]} cerrada {_et(mixed[0][1])} ET. La entrada y su cierre tienen que llevar la misma marca hist." + tail)
-        elif orphan:
-            add("warn", f"Entradas y cierres: {len(orphan)} cierre(s) sin una entrada escrita antes",
-                f"El primero: {orphan[0][0]} cerrada {_et(orphan[0][1])} ET." + tail)
+        elif orphan or carried or overfill:
+            ws = []
+            if orphan:
+                ws.append((f"{len(orphan)} cierre(s) sin una entrada escrita antes", f"El primero: {orphan[0][0]} cerrada {_et(orphan[0][1])} ET."))
+            if carried:
+                ws.append((f"{len(carried)} entrada(s) real(es) seguían abiertas al reactivar la estrategia",
+                           f"La primera: {carried[0][0]}, reactivada {_et(carried[0][1])} ET. La estrategia la sigue como virtual: si la cuenta la "
+                           "cerró por fuera (stop del bróker o a mano), ese resultado real no figura como operación del panel. Miralo en "
+                           "Executions de NinjaTrader."))
+            if overfill:
+                ws.append((f"{len(overfill)} operación(es) abierta(s) por una salida sobrellenada",
+                           f"La primera: {overfill[0][0]} cerrada {_et(overfill[0][1])} ET. La estrategia avisa nqm_overfill y aplana; el resultado se cuenta."))
+            add("warn", "Entradas y cierres: " + ws[0][0] + (f" (y {len(ws) - 1} aviso(s) más)" if len(ws) > 1 else ""),
+                " ".join(f"{t}: {d}" if k else d for k, (t, d) in enumerate(ws)) + tail)
         else:
             add("ok", f"Entradas y cierres: {len(fills)} entrada(s), {len(trades)} operación(es) cerrada(s), todas con su entrada" + tail)
     else:
@@ -373,8 +393,12 @@ def check_account(acct: str, a: dict) -> list[dict]:
                     continue
                 if r[2].get("hist") is not True and t_in < t0 - START_SLACK_S * 1000:
                     wrong_real.append(r)
-                if r[2].get("hist") is True and flat_at is not None and t_in > flat_at + START_SLACK_S * 1000:
-                    (virt_sb if sb else wrong_virt).append(r)
+                # r5: con «Immediately submit» toda operación marcada virtual de esa activación pudo ir a la cuenta, también la que venía del
+                # historial (entrada antes de activar): esa es justo la que manda sus órdenes enseguida
+                if r[2].get("hist") is True and sb:
+                    virt_sb.append(r)
+                elif r[2].get("hist") is True and flat_at is not None and t_in > flat_at + START_SLACK_S * 1000:
+                    wrong_virt.append(r)
         # una operación marcada real durante la cual todas las fotos muestran a la estrategia con posición y a la cuenta plana (dos o más):
         # es el caso que NinjaTrader no documenta, una orden de entrada ya puesta cuando la estrategia quedó plana por primera vez
         flat_real = []
@@ -497,23 +521,30 @@ def check_account(acct: str, a: dict) -> list[dict]:
                     drops.append(q)
             # entre la última foto de una activación y la primera de la siguiente: es justo cuando el límite se pierde (archivo nqmaster_prop_*
             # borrado o de otra PC, PropPeakOverride mal cargado). r4: bajaba 800 al reactivar y decía «nunca bajó»
+            # r5: en Sim/Playback cada activación abre una cuenta simulada nueva (simBase = netPnl, pico = StartBalance) y no hay archivo prop:
+            # que el límite arranque más abajo es lo esperado, no un pico perdido
             if prev is not None and st and st[0][2]["thr"] < prev[2]["thr"] - 0.5 and st[0][2].get("start") == prev[2].get("start") \
-                    and st[0][2].get("mode") == prev[2].get("mode"):
+                    and st[0][2].get("mode") == prev[2].get("mode") and st[0][2].get("sim") is not True:
                 react.append((prev, st[0]))
             if st:
                 prev = st[-1]
             under += [r for r in st if r[2]["eq"] + (r[2].get("un") if _fin(r[2].get("un")) else 0) < r[2]["thr"]]
+        # r5: los tres avisos juntos, el saldo por debajo primero (antes un «bajó al reactivar» tapaba un saldo que había cruzado el límite)
+        warns = []
+        if under:
+            warns.append((f"Límite de pérdida: el saldo con lo abierto quedó por debajo en {len(under)} foto(s)", f"La primera {_et(under[0][0])} ET."))
         if react:
             p, q = react[0]
-            add("warn", f"Límite de pérdida: bajó al reactivar la estrategia ({len(react)} vez/veces)",
-                f"{_et(q[0])} ET: de {p[2]['thr']:,.0f} a {q[2]['thr']:,.0f}. Si reseteaste la cuenta o empezaste una nueva, es lo esperado. Si no, la "
-                "estrategia perdió el pico del drawdown (archivo nqmaster_prop_<cuenta>.txt borrado o copiado de otra PC, o PropPeakOverride mal cargado) "
-                "y ahora cree que tenés más margen que el que te da la firma: cargá el pico real en PropPeakOverride y reactivá.")
-        elif drops:
-            add("warn", f"Límite de pérdida: bajó {len(drops)} vez/veces dentro de la misma activación",
-                f"La primera {_et(drops[0][0])} ET (quedó en {drops[0][2]['thr']:,.0f}). El límite de un drawdown que sigue al saldo no baja: revisá PropPeakOverride / PropThresholdOverride.")
-        elif under:
-            add("warn", f"Límite de pérdida: el saldo con lo abierto quedó por debajo en {len(under)} foto(s)", f"La primera {_et(under[0][0])} ET.")
+            warns.append((f"Límite de pérdida: bajó al reactivar la estrategia ({len(react)} vez/veces)",
+                          f"{_et(q[0])} ET: de {p[2]['thr']:,.0f} a {q[2]['thr']:,.0f}. Si reseteaste la cuenta o empezaste una nueva, es lo esperado. Si no, la "
+                          "estrategia perdió el pico del drawdown (archivo nqmaster_prop_<cuenta>.txt borrado o copiado de otra PC, o PropPeakOverride mal cargado) "
+                          "y ahora cree que tenés más margen que el que te da la firma: cargá el pico real en PropPeakOverride y reactivá."))
+        if drops:
+            warns.append((f"Límite de pérdida: bajó {len(drops)} vez/veces dentro de la misma activación",
+                          f"La primera {_et(drops[0][0])} ET (quedó en {drops[0][2]['thr']:,.0f}). El límite de un drawdown que sigue al saldo no baja: revisá PropPeakOverride / PropThresholdOverride."))
+        if warns:
+            title = warns[0][0] + (f" (y {len(warns) - 1} aviso(s) más)" if len(warns) > 1 else "")
+            add("warn", title, " ".join(w[1] if i == 0 else f"{w[0]}: {w[1]}" for i, w in enumerate(warns)))
         else:
             add("ok", f"Límite de pérdida: nunca bajó ni fue cruzado (último {lim[-1][2]['thr']:,.0f}, saldo {lim[-1][2]['eq']:,.2f})")
     else:
