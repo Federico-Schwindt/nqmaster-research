@@ -140,3 +140,73 @@ de NQMaster se diseñaron conociendo 2020-26, así que el OOS no es limpio para 
 lo que se elige acá sin mirar el OOS es solo qué módulos pagan el costo. (4) La tabla por
 módulo de 2024-26 sobre MNQ ya existía (anexo F); los umbrales de este anexo son los de
 aceptación de NQMaster (1,2 y 1,1) más una barra más alta para la elección en IS.
+
+## Anexo I (2026-12-13, antes de calcular): script "ZigZag PA Strategy V4.1" de TradingView sobre `SOLUSDT`
+
+**Motivo.** Federico trae un script público de TradingView (`[STRATEGY][RS]ZigZag PA Strategy
+V4.1`) que en Solana mostró muy buen rendimiento, pregunta si hay algo mal y, si funciona, si
+sirve para un bot. Ninguna cifra de este anexo se miró antes de escribirlo.
+
+**Hipótesis escrita leyendo el código, antes de calcular.** El script no tiene `//@version` y
+declara variables que se leen a sí mismas (`_direction = ... nz(_direction[1])`), cosa que solo
+compila en Pine v1/v2. En esas versiones `security()` devuelve en las velas históricas el valor
+final de la vela de 1 h desde el primer minuto de esa hora. El script muestrea esa señal justo
+en el primer minuto de cada hora (`change(time(tf)) != 0`). Entonces, en el histórico, sabe al
+abrir la hora de qué color va a cerrar (el pivote del zigzag solo existe si la vela cambia de
+color) y dónde quedan su máximo y su mínimo, que son los puntos `d` de los patrones y la base
+del objetivo y del stop. En tiempo real ese dato no existe: la señal se repinta.
+
+**Réplica.** Máquina de estados vela por vela sobre velas de 1, 5 y 15 minutos de `SOLUSDT`
+(perpetuo USDⓈ-M, archivo público `data.binance.vision`), horas en UTC.
+
+- Velas de 1 h armadas desde las de la temporalidad del gráfico. Zigzag de Pine replicado tal
+  cual (una vela con cierre igual a la apertura cuenta como alcista y bajista; pivote =
+  máximo o mínimo de las dos últimas velas de 1 h).
+- Tres variantes de la señal:
+  - `TV`: el pivote de la hora H se ve desde la primera vela del gráfico de la hora H (lo que
+    hace TradingView en el histórico con este script). **Diagnóstico, no candidata.**
+  - `REAL`: el pivote de la hora H se ve desde la primera vela de la hora H+1 (lo más temprano
+    que se puede saber en vivo; igual a `lookahead_off`).
+  - `CHART`: `useAltTF = false`, zigzag sobre la propia vela del gráfico (sin `security`).
+- Patrones, ventana de entrada y salidas copiados del script con sus valores por defecto
+  (entrada si el cierre está dentro del 0,236 del último tramo, objetivo 0,618, stop −0,236,
+  meta 2 apagada), incluido el error de `isBat` (`xad <= 0.618 and xad <= 1.000`). Una razón
+  con divisor cero da falso.
+- Órdenes: la condición se evalúa al cierre de cada vela y se llena a mercado en la apertura
+  de la siguiente (como el backtester de TradingView). `pyramiding = 0`; una entrada en
+  sentido contrario da vuelta la posición.
+- Tamaño: nocional fijo igual al capital en cada operación, sin interés compuesto. (El script
+  opera 10.000 SOL fijos con $100.000 de capital: con SOL entre 3 y 250 dólares eso es un
+  apalancamiento de 0,3× a 25× que cambia con el precio.)
+- Costos: comisión taker 0,05 % + slippage 2 pb por lado (escalón top 10 del protocolo) y
+  funding real sobre la posición abierta en cada marca. Estrés: comisión y slippage × 2.
+  Demora: ejecución una vela del gráfico más tarde.
+
+**Períodos.** IS 2020-09-14 → 2023-12-31, OOS 2024-01-01 → 2026-11-30. Lo posterior no se usa.
+
+**Candidatas.** `REAL` y `CHART` × gráfico {1m, 5m, 15m} = 6 configuraciones, sin elegir
+parámetros (los del script).
+
+**Aceptación** (una candidata pasa a papel en HELIX solo si cumple todo):
+1. IS: Sharpe neto ≥ 1,0.
+2. OOS: Sharpe neto ≥ 0,5 y retorno neto > 0.
+3. OOS con costos × 2: retorno neto > 0.
+4. OOS con la ejecución demorada una vela: Sharpe ≥ 70 % del Sharpe OOS base.
+5. La misma variante tiene retorno neto OOS > 0 en al menos 2 de las 3 temporalidades.
+
+**Controles.** (R1) Sin futuro: las señales de `REAL` y `CHART` calculadas con los datos
+cortados en 5 fechas al azar tienen que coincidir con las de la serie completa antes del
+corte. El mismo control sobre `TV` tiene que fallar (si no falla, la hipótesis está mal y se
+dice). (R2) En `TV` se mide qué fracción de las operaciones va en el sentido del color con que
+cierra la hora de la señal; en `REAL`, la misma medida contra la hora siguiente.
+
+**Se reporta** por variante, temporalidad y período: operaciones, operaciones por día, winrate,
+bruto y neto medio por operación en pb, PF, Sharpe diario anualizado, retorno anual y caída
+máxima sobre el nocional, y el resultado por año. `TV` se reporta con y sin costos. Cualquier
+cifra de cuenta va con los tres casos (edge completo, bruto × 0,65 y edge cero).
+
+**Lo que esta prueba no puede dar.** Alta frecuencia en sentido estricto (libro de órdenes,
+colas, latencia de microsegundos) no se puede probar con velas de 1 minuto y no es lo que hace
+este script, que opera pivotes de 1 h. Las salidas a mercado en la apertura siguiente copian a
+TradingView; un bot real podría usar órdenes límite en los niveles, cosa que con velas no se
+modela sin suponer que siempre se llenan.
