@@ -1,0 +1,33 @@
+{'ep_L_dic_vs_engine': 0.0, 'ep_L_oct_vs_engine': 0.0, 'ep_M_vs_engine': 0.0, 'ep_Mdll_vs_engine': 0.0, 'tiers_L_hc0.0': 0.0, 'tiers_M_hc0.0': 0.0, 'tiers_Mdll_FL_hc0.0': 0.0, 'tiers_L_hc0.35': 0.0, 'tiers_M_hc0.35': 0.0, 'tiers_Mdll_FL_hc0.35': 0.0, 'tiers_L_hc1.0': 0.0, 'tiers_M_hc1.0': 0.0, 'tiers_Mdll_FL_hc1.0': 0.0}
+boot hc0.0 done 7s
+cont hc0.0 done 8s (132 starts)
+boot hc0.35 done 14s
+cont hc0.35 done 15s (132 starts)
+boot hc1.0 done 26s
+cont hc1.0 done 28s (132 starts)
+stress done 29s
+{
+ "checks": {
+  "ep_L_dic_vs_engine": 0.0,
+  "ep_L_oct_vs_engine": 0.0,
+  "ep_M_vs_engine": 0.0,
+  "ep_Mdll_vs_engine": 0.0,
+  "tiers_L_hc0.0": 0.0,
+  "tiers_M_hc0.0": 0.0,
+  "tiers_Mdll_FL_hc0.0": 0.0,
+  "tiers_L_hc0.35": 0.0,
+  "tiers_M_hc0.35": 0.0,
+  "tiers_Mdll_FL_hc0.35": 0.0,
+  "tiers_L_hc1.0": 0.0,
+  "tiers_M_hc1.0": 0.0,
+  "tiers_Mdll_FL_hc1.0": 0.0,
+  "boot_paths_equal_engine_boot_idx": true,
+  "stress_construction_1x_equals_build_mix_FIN": 0.0,
+  "stress_mean_daily_cost_extra_(0,4)_T2": 24.226495726495727
+ },
+ "max_abs_diff_tables": 0.0,
+ "max_abs_diff_conditions": 2.9976021664879227e-15,
+ "seconds": 28.8
+}
+B1 {'a': True, 'b': True, 'c': True, 'd': True, 'e': True, 'f': True, 'g': np.True_} acepta True
+B2 {'a': True, 'b': True, 'c': False, 'd': True, 'e': True, 'f': True, 'g': np.True_} acepta False

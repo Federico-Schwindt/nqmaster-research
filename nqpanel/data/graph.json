@@ -1140,6 +1140,16 @@
    }
   },
   {
+   "id": "experimento:24_plan_diciembre",
+   "kind": "experiment",
+   "label": "Experimento 24: el plan de campaña con precios y reglas de diciembre, y dos cambios — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/24_plan_diciembre.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp24.md (commit 50543a5). Script: research/mine/exp24_diciembre.py → research/mine/exp24_diciembre.json. Motor: objective.py y prop_wf.py sin tocar. Plan: Lucid Flex 150K + MFFU Rapid EOD 50K, arranques cada 5 días. Cada celda es T1 / T2 (arranques 2020-22 / 2023-26). Es una simulación: no promete ingresos."
+   }
+  },
+  {
    "id": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "discarded",
    "label": "All-in en trades de 80% WR (16-oct)",
@@ -1177,6 +1187,16 @@
    "data": {
     "archivo": "Conocimiento/Descartado/CISD Triton, EMA9 VWAP y Engulfing 4H.md",
     "resumen": "Código: research/mine/families3.py, minero run_mine.py (17,856 variantes), cartera b3_port.py, Apex b3_eval.py. Protocolo: elegir con CFD 2020-23 (IS) → verificar CFD 2024-26 (C24) y MNQ real 2024-26 (REAL) → 11 años con coste normalizado."
+   }
+  },
+  {
+   "id": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "kind": "discarded",
+   "label": "Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cambios del plan de campaña con precios de diciembre (13-dic).md",
+    "resumen": "Experimento 24. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp24.md (commit 50543a5). Informe: docs/experimentos/24_plan_diciembre.md. Script: research/mine/exp24_diciembre.py. Revisión adversarial: docs/experimentos/revisiones/exp24_2026-12-13/."
    }
   },
   {
@@ -3174,6 +3194,24 @@
    "weight": 1.0
   },
   {
+   "src": "regla:pre_registro",
+   "dst": "experimento:24_plan_diciembre",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:24_plan_diciembre",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:24_plan_diciembre",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
    "src": "regla:validacion",
    "dst": "descartado:All-in en trades de 80% WR (16-oct)",
    "kind": "rechazó",
@@ -3320,6 +3358,24 @@
   {
    "src": "descartado:CISD Triton, EMA9 VWAP y Engulfing 4H",
    "dst": "perfil:WR70Plus",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "dst": "preset:Mffu50K",
    "kind": "trata de",
    "weight": 1.0
   },

@@ -41,7 +41,7 @@ Modelo en `PropCycle`: Model 0, `Q`=250, `Cap1`=`Cap2`=3000, `NpMax`=5, `Lock`=1
 | Noticias | Nivel 1 (CPI, NFP, FOMC): sin posiciones ni órdenes ±2 min. `NewsBlackout` queda en true al fondear |
 | Retiro | Sin tope tras el colchón de 2.100. El preset pide al llegar a ganancia 4.600 y deja 4.100 en la cuenta (`FundedPayoutAt` 4600) |
 | Reparto | 90/10 |
-| Límites | 3 cuentas máximo. Cierre automático ~16:10 ET. Pase automático a Live al llegar a 10.000 de ganancia neta en un día, con revisión del riesgo |
+| Límites | 3 cuentas fondeadas máximo (desde el 2026-12-08: 3 sin DLL o 5 con DLL; cómo se combinan no está escrito; relevamiento del 12-dic). Cierre automático ~16:10 ET. Pase automático a Live al llegar a 10.000 de ganancia neta en un día, con revisión del riesgo |
 | Límite de precio CME | Deshabilitar las fondeadas si el contrato está a menos de 2% de un límite (no está en el código) |
 | Precio de lista | 157 en el preset y en las cifras del plan. Relevamiento del 12-dic: 275 sin límite diario, 200 con él (165 con el código CLUB) |
 

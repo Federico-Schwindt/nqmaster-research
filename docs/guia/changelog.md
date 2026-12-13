@@ -2,6 +2,16 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 24, el plan de campaña con precios y reglas de diciembre
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/24_plan_diciembre.md`. Pre-registro: `docs/PLAN_2026-12-13_exp24.md` (commit `50543a5`).
+
+- **Parte A:** con Lucid Flex 150K a $379 (40 %, 3 días) y MFFU a $165, el bootstrap de 2023-26 baja de 14.689 / 8.418 / −566 a 13.710 / 7.057 / −3.105 $/mes (completo / −35 % / cero) y M2 con edge completo sube de 8,5 a 11,3 %.
+- **B1** (5 MFFU con DLL en vez de 3 sin DLL): la regla lo acepta con el motor tal cual, pero **no se adopta**. La revisión mostró que pasa solo porque el motor corta el día de la eval al cierre del minuto; con el corte al tocar −$1.000 falla. También es frágil a la semilla y sin el código CLUB.
+- **B2** (eval de Lucid tras el 4.º retiro): falla la historia contigua con −35 %.
+- Controles R0, R2, R4, R5, R6 y S pasan. La revisión reprodujo todo con un motor propio (diferencia 0); archivada en `docs/experimentos/revisiones/exp24_2026-12-13/` junto con el informe del explorador (`exp24_explorador/`).
+- Runbook: el aviso de precios ahora da las cifras del plan con precios y reglas de diciembre. No cambia `NQMaster.cs`, los presets ni el plan.
+
 ## 2026-12-13: experimento 23, módulos distintos por firma a 1× en el plan de campaña
 
 > Sección agregada el 2026-12-13. Informe: `docs/experimentos/23_modulos_por_firma.md`. Pre-registro: `docs/PLAN_2026-12-13_exp23.md` (commits `66734f3` y `af3164e`).

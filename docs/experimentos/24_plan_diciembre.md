@@ -8,11 +8,21 @@ Regla pre-registrada: `docs/PLAN_2026-12-13_exp24.md` (commit `50543a5`). Script
 
 **Parte A: con los precios y las reglas de diciembre el plan rinde menos.** En el bootstrap de 2023-26 la mediana pasa de 14.689 a 13.710 $/mes con edge completo, de 8.418 a 7.057 con −35 % y de −566 a −3.105 con edge cero. M2 con edge completo sube de 8,5 a 11,3 %: ahora supera el tope de 10 % aun con todo el edge. En la historia contigua de 2020-22 con −35 % la mediana cae de 6.163 a 3.769 $/mes y M2 sube de 30,8 a 47,4 %. Ahí pesan sobre todo las reglas (consistencia 40 % y 3 días): con las reglas de octubre y los precios nuevos queda en 5.231 y 31,7 %. Con edge cero pesa el precio. Si el cupón de octubre siguiera en la misma proporción (Lucid a $286), el bootstrap de 2023-26 daría 14.214 / 7.692 / −1.769.
 
-**B1 (5 MFFU con DLL en vez de 3 sin DLL) cumple las siete condiciones.** Gana 1.683 $/mes en promedio con edge completo (mejor en 85,6 % de los caminos) y 649 con −35 % (64,3 %). En la historia contigua gana 1.684 y 456. M2 queda igual (entre −0,5 y +0,9 puntos) y con edge cero pierde unos 180 $/mes más. Es capacidad, no edge: dos cuentas más con la misma economía por cuenta. Sin el código CLUB el resultado es parecido (+1.661 / +607 / −252 en el bootstrap). **Queda condicionado** a que MFFU confirme por escrito que se pueden tener 5 Rapid EOD 50K fondeadas con DLL a la vez; hasta entonces no cambia el runbook.
+**B1 (5 MFFU con DLL en vez de 3 sin DLL): la regla lo acepta con el motor tal cual, pero no se adopta.** Con el motor gana 1.683 $/mes en promedio con edge completo (mejor en 85,6 % de los caminos) y 649 con −35 %; M2 queda igual y con edge cero pierde unos 180 $/mes más. La revisión adversarial mostró que eso no es robusto:
+- El motor corta el día de la eval cuando el **cierre** de un minuto llega a −$1.000; una firma en tiempo real corta al **tocarlo**. Con el corte al tocar, B1 falla la condición f (edge cero, contiguo: −509 $/mes contra −200 permitido) y, en otras variantes, la b. La eval de MFFU opera ×8 y esos lotes bajan y se recuperan dentro del minuto a menudo.
+- Las condiciones e y f están dentro del ruido del sorteo: con otras tres semillas, dos rechazan B1.
+- Sin el código CLUB, B1 falla la d (M2 contiguo con −35 % sube 2,5 puntos) y la f (−306 / −287 $/mes).
+- No es «la misma economía por cuenta»: en 2023-26 una MFFU con DLL a $120 deja 12 % menos que una sin DLL a $165 con edge completo y 19-28 % menos con −35 %. La ganancia de B1 son dos cuentas más menos ese castigo por cuenta.
 
-**B2 (eval de Lucid tras el 4.º retiro) no pasa:** en la historia contigua con −35 % pierde 36 $/mes en promedio (se pedía ≥ 0). Con edge completo la ganancia se concentra en pocos caminos (mediana 0; mejor en 40 %, peor en 44 % de los arranques contiguos).
+Queda como pregunta para MFFU, no como cambio: (1) ¿el DLL de la Rapid EOD 50K rige también en la eval y cómo se dispara? Si rige solo en la fondeada, B1 sale más fuerte en todas las variantes; si rige en la eval al tocar, B1 no pasa. (2) ¿Cómo se combinan los topes de 3 sin DLL y 5 con DLL? La revisión vio, fuera del pre-registro y con T1 y T2 ya leídos, que 3 sin DLL más 2 con DLL rinde más que B1 en todos los casos (+2.107 / +989 $/mes en el bootstrap de 2023-26); como ya no hay datos sin mirar, eso es una hipótesis y no un resultado.
+
+**B2 (eval de Lucid tras el 4.º retiro) no pasa:** en la historia contigua con −35 % pierde 36 $/mes en promedio (se pedía ≥ 0), y la revisión lo confirma en las cinco fases de la grilla de arranques (−16 a −65). Con edge completo la ganancia se concentra en pocos caminos (mediana 0; mejor en 40 %, peor en 44 % de los arranques contiguos).
 
 Nota de procedimiento: una prueba corta con 20 caminos, para buscar errores, mostró las medianas contiguas de 2023-26 de D, B1 y B2 antes de la corrida completa. La regla ya estaba commiteada (`50543a5`) y no se tocó. La sensibilidad sin CLUB se agregó después de leer el veredicto y no cuenta para él.
+
+## Revisión adversarial
+
+Revisión adversarial hecha por un agente con un motor propio armado desde el texto del plan (solo reusa `race`, `dayvec`, `seat_flow` y `fund_flow`); archivada en `docs/experimentos/revisiones/exp24_2026-12-13/`. Reprodujo todas las celdas de T2 de D, B1 y B2 y las siete condiciones con diferencia 0 (máximo 3e-15). Verificó los vectores de la MFFU con DLL contra `ep_of` y `Fund.vec`, que el DLL suave corta el día y nunca quiebra la cuenta, el cableado de las cinco MFFU, los caminos compartidos entre brazos, el mundo de +4 ticks, la plaza de B2 escrita aparte en Python puro y la firma de Lucid de diciembre contra el relevamiento. Hallazgos: (alto) B1 depende de que el DLL de la eval se dispare al cierre del minuto; (medio) e y f dentro del ruido de la semilla; (medio) la frase «misma economía por cuenta» es falsa en 2023-26; (medio) sin CLUB B1 falla d y f; (bajo) R6 de B1 es por construcción y la revisión lo confirmó; (bajo) el recorte del edge se resta desde la apertura en cada minuto, lo que adelanta el DLL y juega en contra de B1. Sobre el diagnóstico del explorador: sus cifras se reproducen, pero con todas las ventanas de 60 días del período la estrategia sola queda negativa el 8,2 % (T1) y el 13,3 % (T2) del tiempo con edge completo, así que «ya por encima de 10 %» vale solo para 2023-26; y el ruido del M2 contiguo, con un bootstrap de bloques de 60 días, es de 4,3 puntos (T1) y 9,2 (T2).
 
 ## Parte A: el plan con precios y reglas de diciembre
 
@@ -52,7 +62,7 @@ Nota de procedimiento: una prueba corta con 20 caminos, para buscar errores, mos
 
 ## Parte B: veredicto por la regla (T2, contra diciembre)
 
-**B1: 5 MFFU con DLL a $120: se acepta por las cifras** (queda condicionado a la confirmación escrita de la firma).
+**B1: 5 MFFU con DLL a $120: la regla lo acepta con el motor tal cual** (no se adopta: ver la lectura y la revisión adversarial).
 
 | Condición | Detalle | Cumple |
 |---|---|---|
