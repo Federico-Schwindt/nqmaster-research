@@ -1,0 +1,6 @@
+hc0.0 T1 trig 99 BOOT med   16173 p10    9243 M2   4.5 cap>5 days  0.0% L150 evals/yr  43.0 || CONTIG med   12685 p10    6925 M2  12.5 cap>5  0.0% evals/yr  49.9
+hc0.0 T1 trig  4 BOOT med   17240 p10    9892 M2   4.2 cap>5 days  0.0% L150 evals/yr  47.3 || CONTIG med   12873 p10    7351 M2  10.0 cap>5  0.0% evals/yr  46.8
+hc0.35 T1 trig 99 BOOT med    8824 p10    2464 M2  22.3 cap>5 days  0.0% L150 evals/yr  65.9 || CONTIG med    6163 p10     894 M2  30.8 cap>5  0.0% evals/yr  70.4
+hc0.35 T1 trig  4 BOOT med    9150 p10    2439 M2  22.1 cap>5 days  0.0% L150 evals/yr  70.5 || CONTIG med    6033 p10     894 M2  30.5 cap>5  0.0% evals/yr  75.0
+hc1.0 T1 trig 99 BOOT med    -789 p10   -3712 M2  63.4 cap>5 days  0.0% L150 evals/yr 147.0 || CONTIG med   -3583 p10   -4212 M2  79.3 cap>5  0.0% evals/yr 158.9
+hc1.0 T1 trig  4 BOOT med    -789 p10   -3712 M2  63.4 cap>5 days  0.0% L150 evals/yr 149.3 || CONTIG med   -3583 p10   -4212 M2  77.6 cap>5  0.0% evals/yr 156.5
