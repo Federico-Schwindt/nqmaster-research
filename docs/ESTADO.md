@@ -28,7 +28,7 @@ Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisi
 | Alternativa de 50K rápida | `LucidPro50K` | Eval 4 contratos, no está en el plan base |
 
 - Misma firma, mismo perfil, misma PC. Lucid y MFFU prohíben posiciones opuestas entre cuentas propias.
-- **Consistencia de las Lucid Flex (12-dic):** Lucid las vende con 40 % por defecto y 50 % como adicional pago. `Lucid25K` trae 40 %; `Lucid50K` y `Lucid150K` traen 50 %. La cuenta comprada se declara en *Lucid Flex: consistencia de la cuenta comprada* (`LucidConsistencyPct`, 40 o 50): el preset usa ese valor y mueve el corte de la eval (0,9 × consistencia × objetivo). Cargar `ConsistencyPct` a mano con un preset puesto no queda, el preset lo pisa al habilitar. Las cifras del plan de la 150K son con 50 %; con 40 % no está medida.
+- **Consistencia de las Lucid Flex (12-dic):** Lucid las vende con 40 % por defecto y 50 % como adicional pago. `Lucid25K` trae 40 %; `Lucid50K` y `Lucid150K` traen 50 %. La cuenta comprada se declara en *Lucid Flex: consistencia de la cuenta comprada* (`LucidConsistencyPct`, 40 o 50): el preset usa ese valor y mueve el corte de la eval (0,9 × consistencia × objetivo). Cargar `ConsistencyPct` a mano con un preset puesto no queda, el preset lo pisa al habilitar. Las cifras por cuenta del runbook son con 50 %; el plan completo con 40 % y los precios de diciembre está medido en el experimento 24.
 - Reglas exactas en `.claude/skills/prop-rules/SKILL.md`. Operación diaria en `RUNBOOK_OPERACION.md`.
 - Apex y Topstep quedaron fuera por prohibir automatización o exigir su plataforma.
 
