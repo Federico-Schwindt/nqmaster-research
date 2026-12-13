@@ -20,11 +20,12 @@ WR70_OFF = {"LON", "ON07", "MOM13", "MOM1030"}
 PRESETS = {
     "Lucid25K": ("Lucid Flex 25K", "Drawdown 1.000, objetivo 1.250, consistencia 40 %, corte del día de la eval en 450. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia."),
     "Lucid50K": ("Lucid Flex 50K", "Drawdown 2.000, objetivo 3.000, consistencia 50 %. Fondeada: tope $300 bajo colchón de $1.000, retiro a 4.000."),
-    "Lucid150K": ("Lucid Flex 150K", "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000."),
+    "Lucid150K": ("Lucid Flex 150K", "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000. Consistencia 50 % con el adicional; "
+                                     "la cuenta de 40 % se declara en LucidConsistencyPct y no está medida."),
     "LucidPro25K": ("Lucid Pro 25K", "Sin consistencia en la eval. Eval a 2 contratos, fondeada a 1."),
     "LucidPro50K": ("Lucid Pro 50K", "Sin consistencia en la eval. Eval a 4 contratos, fondeada a 1, retiro a 4.100."),
-    "Mffu50K": ("MFFU Rapid 50K", "Drawdown 2.000, objetivo 3.000, consistencia 30 %. Sin operar ±2 min de noticias Tier-1 en la fondeada."),
-    "Mffu50KLadder": ("MFFU Rapid 50K (escalera)", "La fondeada sube de 1 a 4 contratos por escalones de colchón."),
+    "Mffu50K": ("MFFU Rapid EOD 50K", "Drawdown 2.000, objetivo 3.000, consistencia 30 %. Sin operar ±2 min de noticias Tier-1 en la fondeada."),
+    "Mffu50KLadder": ("MFFU Rapid EOD 50K (escalera)", "La fondeada sube de 1 a 4 contratos por escalones de colchón."),
     "FundedNext25K": ("FundedNext Rapid Pro 25K", "Reglas aproximadas; sin texto de retiro propio."),
 }
 RULES = [

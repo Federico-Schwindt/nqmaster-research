@@ -245,7 +245,7 @@ export function resumenView(root, app) {
     const d = await api(`equity?account=${encodeURIComponent(account || '')}&days=${range}`);
     if (same(d, lastEq)) return;
     lastEq = d;
-    eq.head.querySelector('.label').textContent = d.kind === 'saldo' ? 'Saldo y límite de pérdida' : 'P&L cerrado acumulado';
+    eq.head.querySelector('.label').textContent = d.kind === 'saldo' ? 'Saldo con lo abierto y límite de pérdida' : 'P&L cerrado acumulado';
     eqNote.textContent = d.kind === 'saldo'
       ? 'La línea roja cortada es el límite de pérdida que calcula NQMaster con las reglas de la firma. El saldo oficial es siempre el de la firma.'
       : (d.points.length ? 'Sin telemetría de saldo para esta selección: se muestra la suma de las operaciones cerradas.' : '');

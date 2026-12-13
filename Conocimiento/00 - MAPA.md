@@ -3,12 +3,16 @@
 > Punto de entrada. Todo el conocimiento del proyecto, cómo avanzamos y el estado actual.
 > Vista visual: abrir **[[Mapa.canvas]]**.
 
-## Estado actual (28-sep-2026)
-- Estrategia final: **[[NQMaster]]**, una sola estrategia con dos gráficos (MNQ y MGC).
-- **Validada en NinjaTrader** con futuros reales 2024–2026: ver [[Resultados NinjaTrader]].
-  - MNQ MaxSharpe: 2,635 trades, win rate 65.9%, **PF 1.30**, **+$30,025**, DD $3,415.
-  - MGC Gold: 410 trades, win rate 47.8%, PF 1.21, +$4,952.
-- Próximo paso: **2–4 semanas en Sim**, después eval de Topstep 50K. Ver [[Proximos pasos]].
+## Estado actual (13-dic-2026)
+> El estado vigente, con cifras y fechas, está en `docs/ESTADO.md` (fuera del vault). Este bloque es un resumen; si no coinciden, vale ese archivo.
+
+- Estrategia: **[[NQMaster]]**, una sola estrategia que opera **solo NQ / MNQ** en 1 minuto con unos 20 módulos. El oro (GoldMaster) quedó archivado y no se usa.
+- Perfil activo: **Ultra** con los cuatro módulos de seis años (el set `ultra_d4`). Paridad con NinjaTrader: ver [[Resultados NinjaTrader]].
+- Primera cuenta con caja de $1.000: **Lucid Flex 25K sin límite diario**, 1 contrato en eval y en fondeada (experimentos 12 y 18). Ver [[Evaluaciones prop firm]].
+- Apex y Topstep quedaron fuera (prohíben la automatización o exigen su plataforma).
+- Panel local en la PC de NinjaTrader (`nqpanel/`, guía `docs/guia/panel-local.md`): lee la telemetría de la estrategia; no manda órdenes.
+- Próximo paso: F5 del `NQMaster.cs` nuevo, paridad en el Strategy Analyzer y una sesión en Sim con el verificador (`tools\abrir_panel.bat verificar`). Ver [[Proximos pasos]].
+- Cifras del 28-sep (MNQ + oro, perfil MaxSharpe): quedaron en [[Resultados NinjaTrader]] y en [[Cronologia]] como historia; ya no describen lo que se opera.
 
 ## Proceso
 - [[Objetivo y reglas]]: qué busca Federico y las reglas de la prop firm
