@@ -1,5 +1,7 @@
 # Portafolio v7: NQ + Oro (versión final, 28-sep-2026)
 
+> **Nota del 13-dic-2026:** versión de septiembre, con oro. El oro está retirado y las cifras de esta página no son las del sistema de hoy. Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 ## Qué se investigó en esta ronda (todo validado: se elige con 2020–23 y se verifica en 2024–26 y en futuros reales)
 
 | Investigación | Variantes | Resultado |

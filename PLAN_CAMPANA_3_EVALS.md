@@ -1,5 +1,7 @@
 # ⚠️ ACTUALIZACIÓN 2026-10-03 (tarde): reglas 2026 y Lucid Flex
 
+> **Nota del 13-dic-2026:** plan de octubre con cuentas Apex, que ya no se usan (Apex prohíbe la automatización). La primera cuenta de hoy es la Lucid Flex 25K sin límite diario (experimentos 18 y 20). Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 **Las Apex 50K nuevas (desde 1-mar-2026) tienen drawdown de $2,000, no $2,500.** Los números de abajo eran con $2,500 (cuentas legacy).
 Revisá en el panel de Apex qué drawdown tiene tu cuenta antes de usar esta configuración.
 

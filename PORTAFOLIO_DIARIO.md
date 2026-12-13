@@ -1,5 +1,7 @@
 # Portafolio diario NQ: 3 estrategias en la misma cuenta
 
+> **Nota del 13-dic-2026:** portafolio de estrategias anteriores a `NQMaster.cs`. Las cifras de esta página no son las del sistema de hoy. Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 Opera el **99% de los días** (1.9 trades por día), con **win rate ~71%**, **PF ~1.38** y todos los años positivos.
 
 ## Las 3 estrategias (ya instaladas; en NinjaTrader abre el NinjaScript Editor y pulsa F5)

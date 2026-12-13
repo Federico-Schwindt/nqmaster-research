@@ -1,5 +1,7 @@
 # NQ Trend Day v2: resultados de la investigación (MNQ, 1 minuto, 2020-01 → 2026-09)
 
+> **Nota del 13-dic-2026:** resultados de una estrategia anterior (NQ Trend Day v2). No describen a `NQMaster.cs`; las métricas de hoy están en `docs/ESTADO.md` ("Métricas honestas"). Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 **Datos:** 2.3 millones de velas de 1 minuto del Nasdaq-100 (1,740 sesiones). Costos incluidos: 1 tick de slippage por entrada y por salida de stop, y $1 de comisión ida y vuelta por contrato.
 
 **Método:** 2020–2023 para diseñar y 2024–2026 para validar a ciegas. Cada estrategia se simuló vela a vela, tal como la ejecuta NinjaTrader. Además, el código C# final se replicó línea por línea en Python (`research/nt_v2_replica.py`).

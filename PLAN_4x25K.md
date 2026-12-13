@@ -1,5 +1,7 @@
 # Plan 4 × 25K: NQ Trend Day (ORB + VWAP), guía de prueba
 
+> **Nota del 13-dic-2026:** plan de una estrategia anterior (NQ Trend Day v2, en `archive/legacy/`). Ya no se usa. Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 ## 1. Compilar
 NinjaTrader → New → NinjaScript Editor → **F5**. Estrategia: `NYOpeningRangeTrend` (se muestra como "NQ Trend Day v2").
 
