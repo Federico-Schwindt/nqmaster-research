@@ -2,6 +2,17 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: el instalador de la PC se cortaba a la mitad
+
+> Sección agregada el 2026-12-13.
+
+### Qué cambió
+- **`tools/instalar_en_pc.ps1` copiaba `GoldMaster.cs`, que ya no está en el repo.** El script corre con `ErrorActionPreference = "Stop"`: copiaba `NQMaster.cs`, fallaba ahí y no copiaba `OrderFlowRecorder.cs` ni comparaba los archivos. Reproducido con PowerShell 7.4.6 sobre una copia del repo y una carpeta `Documents\NinjaTrader 8` de prueba.
+- **Ahora** copia `NQMaster.cs` (Strategies), `OrderFlowRecorder.cs` y `BarExporterUTC.cs` (Indicators). Si falta un indicador avisa y sigue; si falta la estrategia se detiene antes de tocar nada; si un archivo no queda igual al del repo termina con error. El mensaje final apunta a `RUNBOOK_OPERACION.md` y `docs/ESTADO.md` (antes a `OPERAR_5x150K.md`, la guía vieja con oro).
+- **Probado acá** (PowerShell 7.4.6 en Linux): instalación normal, falta un indicador, falta la estrategia. Los dos instaladores no tienen errores de sintaxis ni construcciones exclusivas de PowerShell 7. De `tools/instalar_panel.ps1` corrieron los pasos 1 a 4 con un doble del Python del entorno. **No probado:** Windows PowerShell 5.1, los accesos directos y `tools/abrir_panel.bat`.
+- **Test nuevo** (`test_strategy_installer_only_names_files_that_exist`): cada `.cs` y cada guía que nombra el instalador tiene que existir, cada archivo va a la carpeta de su tipo y solo la estrategia es obligatoria. 6 mutaciones probadas, 6 detectadas. Tests del panel: 161.
+- `NQAccountGuard.cs` no se instala: el runbook dice que no se usa con este plan.
+
 ## 2026-12-13: experimento 20, las cuentas de 50K con las reglas de hoy
 
 > Sección agregada el 2026-12-13. Plan: `docs/PLAN_2026-12-12_exp20.md`. Informe: `docs/experimentos/20_cuentas_50k.md`.

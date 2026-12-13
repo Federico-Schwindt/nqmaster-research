@@ -1810,6 +1810,30 @@ class Static(unittest.TestCase):
             self.assertEqual(CLI.main(["help"]), 0); self.assertEqual(CLI.main(["inventado"]), 2)
         self.assertIn("comando desconocido: inventado", out.getvalue())
 
+    def test_strategy_installer_only_names_files_that_exist(self):
+        """instalar_en_pc.ps1 corre con ErrorActionPreference = Stop: un archivo que no está corta la instalación a la mitad."""
+        raw = (ROOT / "tools" / "instalar_en_pc.ps1").read_bytes()
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf")); body = raw[3:].decode("ascii")
+        self.assertNotIn("\r", body)
+        self.assertEqual(re.findall(r'"[^"\n]*\$[A-Za-z_]\w*:[^"\n]*"', body), [])
+        self.assertEqual(body.count("{"), body.count("}")); self.assertEqual(body.count("("), body.count(")"))
+        cs = sorted(set(re.findall(r'"([A-Za-z0-9_]+\.cs)"', body)))
+        self.assertIn("NQMaster.cs", cs); self.assertGreaterEqual(len(cs), 2)
+        for name in cs:
+            self.assertTrue((ROOT / name).is_file(), name + " no está en la raíz del repo")
+            head = (ROOT / name).read_text(encoding="utf-8-sig")
+            kind = "Strategies" if re.search(r"namespace NinjaTrader\.NinjaScript\.Strategies", head) else "Indicators"
+            self.assertRegex(body, r'Nombre = "%s";\s+Carpeta = "%s"' % (re.escape(name), kind), name + " va en " + kind)
+        self.assertRegex(body, r'Nombre = "NQMaster\.cs";\s+Carpeta = "Strategies"; Obligatorio = \$true')
+        self.assertEqual(body.count("Obligatorio = $true"), 1)                                     # solo la estrategia corta la instalación
+        docs = re.findall(r"\$Destino\\([A-Za-z0-9_.\\]+\.(?:md|ps1))", body)
+        self.assertGreaterEqual(len(docs), 3)
+        for rel in docs + ["requirements.txt", "tools\\restore_data.py"]:
+            self.assertTrue((ROOT / rel.replace("\\", "/")).is_file(), rel)
+            self.assertIn(rel, body)
+        for cmd in ("Get-FileHash", "backup_nqmaster_", "git clone", "pull --ff-only", "se omite"):
+            self.assertIn(cmd, body)
+
     def test_package_never_sends_orders_or_touches_the_strategy(self):
         """El panel escribe en la carpeta de NinjaTrader una sola cosa: el archivo de pausa (ingest.set_pause)."""
         writers = {}
