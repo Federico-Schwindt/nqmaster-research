@@ -356,3 +356,80 @@ def buscar_conocimiento(texto: str, maximo: int = 30) -> dict:
                 if len(hits) >= maximo:
                     return {"consulta": texto, "resultados": hits, "cortado": True}
     return {"consulta": texto, "resultados": hits, "cortado": False}
+
+
+# ---------------------------------------------------------------------------- posiciones, plan del día y reglas de las firmas
+POS_DIR = "nqmaster_positions"
+DAYPLAN = REPO / "nqpanel" / "data" / "dayplan.json"
+PROP_RULES = REPO / ".claude" / "skills" / "prop-rules" / "SKILL.md"
+
+
+def posiciones(nt: Path | None = None) -> dict:
+    """Posiciones de todas las cuentas: las que publica la ATI en outgoing, los archivos de posición cruzada de NQMaster y la
+    última posición que reportó la telemetría de cada cuenta."""
+    from . import ati                          # solo sus lectores de outgoing
+    nt = nt or nt_dir()
+    out = {"ati_prendida": ati.incoming(nt).is_dir(), "ati": ati.posiciones(nt), "conexiones": ati.conexiones(nt), "nqmaster": [], "telemetria": {}}
+    pd_ = nt / POS_DIR
+    if pd_.is_dir():
+        now = time.time()
+        for p in sorted(pd_.glob("*_NQ.txt")):
+            grupo, _, cuenta = p.name[: -len("_NQ.txt")].partition("_")
+            a = _read_text(p, 100).split(";")
+            try:
+                age = int(now - p.stat().st_mtime)
+            except OSError:
+                continue
+            out["nqmaster"].append({"grupo": grupo, "cuenta": cuenta, "pos": a[0] if a else "?", "entrada_larga": len(a) >= 4 and a[1] == "1",
+                                    "entrada_corta": len(a) >= 4 and a[2] == "1", "segundos": age, "vigente": age < 180})
+    for acct, a in estado(nt)["cuentas"].items():
+        out["telemetria"][acct] = {"pos": a.get("pos"), "instrumento": a.get("instrumento"), "segundos_desde_la_foto": a.get("segundos_desde_la_foto")}
+    if not out["ati_prendida"]:
+        out["aviso"] = "No existe la carpeta incoming: la ATI de NinjaTrader parece apagada (Tools > Options (Settings en versiones nuevas) > Automated trading interface > AT Interface)."
+    return out
+
+
+def _et_now(utc: datetime | None = None) -> datetime:
+    """Hora de Nueva York con la regla de EE. UU. (como UsEtFromUtc de NQMaster): sin depender de tzdata, que Windows no trae."""
+    utc = utc or datetime.now(timezone.utc)
+    y = utc.year
+    mar = datetime(y, 3, 1, tzinfo=timezone.utc); nov = datetime(y, 11, 1, tzinfo=timezone.utc)
+    start = mar + timedelta(days=(6 - mar.weekday()) % 7 + 7, hours=7)       # 2.º domingo de marzo, 07:00 UTC
+    end = nov + timedelta(days=(6 - nov.weekday()) % 7, hours=6)             # 1.er domingo de noviembre, 06:00 UTC
+    return (utc + timedelta(hours=-4 if start <= utc < end else -5)).replace(tzinfo=None)
+
+
+def plan_del_dia(fecha: str | None = None) -> dict:
+    """Setups de NQMaster con su ventana horaria y frecuencia, noticias del día (calendario de NQMaster) y las próximas FOMC y CPI."""
+    try:
+        d = json.loads(DAYPLAN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"error": f"No pude leer {DAYPLAN} (se arma con python -m nqpanel.build_data)."}
+    hoy = fecha or _et_now().strftime("%Y-%m-%d")
+    cal = d.get("calendar", {})
+    out = {"fecha_et": hoy, "fomc_hoy": hoy in cal.get("fomc", []), "cpi_hoy": hoy in cal.get("cpi", []),
+           "noticias_hoy": [x for x in cal.get("news", []) if x.startswith(hoy)],
+           "proxima_fomc": next((x for x in cal.get("fomc", []) if x >= hoy), None),
+           "proximo_cpi": next((x for x in cal.get("cpi", []) if x >= hoy), None),
+           "setups": {k: {"desde": v.get("from"), "hasta": v.get("to"), "minutos_tipicos": v.get("hold_min"), "proporcion_largos": v.get("long"),
+                          "lotes": v.get("lots"), "frecuencia_dias": v.get("day_freq")} for k, v in d.get("setups", {}).items()},
+           "resultado_diario_por_contrato": d.get("daily"), "nota": d.get("note"), "fuente": d.get("source")}
+    if out["fomc_hoy"]:
+        out["aviso"] = "Hoy hay FOMC: NQMaster no opera los días FOMC."
+    return out
+
+
+def reglas_prop(firma: str = "todas") -> dict:
+    """Reglas de Lucid Flex 150K y MFFU Rapid EOD 50K tal como las usa el runbook (.claude/skills/prop-rules/SKILL.md)."""
+    try:
+        txt = PROP_RULES.read_text(encoding="utf-8")
+    except OSError:
+        return {"error": f"No pude leer {PROP_RULES}."}
+    secs, cur = {}, "intro"
+    for ln in txt.splitlines():
+        if ln.startswith("## "):
+            cur = ln[3:].strip()
+        secs.setdefault(cur, []).append(ln)
+    f = (firma or "todas").lower()
+    sel = {k: "\n".join(v) for k, v in secs.items() if f in ("todas", "all") or f in k.lower() or k.lower().startswith("reglas comunes")}
+    return {"firma": firma, "secciones": sel, "nota": "Confirmá en la web de la firma antes de comprar: las reglas cambian (ver la sección de relevamiento)."}

@@ -9,6 +9,7 @@ Leer esto primero. Detalle por tema en `docs/guia/INDICE.md`, historia de decisi
 - Solo NQ. GoldMaster está en `archive/legacy/` y no se usa.
 - Tiene panel en español, motor de ciclo de cuenta (`PropCycle`), guarda entre cuentas, monitor de ventaja y capas de seguridad operativa.
 - Los módulos y el motor de cuentas están descritos en `docs/guia/modulos.md` y `docs/guia/reglas-prop.md`.
+- Servidor MCP `ntmcp/` (13-dic): Claude lee cuentas y telemetría y puede operar por la ATI de NT8 con vista previa, confirmación y topes (por defecto solo cuentas `Sim*`). Nunca opera NQ/MNQ donde corre NQMaster. Falta la primera prueba en Sim en la PC. Guía: `docs/guia/mcp-ninjatrader.md`.
 
 ## Perfil activo
 
