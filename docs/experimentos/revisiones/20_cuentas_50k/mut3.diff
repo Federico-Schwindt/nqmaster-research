@@ -1,0 +1,5 @@
+diff -r -x __pycache__ -x '*.json' -x '*.npz' base/research/mine/exp18_new_rules.py mut3/research/mine/exp18_new_rules.py
+71c71
+<                 if lop > 0: locked = True
+---
+>                 if lop > 0: locked = locked

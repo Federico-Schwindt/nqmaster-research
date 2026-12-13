@@ -1,0 +1,5 @@
+base exit=0
+mut1 exit=1
+mut4 exit=1
+mut2 exit=0
+mut3 exit=1

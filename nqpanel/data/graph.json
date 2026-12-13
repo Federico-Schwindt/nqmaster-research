@@ -2869,6 +2869,12 @@
   },
   {
    "src": "experimento:20_cuentas_50k",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
    "dst": "preset:Lucid25K",
    "kind": "trata de",
    "weight": 1.0

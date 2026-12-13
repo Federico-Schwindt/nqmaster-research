@@ -1,0 +1,13 @@
+(a) FundedNext Flex 2c corte 900 pide apenas puede: '50 % de la ganancia' leído como ganancia del CICLO (el modelo usa el saldo)
+  completo | T1  ciclo: p44 74.3 caja 0.2 neto 8334 p10 4352 | modelo (saldo): p44 74.3 caja 0.2 neto 11865 | base: p44 66.9 caja 0.3 neto 8395
+  completo | T2  ciclo: p44 68.3 caja 2.1 neto 7676 p10 3704 | modelo (saldo): p44 68.3 caja 2.1 neto 10454 | base: p44 60.2 caja 3.3 neto 6929
+  menos_35 | T1  ciclo: p44 48.5 caja 8.0 neto 4452 p10 26 | modelo (saldo): p44 48.5 caja 8.0 neto 6591 | base: p44 42.3 caja 10.2 neto 4336
+  menos_35 | T2  ciclo: p44 47.2 caja 15.8 neto 4026 p10 -980 | modelo (saldo): p44 47.2 caja 15.8 neto 5751 | base: p44 42.3 caja 20.6 neto 3288
+
+(b) peso de cada día en los caminos (bloques de 21 días con inicio uniforme en [lo, hi-21)) y edge efectivo
+  T1: media diaria de la mezcla (0,4) en el período del recorte 105.96 (696 días); media ponderada por la probabilidad de entrar en un camino 106.82; media en los 1.000 caminos 106.80; edge efectivo con −35 %: 65.3 % del edge de los caminos; con 'edge cero': +0.86 $/día (debería ser 0); días con peso < 21/21: 40; días del período del recorte fuera de los caminos: 1
+  T2: media diaria de la mezcla (0,4) en el período del recorte 100.16 (942 días); media ponderada por la probabilidad de entrar en un camino 100.33; media en los 1.000 caminos 99.72; edge efectivo con −35 %: 65.1 % del edge de los caminos; con 'edge cero': +0.17 $/día (debería ser 0); días con peso < 21/21: 40; días del período del recorte fuera de los caminos: 7
+
+(c) lista de trades ultra_d4 contra FIN de los caminos, solo días >= 2020-10-15
+  correlación diaria 0.9988; suma lista 160766 vs FIN 150846; días de los caminos antes del 2020-10-15: 160 (FIN != 0 en 156)
+exit=0

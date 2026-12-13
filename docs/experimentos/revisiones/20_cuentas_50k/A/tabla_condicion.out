@@ -1,0 +1,31 @@
+
+== edge menos_35   (T1 / T2)
+config                                           p44     caja agot        neto med        neto p10        anio<0       evals  maxdif_vs_json
+base 25K (motor = con condición)        42.3 /  42.3  10.2 /  20.6   4336 /   3288   -935 /   -970  14.0 /  26.3 12.6 / 16.0  0
+base 25K literal (sin condición)        42.3 /  42.3  10.2 /  20.5   4546 /   3323   -935 /   -970  13.9 /  26.2 13.1 / 16.3  210
+Lucid 50K 2c 1080 (motor)               49.8 /  48.9  17.3 /  33.3   6045 /   3616   -885 /   -885  19.5 /  35.1 10.2 / 13.9  1.82e-12
+Lucid 50K 2c literal                    49.8 /  48.9  17.3 /  33.3   6049 /   3636   -885 /   -885  19.5 /  35.1 10.5 / 14.0  25.1
+FundedNext 2c 900 apenas puede          48.5 /  47.2   8.0 /  15.8   6591 /   5751     44 /   -980   9.8 /  18.4 13.7 / 19.3  1.82e-12
+FundedNext 2c piso blando               48.5 /  47.2   6.8 /  15.0   6735 /   6029    231 /   -980   8.9 /  16.6 13.1 / 18.6  1.82e-12
+
+== edge completo   (T1 / T2)
+config                                           p44     caja agot        neto med        neto p10        anio<0       evals  maxdif_vs_json
+base 25K (motor = con condición)        66.9 /  60.2   0.3 /   3.3   8395 /   6929   4183 /   2335   0.6 /   4.1  9.0 / 12.1  1.82e-12
+base 25K literal (sin condición)        66.9 /  60.2   0.3 /   3.3   8467 /   7125   4314 /   2314   0.6 /   4.1  9.1 / 12.4  197
+Lucid 50K 2c 1080 (motor)               71.7 /  68.9   1.9 /   9.7  11666 /   9822   5229 /     74   2.0 /  10.0  7.3 / 10.4  2.13e-13
+Lucid 50K 2c literal                    71.7 /  68.9   1.9 /   9.7  11655 /   9820   5208 /     74   2.0 /  10.0  7.4 / 10.5  26.2
+FundedNext 2c 900 apenas puede          74.3 /  68.3   0.2 /   2.1  11865 /  10454   6396 /   4726   0.3 /   2.3  8.7 / 12.7  1.82e-12
+FundedNext 2c piso blando               74.3 /  68.3   0.2 /   1.8  12163 /  10995   6875 /   5180   0.2 /   1.9  8.1 / 12.1  3.64e-12
+
+== edge cero   (T1 / T2)
+config                                           p44     caja agot        neto med        neto p10        anio<0       evals  maxdif_vs_json
+base 25K (motor = con condición)        14.9 /  19.5  73.5 /  76.0   -970 /   -970   -970 /   -970  78.8 /  80.3 23.9 / 27.7  0
+base 25K literal (sin condición)        14.9 /  19.5  72.9 /  75.2   -970 /   -970   -970 /   -970  77.9 /  79.3 24.6 / 28.1  90.3
+Lucid 50K 2c 1080 (motor)               18.0 /  22.1  84.5 /  86.6   -885 /   -885   -885 /   -903  86.8 /  89.0 21.7 / 25.5  1.14e-13
+Lucid 50K 2c literal                    18.0 /  22.1  84.6 /  86.7   -885 /   -885   -885 /   -903  86.7 /  89.0 21.9 / 25.6  11.2
+FundedNext 2c 900 apenas puede          17.3 /  25.0  69.4 /  70.2   -980 /   -980   -984 /   -984  74.5 /  73.7 29.6 / 34.6  6.25e-13
+FundedNext 2c piso blando               17.3 /  25.0  68.5 /  68.5   -980 /   -980   -984 /   -984  73.3 /  72.0 29.2 / 34.0  6.82e-13
+
+== Regla, lectura literal (aproximación: solo las 3 configuraciones re-implementadas; las demás Lucid 50K no están re-implementadas)
+T1 base p44 42.3 neto 4546 | Lucid50 p44 49.8 (Δ +7.5) ruina35 17.3 ruinaC 1.9 neto 6049 (≥0,9×base True) | FN2c p44 48.5 (Δ +6.2) ruina35 8.0 ruinaC 0.2 neto 6591 (≥0,9×base True)
+T2 base p44 42.3 neto 3323 | Lucid50 p44 48.9 (Δ +6.6) ruina35 33.3 ruinaC 9.7 neto 3636 (≥0,9×base True) | FN2c p44 47.2 (Δ +4.9) ruina35 15.8 ruinaC 2.1 neto 5751 (≥0,9×base True)

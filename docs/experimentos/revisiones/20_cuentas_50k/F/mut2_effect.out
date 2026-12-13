@@ -1,0 +1,7 @@
+===== mut2: FN 2c con promo en todas las compras ($74,99) contra lo publicado
+menos_35 | T1    publicado: p44 48.5 caja 8.0 neto 6591 | todas a 74,99: p44 48.5 caja 6.4 neto 6710 | Δcaja -1.6 Δneto +119
+menos_35 | T2    publicado: p44 47.2 caja 15.8 neto 5751 | todas a 74,99: p44 47.2 caja 12.9 neto 5912 | Δcaja -2.9 Δneto +161
+completo | T1    publicado: p44 74.3 caja 0.2 neto 11865 | todas a 74,99: p44 74.3 caja 0.0 neto 11929 | Δcaja -0.2 Δneto +64
+completo | T2    publicado: p44 68.3 caja 2.1 neto 10454 | todas a 74,99: p44 68.3 caja 1.6 neto 10554 | Δcaja -0.5 Δneto +100
+cero | T1        publicado: p44 17.3 caja 69.4 neto -980 | todas a 74,99: p44 17.3 caja 65.3 neto -975 | Δcaja -4.1 Δneto +5
+cero | T2        publicado: p44 25.0 caja 70.2 neto -980 | todas a 74,99: p44 25.0 caja 66.0 neto -975 | Δcaja -4.2 Δneto +5
