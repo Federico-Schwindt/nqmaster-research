@@ -1,5 +1,7 @@
 # Portafolio v8 (final): NQ + Oro + reglas de cuenta
 
+> **Nota del 13-dic-2026:** versión anterior a `NQMaster.cs`, con oro. El oro está retirado y las cifras de esta página no son las del sistema de hoy. Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 ## Mejoras de esta ronda (todas medidas con secuencia intradía real)
 
 | Mejora | Resultado | Estado |

@@ -1,0 +1,28 @@
+R1 recheck: days equal True caps [0, 150, 300] [0, 150, 300]
+R1 recheck: max abs diff over all arrays 0.0
+R0 recheck (U rebuilt -> mix) vs prop_wf_mix.pkl: max abs diff 0.0 | days equal True
+[U] mix (0,4) FIN vs trade sum (gold must be gone): max abs diff 4.547e-13
+[U] mix (0,8) FIN vs trade sum (gold must be gone): max abs diff 4.547e-13
+[U] trades 8289  modules: ['CLOCK_ANCHOR#1527', 'CPI09', 'CRT11', 'ICT', 'LATE15', 'LF0430', 'LF06', 'LON', 'MOM1030', 'MOM11', 'MOM13', 'MSEQ', 'MSEQS', 'NF05', 'ON07', 'ORB60', 'ORB90', 'OR_FAIL#142', 'PIVOT_FADE#365', 'REV06', 'RVOL_DRIVE#4226', 'VOLB', 'VW13', 'VW13b']
+[U] mix (0, 4) mean FIN T1-part   105.96  rest   100.16
+[U] mix (0, 8) mean FIN T1-part   120.32  rest   110.51
+[U] mix (300, 4) mean FIN T1-part    77.99  rest    62.54
+[U] CL[:, -1] == FIN: 0.00e+00 | LO<=CL everywhere: True
+[Q] mix (0,4) FIN vs trade sum (gold must be gone): max abs diff 4.547e-13
+[Q] mix (0,8) FIN vs trade sum (gold must be gone): max abs diff 4.547e-13
+[Q] trades 6564  modules: ['CPI09', 'CRT11', 'LATE15', 'LF0430', 'LF06', 'MOM1030', 'MOM11', 'MOM13', 'MSEQ', 'MSEQS', 'NF05', 'ORB60', 'ORB90', 'REV06', 'VOLB', 'VW13', 'VW13b']
+[Q] mix (0, 4) mean FIN T1-part    96.19  rest    89.70
+[Q] mix (0, 8) mean FIN T1-part   110.55  rest   100.05
+[Q] mix (300, 4) mean FIN T1-part    68.23  rest    50.00
+[Q] CL[:, -1] == FIN: 0.00e+00 | LO<=CL everywhere: True
+[C] mix (0,4) FIN vs trade sum (gold must be gone): max abs diff 8.527e-14
+[C] mix (0,8) FIN vs trade sum (gold must be gone): max abs diff 8.527e-14
+[C] trades 1959  modules: ['CLOCK_ANCHOR#1527', 'ICT', 'LON', 'ON07', 'OR_FAIL#142', 'PIVOT_FADE#365', 'RVOL_DRIVE#4226']
+[C] mix (0, 4) mean FIN T1-part    12.58  rest    12.76
+[C] mix (0, 8) mean FIN T1-part    12.58  rest    12.76
+[C] mix (300, 4) mean FIN T1-part    12.58  rest    11.99
+[C] CL[:, -1] == FIN: 0.00e+00 | LO<=CL everywhere: True
+mix (0, 4): U 105.96/100.16  Q+C 108.77/102.46  (Q 96.19/89.70, C 12.58/12.76)
+mix (0, 8): U 120.32/110.51  Q+C 123.13/112.81  (Q 110.55/100.05, C 12.58/12.76)
+mix (300, 4): U 77.99/62.54  Q+C 80.80/61.99  (Q 68.23/50.00, C 12.58/11.99)
+gold FIN mean T1-part / rest: 6.46402984799753 13.885513472835475 | days with gold != 0: 1053

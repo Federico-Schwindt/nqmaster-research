@@ -1,0 +1,52 @@
+== (a) fuzz of _tele_line: exception types NOT in DATA_ERRORS (each would stall its file forever)
+   lines tried: 9840 | escaping types: none
+   raw odd lines: errors 0 bad 6 last_error None
+== (b) base tomada por otro proceso (BEGIN IMMEDIATE en otra conexión)
+   tick() LANZA: OperationalError database is locked -> Worker._run no tiene try: el hilo de ingesta muere
+Exception in thread nqpanel-worker:
+Traceback (most recent call last):
+  File "snap/nqpanel/app.py", line 234, in tick
+    I.scan(self.store, nt_dir())
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/ingest.py", line 323, in scan
+    store.beat("ingest", stats)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/store.py", line 167, in beat
+    self.x("INSERT INTO heartbeat (component, ts, info) VALUES (?,?,?) ON CONFLICT(component) DO UPDATE SET ts=excluded.ts, info=excluded.info",
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           (component, now_ms(), json.dumps(info) if info is not None else None))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/store.py", line 107, in x
+    cur = self._db.execute(sql, tuple(args))
+sqlite3.OperationalError: database is locked
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/threading.py", line 1044, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/threading.py", line 995, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/app.py", line 254, in _run
+    self.tick()
+    ~~~~~~~~~^^
+  File "snap/nqpanel/app.py", line 236, in tick
+    self.store.beat("ingest", {"ok": False, "error": str(e)[:200]})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/store.py", line 167, in beat
+    self.x("INSERT INTO heartbeat (component, ts, info) VALUES (?,?,?) ON CONFLICT(component) DO UPDATE SET ts=excluded.ts, info=excluded.info",
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           (component, now_ms(), json.dumps(info) if info is not None else None))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "snap/nqpanel/store.py", line 107, in x
+    cur = self._db.execute(sql, tuple(args))
+sqlite3.OperationalError: database is locked
+   hilo del worker vivo tras 2,5 s con la base tomada: False
+   base liberada; trades en la base 1 s después: 0 | heartbeat ingest: [{'info': '{"files": 1, "events": 1, "trades": 1, "state": 1, "bad": 6, "skipped": 0, "errors": 0, "nt_dir": "r3_nz31n5x8/NinjaTrader 8", "ok": true}'}]
+== (c) build_overview con pausa puesta y la base tomada
+   build_overview LANZA tras 0.0 s: OperationalError database is locked
+   sin pausa, misma base tomada: ok (solo lee)
+== (d) run_once(dry=True) con pausa puesta
+   settings antes: [] | después: ['pause_seen_ts']

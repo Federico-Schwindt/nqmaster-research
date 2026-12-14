@@ -1,0 +1,69 @@
+exp23_paths.py 2026-12-13 02:56:54 | NQ_SCRATCH = research/tmp/scratch_exp23 | comparación R1 contra research/tmp/scratch/acct2027_paths.pkl
+Solo caminos y controles R1 / R3. Ninguna métrica de campaña.
+base común (setup, sniper_life.build, six_life.new_trades, oro): 4.2 s | días 1638 (20200226..20261008), origen de los días: robust2_build.days_real()
+
+== Módulos del set (antes de conflict_filter): 24 nombres de la investigación = 23 módulos de NQMaster
+investigación        NT       conj   ops  evidencia
+CLOCK_ANCHOR#1527    SO04     C      155  research/mine/six_build.py:8, research/mine/six_oos.py:10, research/mine/exp08_monitor.py:11, research/mine/ddlab.py:25, NQMaster.cs:787
+CPI09                CPI09    Q       64  research/mine/sniper_life.py:18, NQMaster.cs:784
+CRT11                CRT11    Q      142  research/mine/wrq_port.py:14, NQMaster.cs:766
+ICT                  ICT      C      137  research/mine/wrq_port.py:14, NQMaster.cs:768
+LATE15               LATE15   Q      267  research/mine/wrq_port.py:15, NQMaster.cs:776
+LF0430               LF0430   Q      201  research/mine/wrq_port.py:15, NQMaster.cs:782
+LF06                 LF06     Q      186  research/mine/wrq_port.py:15, NQMaster.cs:781
+LON                  LON      C      473  research/mine/wrq_port.py:15, NQMaster.cs:767
+MOM1030              MOM1030  Q      292  research/mine/wrq_port.py:14, NQMaster.cs:771
+MOM11                MOM11    Q     1288  research/mine/wrq_port.py:14, NQMaster.cs:769
+MOM13                MOM13    Q      537  research/mine/wrq_port.py:14, NQMaster.cs:770
+MSEQ                 MSEQ     Q      404  research/mine/wrq_port.py:14, NQMaster.cs:764
+MSEQS                MSEQS    Q       58  research/mine/wrq_port.py:14, NQMaster.cs:765
+NF05                 NF05     Q      268  research/mine/wrq_port.py:15, NQMaster.cs:779
+ON07                 ON07     C      669  research/mine/wrq_port.py:14, NQMaster.cs:772
+ORB60                ORB60    Q      340  research/mine/wrq_port.py:14, NQMaster.cs:756
+ORB90                ORB90    Q      289  research/mine/wrq_port.py:14, NQMaster.cs:762
+OR_FAIL#142          ORFAIL   C      326  research/mine/six_build.py:9, research/mine/six_oos.py:11, research/mine/exp08_monitor.py:11, research/mine/ddlab.py:25, NQMaster.cs:791
+PIVOT_FADE#365       CAM3     C      145  research/mine/six_build.py:9, research/mine/six_oos.py:11, research/mine/exp08_monitor.py:11, research/mine/ddlab.py:25, NQMaster.cs:792
+REV06                REV06    Q      505  research/mine/wrq_port.py:14, NQMaster.cs:773
+RVOL_DRIVE#4226      RV11     C      120  research/mine/six_build.py:8, research/mine/six_oos.py:10, research/mine/exp08_monitor.py:11, research/mine/ddlab.py:25, NQMaster.cs:789
+VOLB                 VOLB     Q     1200  research/mine/wrq_port.py:15, NQMaster.cs:794
+VW13                 VW13     Q      157  research/mine/wrq_port.py:15, NQMaster.cs:775
+VW13b                VW13     Q      432  research/mine/nt_compare.py:42, NQMaster.cs:775
+C (investigación): ['CLOCK_ANCHOR#1527', 'ICT', 'LON', 'ON07', 'OR_FAIL#142', 'PIVOT_FADE#365', 'RVOL_DRIVE#4226']
+Q (investigación): ['CPI09', 'CRT11', 'LATE15', 'LF0430', 'LF06', 'MOM1030', 'MOM11', 'MOM13', 'MSEQ', 'MSEQS', 'NF05', 'ORB60', 'ORB90', 'REV06', 'VOLB', 'VW13', 'VW13b']  (16 módulos NT)
+
+[U] 1.7 s | operaciones antes de conflict_filter 8655, en la tabla final 8289 | research/tmp/scratch_exp23/acct2027_paths_U.pkl
+   por módulo (tabla final): CLOCK_ANCHOR#1527 153, CPI09 64, CRT11 140, ICT 135, LATE15 267, LF0430 199, LF06 184, LON 462, MOM1030 286, MOM11 1254, MOM13 532, MSEQ 398, MSEQS 58, NF05 232, ON07 640, ORB60 339, ORB90 288, OR_FAIL#142 241, PIVOT_FADE#365 84, REV06 487, RVOL_DRIVE#4226 88, VOLB 1173, VW13 156, VW13b 429
+
+[Q] 1.6 s | operaciones antes de conflict_filter 6630, en la tabla final 6564 | research/tmp/scratch_exp23/acct2027_paths_Q.pkl
+   por módulo (tabla final): CPI09 64, CRT11 140, LATE15 267, LF0430 199, LF06 184, MOM1030 286, MOM11 1288, MOM13 532, MSEQ 398, MSEQS 58, NF05 262, ORB60 339, ORB90 288, REV06 487, VOLB 1187, VW13 156, VW13b 429
+
+[C] 1.2 s | operaciones antes de conflict_filter 2025, en la tabla final 1959 | research/tmp/scratch_exp23/acct2027_paths_C.pkl
+   por módulo (tabla final): CLOCK_ANCHOR#1527 153, ICT 135, LON 462, ON07 640, OR_FAIL#142 322, PIVOT_FADE#365 144, RVOL_DRIVE#4226 103
+
+== R1: U reconstruido vs acct2027_paths.pkl vigente
+días iguales: True (1638 vs 1638) | topes en la caché vigente [0, 150, 300], en la nueva [0, 150, 300]
+  tope 0: a.low 0.00e+00 | a.close 0.00e+00 | a.fin 0.00e+00 | b.low 0.00e+00 | b.close 0.00e+00 | b.fin 0.00e+00 | ca 0.00e+00 | cb 0.00e+00
+  tope 150: a.low 0.00e+00 | a.close 0.00e+00 | a.fin 0.00e+00 | b.low 0.00e+00 | b.close 0.00e+00 | b.fin 0.00e+00 | ca 0.00e+00 | cb 0.00e+00
+  tope 300: a.low 0.00e+00 | a.close 0.00e+00 | a.fin 0.00e+00 | b.low 0.00e+00 | b.close 0.00e+00 | b.fin 0.00e+00 | ca 0.00e+00 | cb 0.00e+00
+R1 PASA: diferencia máxima 0.000e+00 (tope 1e-6), topes [0, 150, 300]
+
+== R3: partición Q / C
+operaciones tras su propio conflict_filter (y sin sesiones cortas): U 8289, Q 6564, C 1959, Q+C 8523
+Q y C comparten (fecha, módulo, entrada): 0; mismo tid: 0
+cambian entre U y Q u C por conflict_filter: 236 = 235 que aparecen en Q u C y no en U + 1 que están en U y no en Q u C
+   aparecen (por conjunto / módulo): C:OR_FAIL#142 81, C:PIVOT_FADE#365 60, C:RVOL_DRIVE#4226 16, Q:MOM11 34, Q:NF05 30, Q:VOLB 14
+   desaparecen (por conjunto / módulo): C:RVOL_DRIVE#4226 1
+  identidad tope 0: a.low 4.5e-13 | a.close 4.5e-13 | a.fin 4.5e-13 | b.low 0.0e+00 | b.close 0.0e+00 | b.fin 0.0e+00 | ca 0.0e+00 | cb 0.0e+00
+  identidad tope 150: a.low 2.3e-13 | a.close 2.3e-13 | a.fin 2.3e-13 | b.low 0.0e+00 | b.close 0.0e+00 | b.fin 0.0e+00 | ca 0.0e+00 | cb 0.0e+00
+  identidad tope 300: a.low 2.3e-13 | a.close 2.3e-13 | a.fin 2.3e-13 | b.low 0.0e+00 | b.close 0.0e+00 | b.fin 0.0e+00 | ca 0.0e+00 | cb 0.0e+00
+identidad Q + C - U == solo(Q u C) - solo(U): diferencia máxima 4.547e-13
+R3 PASA (Q y C sin operaciones comunes)
+
+== D1 (informativo, fuera del pre-registro): reglas entre módulos que ya trae cand16_trades.pkl
+UltraR sin ON07/LON/ICT (filtrado, como Q) 6566 ops vs UltraWR (reglas recalculadas) 6825 ops: solo en el filtrado 18, solo en UltraWR 277, en ambos con otro lote w 35 (días de la campaña, antes del conflict_filter con los de seis años)
+   solo en UltraWR por módulo: LF06 13, MOM11 8, NF05 28, REV06 226, VOLB 2
+   solo en el filtrado por módulo: LF06 1, MOM1030 17
+   otro w por módulo: CRT11 4, MOM13 13, MSEQ 16, MSEQS 2
+
+tiempo total 9.5 s | {"base_comun": 4.2, "U": 1.7, "Q": 1.6, "C": 1.2, "total": 9.5}
+-> research/mine/exp23_paths.out research/mine/exp23_paths.json

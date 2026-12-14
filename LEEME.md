@@ -1,5 +1,7 @@
 # IFVG Sniper — Estrategia NinjaTrader 8
 
+> **Nota del 13-dic-2026:** esta página describe IFVG Sniper, una estrategia anterior (`archive/legacy/IFVGSniperStrategy.cs`) que ya no se usa. La estrategia en uso es `NQMaster.cs`; empezar por `README.md`. Lo vigente: `docs/ESTADO.md` (estado), `RUNBOOK_OPERACION.md` (operación diaria) y `Conocimiento/Proximos pasos.md`.
+
 Port 1:1 del motor IFVG de `IFVG Sniper Entry Engine [trade_w_samet] v3` (Pine v6), con ejecución automática y una capa de riesgo para prop firms.
 Archivo: `IFVGSniperStrategy.cs` (ya copiado a `Documents\NinjaTrader 8\bin\Custom\Strategies\`).
 

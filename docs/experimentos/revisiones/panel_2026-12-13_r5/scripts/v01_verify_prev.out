@@ -1,0 +1,18 @@
+== V14a: saldo bajo el límite en la 1ª activación + límite que baja al reactivar (sale con 0)
+  [S/D  ] Entradas y cierres: no hubo operaciones en estos archivos
+  [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+  [S/D  ] Marca de lo virtual: no hubo operaciones
+  [AVISO] Límite de pérdida: el saldo con lo abierto quedó por debajo en 1 foto(s)
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.
+== V14b: lo mismo sin la reactivación (sale con 0)
+  [S/D  ] Entradas y cierres: no hubo operaciones en estos archivos
+  [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+  [S/D  ] Marca de lo virtual: no hubo operaciones
+  [AVISO] Límite de pérdida: el saldo con lo abierto quedó por debajo en 1 foto(s)
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.
+== V9: Immediately submit, posición del historial cerrada en la cuenta (sale con 0)
+  [PASA ] Entradas y cierres: 0 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+  [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+  [AVISO] Marca de lo virtual: la estrategia arrancó con un Start behavior distinto de «Wait until flat»
+  [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,400, saldo 25,338.60)
+Resultado: 0 falla(s), 2 aviso(s). Sin fallas; leé los avisos.

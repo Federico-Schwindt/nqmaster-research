@@ -1,5 +1,7 @@
 # Operar 5 cuentas LucidFlex 150K con NQMaster + GoldMaster
 
+> **Nota del 13-dic-2026:** guía de octubre. El oro (GoldMaster) está retirado: `GoldMaster.cs` quedó en `archive/legacy/` y el instalador no lo copia; lo de oro de esta página no aplica. Lo vigente: `RUNBOOK_OPERACION.md` y `docs/ESTADO.md`.
+
 Guía práctica del plan recomendado (detalle y cifras en `docs/guia/INDICE.md`, sección "★★ PLAN RECOMENDADO"). Lucid permite como máximo 5 cuentas fondeadas por hogar.
 
 ## Antes de empezar (una sola vez)

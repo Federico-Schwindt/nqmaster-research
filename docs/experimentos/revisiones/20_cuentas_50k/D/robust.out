@@ -1,0 +1,84 @@
+
+===== menos_35 | T1
+BASE $97                                         p44  42.3 | caja  10.2 | neto med   4336 | p10   -935 | año<0  14.0 | compras  11.9
+BASE cupón $67,90                                p44  42.3 | caja   4.0 | neto med   4759 | p10    431 | año<0   7.6 | compras  12.4
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  48.5 | caja   8.0 | neto med   6591 | p10     44 | año<0   9.8 | compras  13.1 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 79.5 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  48.5 | caja   8.8 | neto med   6573 | p10   -196 | año<0  10.6 | compras  13.0 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 79.9 %
+FN 2c a $141,99 en todas                         p44  48.5 | caja  28.2 | neto med   5089 | p10   -994 | año<0  29.9 | compras  11.0 | vs $97 [+-+--] vs $67,90 [+-+--] | P(neto>base97) 58.0 %
+FN 2c cargo 3,5 % al cobrar                      p44  48.5 | caja   8.0 | neto med   6324 | p10    -13 | año<0  10.2 | compras  13.1 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 78.0 %
+FN 2c reparto 80 %                               p44  48.5 | caja   8.1 | neto med   5361 | p10   -238 | año<0  11.5 | compras  13.1 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 64.6 %
+FN 2c sin promo + cargo 3,5 %                    p44  48.5 | caja   8.8 | neto med   6306 | p10   -253 | año<0  11.2 | compras  13.0 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 78.3 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  48.5 | caja   9.3 | neto med   5127 | p10   -524 | año<0  12.5 | compras  13.0 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 62.3 %
+FN 2c piso blando (descartado el 13-dic)         p44  48.5 | caja   6.8 | neto med   6735 | p10    231 | año<0   8.9 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 84.0 %
+
+===== menos_35 | T2
+BASE $97                                         p44  42.3 | caja  20.6 | neto med   3288 | p10   -970 | año<0  26.3 | compras  14.3
+BASE cupón $67,90                                p44  42.3 | caja   7.1 | neto med   3996 | p10   -416 | año<0  13.2 | compras  15.5
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  47.2 | caja  15.8 | neto med   5751 | p10   -980 | año<0  18.4 | compras  17.6 | vs $97 [+++-+] vs $67,90 [+-+--] | P(neto>base97) 75.9 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  47.2 | caja  17.1 | neto med   5684 | p10   -932 | año<0  19.6 | compras  17.4 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 78.1 %
+FN 2c a $141,99 en todas                         p44  47.0 | caja  44.2 | neto med   1903 | p10   -994 | año<0  46.0 | compras  13.2 | vs $97 [+----] vs $67,90 [+----] | P(neto>base97) 49.1 %
+FN 2c cargo 3,5 % al cobrar                      p44  47.2 | caja  16.2 | neto med   5492 | p10   -980 | año<0  18.7 | compras  17.5 | vs $97 [+++-+] vs $67,90 [+-+--] | P(neto>base97) 74.4 %
+FN 2c reparto 80 %                               p44  47.2 | caja  16.6 | neto med   4599 | p10   -980 | año<0  19.9 | compras  17.5 | vs $97 [+++-+] vs $67,90 [+-+--] | P(neto>base97) 66.5 %
+FN 2c sin promo + cargo 3,5 %                    p44  47.2 | caja  17.2 | neto med   5424 | p10   -947 | año<0  19.7 | compras  17.4 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 76.8 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  47.2 | caja  18.4 | neto med   4308 | p10   -949 | año<0  21.4 | compras  17.3 | vs $97 [+++++] vs $67,90 [+-+--] | P(neto>base97) 66.7 %
+FN 2c piso blando (descartado el 13-dic)         p44  47.2 | caja  15.0 | neto med   6029 | p10   -980 | año<0  16.6 | compras  17.0 | vs $97 [+++-+] vs $67,90 [+-+--] | P(neto>base97) 79.5 %
+
+===== completo | T1
+BASE $97                                         p44  66.9 | caja   0.3 | neto med   8395 | p10   4183 | año<0   0.6 | compras   8.9
+BASE cupón $67,90                                p44  66.9 | caja   0.0 | neto med   8622 | p10   4474 | año<0   0.1 | compras   9.0
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  74.3 | caja   0.2 | neto med  11865 | p10   6396 | año<0   0.3 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 91.9 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  74.3 | caja   0.2 | neto med  11846 | p10   6377 | año<0   0.3 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 91.8 %
+FN 2c a $141,99 en todas                         p44  74.3 | caja   3.0 | neto med  11321 | p10   5366 | año<0   3.2 | compras   8.5 | vs $97 [+-++-] vs $67,90 [+-++-] | P(neto>base97) 85.7 %
+FN 2c cargo 3,5 % al cobrar                      p44  74.3 | caja   0.2 | neto med  11430 | p10   6142 | año<0   0.3 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 89.9 %
+FN 2c reparto 80 %                               p44  74.3 | caja   0.2 | neto med   9895 | p10   5250 | año<0   0.4 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 77.2 %
+FN 2c sin promo + cargo 3,5 %                    p44  74.3 | caja   0.2 | neto med  11411 | p10   6124 | año<0   0.3 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 89.7 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  74.3 | caja   0.2 | neto med   9507 | p10   5022 | año<0   0.4 | compras   8.7 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 72.2 %
+FN 2c piso blando (descartado el 13-dic)         p44  74.3 | caja   0.2 | neto med  12163 | p10   6875 | año<0   0.2 | compras   8.1 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 95.1 %
+
+===== completo | T2
+BASE $97                                         p44  60.2 | caja   3.3 | neto med   6929 | p10   2335 | año<0   4.1 | compras  11.9
+BASE cupón $67,90                                p44  60.2 | caja   0.4 | neto med   7343 | p10   3215 | año<0   0.9 | compras  12.1
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  68.3 | caja   2.1 | neto med  10454 | p10   4726 | año<0   2.3 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 90.2 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  68.3 | caja   2.1 | neto med  10435 | p10   4708 | año<0   2.3 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 90.5 %
+FN 2c a $141,99 en todas                         p44  68.2 | caja  11.8 | neto med   9288 | p10   -942 | año<0  12.0 | compras  11.6 | vs $97 [+-+--] vs $67,90 [+-+--] | P(neto>base97) 76.3 %
+FN 2c cargo 3,5 % al cobrar                      p44  68.3 | caja   2.1 | neto med  10047 | p10   4514 | año<0   2.3 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 88.1 %
+FN 2c reparto 80 %                               p44  68.3 | caja   2.3 | neto med   8614 | p10   3735 | año<0   2.6 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 77.1 %
+FN 2c sin promo + cargo 3,5 %                    p44  68.3 | caja   2.2 | neto med  10027 | p10   4471 | año<0   2.4 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 88.2 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  68.3 | caja   2.4 | neto med   8261 | p10   3543 | año<0   2.8 | compras  12.6 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 73.6 %
+FN 2c piso blando (descartado el 13-dic)         p44  68.3 | caja   1.8 | neto med  10995 | p10   5180 | año<0   1.9 | compras  12.0 | vs $97 [+++++] vs $67,90 [+-++-] | P(neto>base97) 93.4 %
+
+===== cero | T1
+BASE $97                                         p44  14.9 | caja  73.5 | neto med   -970 | p10   -970 | año<0  78.8 | compras  13.3
+BASE cupón $67,90                                p44  14.9 | caja  56.8 | neto med   -951 | p10   -951 | año<0  65.9 | compras  17.2
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  17.3 | caja  69.4 | neto med   -980 | p10   -984 | año<0  74.5 | compras  16.6 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 31.7 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  17.3 | caja  70.2 | neto med   -962 | p10  -1000 | año<0  75.1 | compras  16.3 | vs $97 [+++-+] vs $67,90 [+----] | P(neto>base97) 42.6 %
+FN 2c a $141,99 en todas                         p44  17.2 | caja  87.2 | neto med   -994 | p10   -994 | año<0  88.6 | compras   9.9 | vs $97 [+----] vs $67,90 [+----] | P(neto>base97) 16.3 %
+FN 2c cargo 3,5 % al cobrar                      p44  17.3 | caja  70.2 | neto med   -980 | p10   -984 | año<0  75.4 | compras  16.5 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 30.2 %
+FN 2c reparto 80 %                               p44  17.3 | caja  72.0 | neto med   -980 | p10   -984 | año<0  77.3 | compras  16.3 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 27.9 %
+FN 2c sin promo + cargo 3,5 %                    p44  17.3 | caja  70.8 | neto med   -955 | p10  -1000 | año<0  75.9 | compras  16.3 | vs $97 [+++-+] vs $67,90 [+----] | P(neto>base97) 42.7 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  17.3 | caja  72.9 | neto med   -960 | p10  -1000 | año<0  78.1 | compras  16.0 | vs $97 [+++-+] vs $67,90 [+----] | P(neto>base97) 40.2 %
+FN 2c piso blando (descartado el 13-dic)         p44  17.3 | caja  68.5 | neto med   -980 | p10   -984 | año<0  73.3 | compras  16.6 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 32.4 %
+
+===== cero | T2
+BASE $97                                         p44  19.5 | caja  76.0 | neto med   -970 | p10   -970 | año<0  80.3 | compras  14.4
+BASE cupón $67,90                                p44  19.5 | caja  60.5 | neto med   -951 | p10   -951 | año<0  68.9 | compras  19.1
+FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   p44  25.0 | caja  70.2 | neto med   -980 | p10   -984 | año<0  73.7 | compras  18.6 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 35.4 %
+FN 2c sin promo ($84,99 / reset 82,99)           p44  25.0 | caja  70.5 | neto med   -980 | p10  -1000 | año<0  73.9 | compras  18.4 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 43.7 %
+FN 2c a $141,99 en todas                         p44  23.3 | caja  87.4 | neto med   -994 | p10   -994 | año<0  89.4 | compras  10.8 | vs $97 [+----] vs $67,90 [+----] | P(neto>base97) 18.5 %
+FN 2c cargo 3,5 % al cobrar                      p44  25.0 | caja  70.8 | neto med   -980 | p10   -984 | año<0  74.2 | compras  18.5 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 36.5 %
+FN 2c reparto 80 %                               p44  25.0 | caja  72.2 | neto med   -980 | p10   -984 | año<0  76.6 | compras  18.1 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 33.8 %
+FN 2c sin promo + cargo 3,5 %                    p44  25.0 | caja  71.3 | neto med   -967 | p10  -1000 | año<0  74.5 | compras  18.2 | vs $97 [+++-+] vs $67,90 [+----] | P(neto>base97) 43.6 %
+FN 2c sin promo + cargo 3,5 % + reparto 80 %     p44  25.0 | caja  72.8 | neto med   -974 | p10  -1000 | año<0  77.1 | compras  17.8 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 40.4 %
+FN 2c piso blando (descartado el 13-dic)         p44  25.0 | caja  68.5 | neto med   -980 | p10   -984 | año<0  72.0 | compras  18.6 | vs $97 [++--+] vs $67,90 [+----] | P(neto>base97) 36.8 %
+
+Leyenda de los flags: orden p44, caja agotada, neto mediano, neto p10, año en pérdida; + mejor que la base, - peor, = igual.
+
+RESUMEN −35 % (T1 / T2): flags contra la base a $97 y con cupón
+  FN 2c publicado ($74,99 x2; 84,99/82,99; 95 %)   $97: +++++ / +++-+   $67,90: +-+-- / +-+--
+  FN 2c sin promo ($84,99 / reset 82,99)           $97: +++++ / +++++   $67,90: +-+-- / +-+--
+  FN 2c a $141,99 en todas                         $97: +-+-- / +----   $67,90: +-+-- / +----
+  FN 2c cargo 3,5 % al cobrar                      $97: +++++ / +++-+   $67,90: +-+-- / +-+--
+  FN 2c reparto 80 %                               $97: +++++ / +++-+   $67,90: +-+-- / +-+--
+  FN 2c sin promo + cargo 3,5 %                    $97: +++++ / +++++   $67,90: +-+-- / +-+--
+  FN 2c sin promo + cargo 3,5 % + reparto 80 %     $97: +++++ / +++++   $67,90: +-+-- / +-+--
+  FN 2c piso blando (descartado el 13-dic)         $97: +++++ / +++-+   $67,90: +-+-- / +-+--

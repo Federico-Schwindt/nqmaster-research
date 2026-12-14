@@ -1,0 +1,4 @@
+tests Background + Ingest con el arreglo: OK
+h01 con el arreglo:
+2) con la base llena: {'streak': 4, 'error': 'SIM-1_20261209.jsonl: OperationalError: database or disk is full'}
+   alertas de lectura: {'ingesta_parada': ('error', 'El panel dejó de leer NinjaTrader')}

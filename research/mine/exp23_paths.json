@@ -1,0 +1,171 @@
+{
+ "seconds": {
+  "base_comun": 4.2,
+  "U": 1.7,
+  "Q": 1.6,
+  "C": 1.2,
+  "total": 9.5
+ },
+ "mapping": {
+  "CAM3": "PIVOT_FADE#365",
+  "ICT": "ICT",
+  "LON": "LON",
+  "ON07": "ON07",
+  "ORFAIL": "OR_FAIL#142",
+  "RV11": "RVOL_DRIVE#4226",
+  "SO04": "CLOCK_ANCHOR#1527"
+ },
+ "mapping_refs": {
+  "CAM3": [
+   "research/mine/six_build.py:9",
+   "research/mine/six_oos.py:11",
+   "research/mine/exp08_monitor.py:11",
+   "research/mine/ddlab.py:25",
+   "NQMaster.cs:792"
+  ],
+  "ICT": [
+   "research/mine/wrq_port.py:14",
+   "NQMaster.cs:768"
+  ],
+  "LON": [
+   "research/mine/wrq_port.py:15",
+   "NQMaster.cs:767"
+  ],
+  "ON07": [
+   "research/mine/wrq_port.py:14",
+   "NQMaster.cs:772"
+  ],
+  "ORFAIL": [
+   "research/mine/six_build.py:9",
+   "research/mine/six_oos.py:11",
+   "research/mine/exp08_monitor.py:11",
+   "research/mine/ddlab.py:25",
+   "NQMaster.cs:791"
+  ],
+  "RV11": [
+   "research/mine/six_build.py:8",
+   "research/mine/six_oos.py:10",
+   "research/mine/exp08_monitor.py:11",
+   "research/mine/ddlab.py:25",
+   "NQMaster.cs:789"
+  ],
+  "SO04": [
+   "research/mine/six_build.py:8",
+   "research/mine/six_oos.py:10",
+   "research/mine/exp08_monitor.py:11",
+   "research/mine/ddlab.py:25",
+   "NQMaster.cs:787"
+  ]
+ },
+ "mapping_all": {
+  "CLOCK_ANCHOR#1527": "SO04",
+  "CPI09": "CPI09",
+  "CRT11": "CRT11",
+  "ICT": "ICT",
+  "LATE15": "LATE15",
+  "LF0430": "LF0430",
+  "LF06": "LF06",
+  "LON": "LON",
+  "MOM1030": "MOM1030",
+  "MOM11": "MOM11",
+  "MOM13": "MOM13",
+  "MSEQ": "MSEQ",
+  "MSEQS": "MSEQS",
+  "NF05": "NF05",
+  "ON07": "ON07",
+  "ORB60": "ORB60",
+  "ORB90": "ORB90",
+  "OR_FAIL#142": "ORFAIL",
+  "PIVOT_FADE#365": "CAM3",
+  "REV06": "REV06",
+  "RVOL_DRIVE#4226": "RV11",
+  "VOLB": "VOLB",
+  "VW13": "VW13",
+  "VW13b": "VW13"
+ },
+ "sets": {
+  "U": [
+   "CLOCK_ANCHOR#1527",
+   "CPI09",
+   "CRT11",
+   "ICT",
+   "LATE15",
+   "LF0430",
+   "LF06",
+   "LON",
+   "MOM1030",
+   "MOM11",
+   "MOM13",
+   "MSEQ",
+   "MSEQS",
+   "NF05",
+   "ON07",
+   "ORB60",
+   "ORB90",
+   "OR_FAIL#142",
+   "PIVOT_FADE#365",
+   "REV06",
+   "RVOL_DRIVE#4226",
+   "VOLB",
+   "VW13",
+   "VW13b"
+  ],
+  "Q": [
+   "CPI09",
+   "CRT11",
+   "LATE15",
+   "LF0430",
+   "LF06",
+   "MOM1030",
+   "MOM11",
+   "MOM13",
+   "MSEQ",
+   "MSEQS",
+   "NF05",
+   "ORB60",
+   "ORB90",
+   "REV06",
+   "VOLB",
+   "VW13",
+   "VW13b"
+  ],
+  "C": [
+   "CLOCK_ANCHOR#1527",
+   "ICT",
+   "LON",
+   "ON07",
+   "OR_FAIL#142",
+   "PIVOT_FADE#365",
+   "RVOL_DRIVE#4226"
+  ]
+ },
+ "R1": {
+  "ok": true,
+  "max_dif": 0.0,
+  "caps": [
+   0,
+   150,
+   300
+  ],
+  "days_equal": true,
+  "n_days": 1638
+ },
+ "R3": {
+  "ok": true,
+  "n_U": 8289,
+  "n_Q": 6564,
+  "n_C": 1959,
+  "shared_QC": 0,
+  "changed_by_conflict_filter": 236,
+  "only_in_QC": 235,
+  "only_in_U": 1,
+  "path_identity_max_dif": 4.547473508864641e-13
+ },
+ "D1_informativo": {
+  "filtered_ops": 6566,
+  "ultrawr_ops": 6825,
+  "only_filtered": 18,
+  "only_ultrawr": 277,
+  "w_differs": 35
+ }
+}

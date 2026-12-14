@@ -272,6 +272,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			PullbackMaxRet = 0.44; StopCapAtr = 0.35; OrbPriorCloseAtr = 0.10; VolbBreakEven = true; MomAgreement = true; VolbTrendLastEntry = 1047; MinStopAtr = 0.10;
 			UseContextRules = true; UseConfluence = true; IctMultiplier = 1; Vw13Wide = true; Cpi09Multiplier = 4; Mom1030Multiplier = 4;
 		}
+		private bool LucidFlexPreset() { return PropPreset == NQMasterPropPreset.Lucid25K || PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K; }
 		private void ApplyPreset()
 		{
 			payoutHint = "";
@@ -299,9 +300,12 @@ namespace NinjaTrader.NinjaScript.Strategies
 			switch (PropPreset)
 			{
 				case NQMasterPropPreset.Lucid25K:
-					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 50;
-					if (ev) { EvalTarget = 1250; EvalProfitStop = 560; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
-					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1500; MaxOpenContracts = 10; FundedProfitStop = 0; }
+					// Flex 25K as sold since 2026-10: 40 % consistency by default (the 50 % one is a paid add-on) -> profit stop 450 = 0.9 x 40 % x 1,250.
+					// The stop acts when a minute closes, so a cut day can still end above 500 (12.8 / 17.3 % of the cut days in experiment 18, already inside its
+					// figures); the target then grows to best day / 0.4. docs/experimentos/18_reglas_nuevas.md. With the 50 % add-on: LucidConsistencyPct 50.
+					StartBalance = 25000; PropTrailingDD = 1000; ConsistencyPct = 40;
+					if (ev) { EvalTarget = 1250; EvalProfitStop = 450; EvalRiskCapCushion = 0; MaxOpenContracts = 20; }
+					else { EvalTarget = 0; RiskCapPerContract = 150; FundedRiskCapCushion = 500; FundedPayoutAt = 1000; MaxOpenContracts = 10; FundedProfitStop = 0; }	// payout at 1,000 (was 1,500): docs/experimentos/12_cobro_rapido.md, first payout sooner with a $1,000 bankroll
 					payoutHint = string.Format("ganancia >= ${0:0} y 5 d\u00edas >= $100 en el ciclo -> pedir min($1.000, 50% de la ganancia)", FundedPayoutAt);
 					break;
 				case NQMasterPropPreset.Lucid50K:
@@ -354,6 +358,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 					payoutHint = string.Format("ganancia >= ${0:0} -> pedir el retiro y dejar ${1:0} de ganancia en la cuenta (es el colch\u00f3n)", FundedPayoutAt, Math.Max(0, FundedPayoutAt - 500));
 					break;
 			}
+			// the account as bought (2026-12-12): Lucid sells the Flex with 40 % consistency by default and 50 % as a paid add-on, and the switch above writes
+			// ConsistencyPct / EvalProfitStop on every enable and phase change, so a figure typed there does not stay. A declared figure replaces the preset's
+			// and moves the eval profit stop with it: 0.9 x consistency x target, the rule behind 450 / 1,350 / 4,050. 0 = the preset's figure.
+			if (LucidConsistencyPct > 0 && LucidFlexPreset()) { ConsistencyPct = LucidConsistencyPct; if (ev) EvalProfitStop = Math.Round(0.9 * LucidConsistencyPct / 100.0 * EvalTarget, 1); }
 			if (string.IsNullOrEmpty(payoutHint)) payoutHint = PayoutGeneric();	// FundedNext25K (and any preset without its own text)
 			if (FundedLadderStep > 0 && !ev && FundedStepUpCushion <= 0) PresetPrint("NQMaster | WARNING: the size ladder needs FundedStepUpCushion > 0 (first step); it is OFF");
 			PresetPrint(string.Format("NQMaster | preset {0} ({1}): balance {2:0}, trailing DD {3:0}, eval target {4:0}, profit stop {5:0}, consistency {6:0}%, risk cap {7:0} below cushion {8:0}, max open contracts {9}, MOM1030/CPI09 x{10}",
@@ -427,8 +435,125 @@ namespace NinjaTrader.NinjaScript.Strategies
 		{
 			Print(msg);
 			if (State != State.Realtime) return;
-			LogFile(msg);
+			LogFile(msg); Tele("warn", "\"id\":" + Js(id) + ",\"msg\":" + Js(msg));
 			try { Alert(id, Priority.High, msg, NinjaTrader.Core.Globals.InstallDir + @"\sounds\Alert1.wav", 60, Brushes.Red, Brushes.White); } catch { }
+		}
+		// ---- panel telemetry (2026-12-12): one JSON object per line in Documents\NinjaTrader 8\nqmaster_telemetry\<account>_<yyyyMMdd>.jsonl,
+		// read by the local panel (nqpanel/). Output only and live only: nothing here reads a file back, changes a variable the strategy
+		// trades on or touches an order, and an I/O error is swallowed. Times: "t" = UTC clock of this PC, "bar" = bar time of the chart.
+		// Review 2026-12-12 (b): "pos" is the ACCOUNT position and "spos" the strategy's own (they differ while the strategy waits to get flat after
+		// a start, or on a desync); "un" is the open P&L the drawdown engine uses, refreshed every bar while a position is open; "qty" is the size the
+		// next normal entry would take (Qty()), "q_mom1030" / "q_cpi09" the size of the two high-win-rate modules; a trade whose entry is older than
+		// the go-live moment is flagged "hist" (a virtual position from the loaded history: it never reached the account). All instances in this
+		// NinjaTrader process append under one lock, and an account name is cleaned of the characters a file name cannot hold.
+		// Review 2026-12-12 (c): with StartBehavior WaitUntilFlat (or WaitUntilFlatSynchronizeAccount) the strategy stays virtual until its own position has been flat once in real
+		// time, and an entry taken in that phase is virtual too -> "hist" covers every trade and fill entered before the first flat moment in
+		// real time. "q_mom1030" / "q_cpi09" are 0 while the module is off and the normal size while the x-size is not allowed
+		// (noBoost), as the entry code does. The balance is part of the snapshot key: the cash of a closed trade can arrive a bar late.
+		// Review 2026-12-13 (r3): "hist" no longer compares clocks (the execution time against the PC clock). Each entry execution filled in real
+		// time is remembered with the phase it filled in (teleVirt: still waiting to get flat), and the closed trade looks its own entry up; a trade
+		// with no remembered entry was entered in the loaded history. What NinjaTrader does with an entry order that was already working when the
+		// strategy first got flat is not documented: the panel cross-checks every trade against the account position ("pos") it saw meanwhile.
+		// Review 2026-12-13 (r4): the virtual phase also ends when the strategy position crosses flat in one execution (NinjaTrader help, "Syncing
+		// account positions": "until the Strategy Position reaches or crosses a flat state"), and every execution is remembered, exits too: an
+		// overfilled exit opens a position of its own, and its trade has that exit as the entry (before, that trade read as virtual and the panel
+		// left its real result out).
+		private DateTime teleStateAt = DateTime.MinValue; private bool teleVirt = true; private string teleStateKey = "";
+		private MarketPosition teleStartMp = MarketPosition.Flat;
+		private readonly Dictionary<string, bool> teleEntryHist = new Dictionary<string, bool>();	// one small entry per live fill; a strategy instance lives days, not years
+		private static readonly object teleLock = new object();
+		private static string TeleName(string s)
+		{
+			if (string.IsNullOrEmpty(s)) return "acct";
+			char[] bad = Path.GetInvalidFileNameChars(); StringBuilder b = new StringBuilder(s.Length);
+			foreach (char c in s) b.Append(Array.IndexOf(bad, c) >= 0 ? '_' : c);
+			return b.ToString();
+		}
+		private static string Js(string s)
+		{
+			if (s == null) return "null";
+			StringBuilder b = new StringBuilder(s.Length + 8); b.Append('"');
+			foreach (char c in s) { if (c == '"' || c == '\\') { b.Append('\\'); b.Append(c); } else if (c < ' ') b.Append(' '); else b.Append(c); }
+			b.Append('"'); return b.ToString();
+		}
+		private static string Jn(double v) { return double.IsNaN(v) || double.IsInfinity(v) ? "null" : v.ToString("0.##", CultureInfo.InvariantCulture); }
+		private void Tele(string ev, string body)
+		{
+			if (!PanelTelemetry || State != State.Realtime) return;
+			try
+			{
+				string dir = Path.Combine(Core.Globals.UserDataDir, "nqmaster_telemetry"); Directory.CreateDirectory(dir);
+				string acct = Account != null ? Account.Name : "acct"; DateTime now = DateTime.Now;
+				string line = "{\"t\":\"" + now.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) + "Z\",\"ev\":\"" + ev + "\",\"acct\":" + Js(acct)
+					+ ",\"bar\":\"" + Times[0][0].ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "\"" + (string.IsNullOrEmpty(body) ? "" : "," + body) + "}" + Environment.NewLine;
+				lock (teleLock) { File.AppendAllText(Path.Combine(dir, TeleName(acct) + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".jsonl"), line); }
+			}
+			catch { }
+		}
+		// account snapshot: when the position, the size, the pause file, the phase or the status changes, at least every 5 minutes (it is the
+		// heartbeat) and every bar while a position is open (the open P&L moves the cushion the panel shows)
+		private void TeleState()
+		{
+			if (!PanelTelemetry || State != State.Realtime) return;
+			try
+			{
+				int spos = SignedQty(Position), pos = spos, q = Contracts, q10 = 0, q9 = 0;
+				try { pos = SignedQty(PositionAccount); } catch { }
+				try { q = Qty(); q10 = TeleHwQty("MOM1030", Mom1030Multiplier, q); q9 = TeleHwQty("CPI09", Cpi09Multiplier, q); } catch { }
+				bool paused = PauseActive();
+				double eq = PropMode != NQMasterPropMode.Off ? PropEquity() : AcctCash(), un = 0;
+				string key = pos + "|" + spos + "|" + q + "|" + q10 + "|" + q9 + "|" + paused + "|" + PropMode + "|" + status + "|" + Jn(Math.Round(eq)); DateTime now = DateTime.Now;
+				if (key == teleStateKey && (now - teleStateAt).TotalSeconds < (pos != 0 || spos != 0 ? 55 : 300)) return;
+				teleStateKey = key; teleStateAt = now;
+				// same open P&L as the daily-stop engine: the strategy's own position on Sim / Playback (the balance there is built from its trades), the account's elsewhere
+				try { un = SimAccount ? (spos == 0 ? 0 : Position.GetUnrealizedProfitLoss(PerformanceUnit.Currency, Closes[0][0])) : Account.Get(AccountItem.UnrealizedProfitLoss, Currency.UsDollar); } catch { }
+				Tele("state", string.Format(CultureInfo.InvariantCulture, "\"eq\":{0},\"un\":{1},\"start\":{2},\"thr\":{3},\"peak\":{4},\"day0\":{5},\"best\":{6},\"mode\":\"{7}\",\"preset\":\"{8}\",\"profile\":\"{9}\",\"pos\":{10},\"paused\":{11},\"status\":{12},\"target\":{13},\"payout_at\":{14},\"dd\":{15},\"contracts\":{16},\"sim\":{17},\"spos\":{18},\"qty\":{19},\"q_mom1030\":{20},\"q_cpi09\":{21}",
+					Jn(eq), Jn(un), Jn(StartBalance), Jn(propThr), Jn(propPeak), Jn(propDayStart), Jn(propBestDay), PropMode, PropPreset, Profile, pos, paused ? "true" : "false", Js(status),
+					Jn(EvalTarget), Jn(FundedPayoutAt), Jn(PropTrailingDD), Contracts, SimAccount ? "true" : "false", spos, q, q10, q9));
+			}
+			catch { }
+		}
+		// size the panel should show for a high-win-rate module: 0 while the module is off today (gate, fallback, profile), the normal size while
+		// the bigger size is not allowed, else the multiplied size. Read only.
+		private int TeleHwQty(string sig, int mult, int q)
+		{
+			Mod m = BySig(sig);
+			if (m == null || !m.On) return 0;
+			int h = HwQty(mult);
+			return noBoost || h <= q ? q : h;
+		}
+		// the strategy's own position reached or crossed flat in real time: from here on its entries reach the account (WaitUntilFlat keeps it virtual until then)
+		private void TeleFlat(MarketPosition mp)
+		{
+			if (!PanelTelemetry || State != State.Realtime) return;
+			if (mp != teleStartMp) teleVirt = false;	// flat, or the other side: a reversal in one execution never reports Flat (r4)
+		}
+		// an execution filled in real time (an entry, or an exit that may open a position, see above): remember whether the strategy was still
+		// virtual (the closed trade reads it back, see TeleTrade)
+		private void TeleEntry(Execution e)
+		{
+			if (!PanelTelemetry || State != State.Realtime || e == null) return;
+			try { string k = TeleKey(e); if (!teleEntryHist.ContainsKey(k)) teleEntryHist[k] = teleVirt; } catch { }	// the first execution of a key decides: a later one with the same name and time cannot turn a virtual trade real (r5)
+		}
+		private static string TeleKey(Execution e) { return (e.Name ?? "") + "|" + e.Time.Ticks.ToString(CultureInfo.InvariantCulture); }
+		// true = this trade never reached the account. Its own entry execution decides (every partial fill is an execution of its own); an entry
+		// that was never seen in real time was filled in the loaded history
+		private bool TeleVirtual(Execution entry)
+		{
+			bool h;
+			return !teleEntryHist.TryGetValue(TeleKey(entry), out h) || h;
+		}
+		private void TeleTrade(Trade t)
+		{
+			if (!PanelTelemetry || State != State.Realtime || t == null || t.Entry == null || t.Exit == null) return;
+			try
+			{
+				Tele("trade", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"in_px\":{3},\"out_px\":{4},\"pnl\":{5},\"comm\":{6},\"in_et\":\"{7}\",\"out_et\":\"{8}\",\"exit\":{9},\"hist\":{10}",
+					Js(t.Entry.Name), t.Entry.MarketPosition == MarketPosition.Long ? 1 : -1, t.Quantity, Jn(t.Entry.Price), Jn(t.Exit.Price), Jn(t.ProfitCurrency), Jn(t.Commission),
+					ToEt(t.Entry.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), ToEt(t.Exit.Time).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), Js(t.Exit.Name),
+					TeleVirtual(t.Entry) ? "true" : "false"));
+			}
+			catch { }
 		}
 		private void NewsListCheck()
 		{
@@ -474,14 +599,14 @@ namespace NinjaTrader.NinjaScript.Strategies
 				FomcDates = "2024-01-31,2024-03-20,2024-05-01,2024-06-12,2024-07-31,2024-09-18,2024-11-07,2024-12-18,2025-01-29,2025-03-19,2025-05-07,2025-06-18,2025-07-30,2025-09-17,2025-10-29,2025-12-10,2026-01-28,2026-03-18,2026-04-29,2026-06-17,2026-07-29,2026-09-16,2026-10-28,2026-12-09";
 				StartBalance = 50000; EvalTarget = 0; MaxDrawdown = 0; DrawdownBuffer = 250; DailyLossLimit = 0; DailyLossPerContract = 0; MinAtrPoints = 150;
 				EvalMode = false; EvalStartDate = "2026-10-05"; EvalLateDay = 12; EvalLateGoal = 2000; EvalLateContracts = 3; EvalLateMinCushion = 0;
-				PauseFile = "pause_trading.txt"; ShowDashboard = true; PrintLog = true;
+				PauseFile = "pause_trading.txt"; ShowDashboard = true; PrintLog = true; PanelTelemetry = true;
 				EdgeMonitor = true; EdgeMonitorPause = false; EdgeMonitorStart = "2026-10-05"; EdgeK = 0; EdgeH = 0; EdgeAlarmFallback = true; EdgeFallbackDays = 252; EdgeFallbackOff = "";
 				PropMode = NQMasterPropMode.Off; PropTrailingDD = 2000; EvalCushionFull = 0; EvalDailyStop = 0; FundedCushionSafe = 0; FundedPayoutAt = 5000; FundedHighFull = true; FundedCushionFull = 0;
 				PropPeakOverride = 0; PropThresholdOverride = 0; AtrStartMax = 0; ConsistencyPct = 50; EvalBestDaySoFar = 0; EvalProfitStop = 1400; EvalSafeSet = NQMasterSafeSet.Estable; FundedProfitStop = 0; FundedStepUpCushion = 0; FundedStepUpContracts = 2; FundedLadderStep = 0; FundedLadderMax = 4;
 				OrbPriorCloseAtr = 0.10; VolbBreakEven = true; MomAgreement = true; VolbTrendLastEntry = 1047; VolbReArm = false; NewsBlackout = false; NewsTimes = "";
 				MinStopAtr = 0.10; RiskCapPerContract = 300; EvalRiskCapCushion = 1200; FundedRiskCapCushion = 2000;
 				WarmupDays = 15;
-				PropPreset = NQMasterPropPreset.Manual; CycleSim = true; EvalPrice = 0; ActivationFee = 0;
+				PropPreset = NQMasterPropPreset.Manual; CycleSim = true; EvalPrice = 0; ActivationFee = 0; LucidConsistencyPct = 0;
 				AccountSyncGuard = true; SkipShortSessions = true; MaxOpenContracts = 20; RollGuard = true; LogToFile = true; ModuleHealthReport = true; DisableModules = ""; InactivityAlarm = true; CrossAccountGuard = true; HedgeGroup = "";
 				UseOrderFlowBoost = false; OrderFlowCvdMin = 0.015; OrderFlowBoost = 2; OrderFlowStack = false;
 				FillSeries = NQMasterFillSeries.Off; TraceOrdersLog = false;
@@ -580,7 +705,16 @@ namespace NinjaTrader.NinjaScript.Strategies
 				if (atrCount < AtrMin || rthDaysSeen < WarmupDays) Warn("nqm_warmup", string.Format("NQMaster | WARNING: only {0} RTH days loaded, the warm-up needs {1}: modules stay idle until then (set Days to load >= 45).", rthDaysSeen, WarmupDays));
 				rollHalt = RollDue(); if (rollHalt) Warn("nqm_roll", "NQMaster | ROLL DATE reached for " + Instrument.FullName + ": no new entries. Move the strategy to the next contract (same settings).");
 				ClockCheck();	// patch_clock_check.py: the first live session started in history, where Warn only prints
+				if (PropMode == NQMasterPropMode.Eval && LucidConsistencyPct <= 0 && (PropPreset == NQMasterPropPreset.Lucid50K || PropPreset == NQMasterPropPreset.Lucid150K))
+					Warn("nqm_cons", "NQMaster | WARNING: this preset assumes the 50 % consistency add-on. Lucid sells the Flex with 40 % by default: without the add-on set 'Lucid Flex: consistencia de la cuenta comprada' to 40 (to 50 to confirm the add-on and silence this).");
 				Log(string.Format("LIVE on {0} | profile {1} | contracts {2} | prop {3} | max open contracts {4} | account sync guard {5} | IgnoreOverfill {6}", Instrument.FullName, Profile, Contracts, PropMode, MaxOpenContracts, AccountSyncGuard ? "on" : "off", IgnoreOverfill));
+				bool waitFlat = StartBehavior.ToString().StartsWith("WaitUntilFlat");	// WaitUntilFlat and WaitUntilFlatSynchronizeAccount
+				teleVirt = waitFlat && Position.MarketPosition != MarketPosition.Flat;	// panel telemetry: with a position carried from the loaded history the strategy stays virtual until it has been flat once
+				teleStartMp = Position.MarketPosition;	// panel telemetry: while virtual the position can only grow or shrink on this side; any other value means it reached or crossed flat
+				if (!waitFlat)
+					Warn("nqm_startbeh", string.Format("NQMaster | WARNING: Start behavior is {0}, not 'Wait until flat' (the default). With a position carried from the loaded history its orders go to the account at once, whatever the account holds, and the panel marks that trade as virtual.", StartBehavior));
+				Tele("start", string.Format(CultureInfo.InvariantCulture, "\"instrument\":{0},\"profile\":\"{1}\",\"contracts\":{2},\"mode\":\"{3}\",\"preset\":\"{4}\",\"start\":{5},\"dd\":{6},\"target\":{7},\"payout_at\":{8},\"sim\":{9}",
+					Js(Instrument.FullName), Profile, Contracts, PropMode, PropPreset, Jn(StartBalance), Jn(PropTrailingDD), Jn(EvalTarget), Jn(FundedPayoutAt), SimAccount ? "true" : "false"));
 				wentLive = true; PrintModuleReport("loaded history");
 			}
 			else if (State == State.Terminated)
@@ -2440,6 +2574,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			if (m != null)
 			{
 				if (execution.Order.Filled <= 0) return;
+				TeleEntry(execution);	// panel telemetry only
 				bool first = !m.InTrade;
 				m.InTrade = true; m.EntryPx = execution.Order.AverageFillPrice; m.OpenQty += quantity;
 				if (first)
@@ -2468,8 +2603,10 @@ namespace NinjaTrader.NinjaScript.Strategies
 				}
 				PlaceBrackets(m);
 				Log(string.Format("{0} filled @ {1}", m.Sig, Fmt(m.EntryPx)));
+				Tele("fill", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"dir\":{1},\"qty\":{2},\"px\":{3},\"hist\":{4}", Js(m.Sig), m.Dir, quantity, Jn(m.EntryPx), teleVirt ? "true" : "false"));
 				return;
 			}
+			TeleEntry(execution);	// panel telemetry only: an overfilled exit opens a position and is the entry of that trade (r4)
 			Mod exitMod = BySig(execution.Order.FromEntrySignal);
 			if (exitMod != null)
 			{
@@ -2477,6 +2614,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				{ Warn("nqm_overfill", string.Format("NQMaster | OVERFILL {0}: {1} x{2} with {3} lots open (modules: {4}) -> flattening this instrument (a reverse position would have no stop)", exitMod.Sig, execution.Order.Name, quantity, exitMod.OpenQty, OwnerList())); hedgeFlat = true; hedgeWhy = "overfill"; }
 				exitMod.OpenQty = Math.Max(0, exitMod.OpenQty - quantity); if (exitMod.OpenQty == 0) { exitMod.InTrade = false; CancelBrackets(exitMod); ExitDone(exitMod); }	// the sibling bracket, if NinjaTrader did not cancel it
 				Log(string.Format("{0} exit fill: {1} x{2} @ {3}{4}", exitMod.Sig, execution.Order.Name, quantity, Fmt(price), State == State.Realtime ? string.Format(" | account cash {0:0}", AcctCash()) : ""));
+				Tele("exit", string.Format(CultureInfo.InvariantCulture, "\"sig\":{0},\"name\":{1},\"qty\":{2},\"px\":{3}", Js(exitMod.Sig), Js(execution.Order.Name), quantity, Jn(price)));
 				// research/mine/reentry_lab.py (2026-10-17): VOLB 2R re-armed once after a stop-out (not after the break-even stop), same levels, either
 				// side, before 15:00: 181 trades 2020-26, PF 1.52 / 1.32 (T1 / T2), +$58 per month per contract, Sharpe up in both periods, but max DD +6%
 				// (protocol limit +5%) -> opt-in only (VolbReArm)
@@ -2490,6 +2628,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		protected override void OnPositionUpdate(NinjaTrader.Cbi.Position position, double averagePrice, int quantity, MarketPosition marketPosition)
 		{
 			CrossAccountPublish();	// patch_live_safety.py v2: the strategy position just changed (it returns at once outside live / without the guard)
+			TeleFlat(marketPosition);	// panel telemetry: first flat moment in real time
 			if (propLive && State == State.Realtime && marketPosition == MarketPosition.Flat) propSaveDue = true;	// saved on the next bar, once the account cash has the trade
 		}
 
@@ -2501,6 +2640,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 				double pnl = SystemPerformance.AllTrades[i].ProfitCurrency;
 				totalTrades++; netPnl += pnl;
 				StatTrade(pnl, SystemPerformance.AllTrades[i].Commission, Times[0][0]);
+				TeleTrade(SystemPerformance.AllTrades[i]);
 				if (pnl > 0) { totalWins++; grossWin += pnl; } else grossLoss -= pnl;
 				if (netPnl > eqPeak) eqPeak = netPnl;
 			}
@@ -2659,7 +2799,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		{
 			string line = string.Format("{0} | NQM | {1}", Times[0][0].ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), m);
 			if (PrintLog) Print(line);
-			LogFile(line);
+			LogFile(line); Tele("log", "\"msg\":" + Js(m));
 		}
 		// <propcycle> ---- prop-account rules engine (2026-10-21). No NinjaTrader types: tools/propcycle_test feeds the same day paths to
 		// this class and to the research simulators (research/mine/prop_wf.py race(), acct1c_lib.fu_flex / fu_pro, mffu_rapid.fu_m)
@@ -2796,7 +2936,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 			PropCycle p = new PropCycle();
 			switch (PropPreset)
 			{
-				case NQMasterPropPreset.Lucid25K: p.Firm = "Lucid Flex 25K"; p.Model = 0; p.Q = 100; p.Cap1 = p.Cap2 = 1000; p.Fee = 89; break;
+				case NQMasterPropPreset.Lucid25K: p.Firm = "Lucid Flex 25K"; p.Model = 0; p.Q = 100; p.Cap1 = p.Cap2 = 1000; p.Fee = 97; break;	// no daily loss limit, 40 % consistency (list price 2026-12)
 				case NQMasterPropPreset.Lucid50K: p.Firm = "Lucid Flex 50K"; p.Model = 0; p.Q = 150; p.Cap1 = p.Cap2 = 2000; p.Fee = 146; break;
 				case NQMasterPropPreset.Lucid150K: p.Firm = "Lucid Flex 150K"; p.Model = 0; p.Q = 250; p.Cap1 = p.Cap2 = 3000; p.Fee = 285; break;
 				case NQMasterPropPreset.LucidPro25K: p.Firm = "Lucid Pro 25K"; p.Model = 1; p.Cap1 = 1000; p.Cap2 = 1500; p.Fee = 123; break;
@@ -2945,6 +3085,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		private const string DashLine = "────────────────────────────────────────────────";
 		private void UpdateDashboard()
 		{
+			TeleState();
 			if (!ShowDashboard || (State == State.Historical && CurrentBars[0] < Count - 2)) return;
 			Draw.TextFixed(this, "NQM_Dash", DashSystem(), TextPosition.TopRight, Brushes.White, dashFont, Brushes.Transparent, Brushes.Black, 80);
 			string acct = DashAccount();
@@ -3231,6 +3372,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		[NinjaScriptProperty][Display(Name = "Backtest: simular el ciclo (eval, fondeada, retiros, cuentas perdidas, recompra al día siguiente)", Order = 4, GroupName = "01. Perfil y cuenta")] public bool CycleSim { get; set; }
 		[NinjaScriptProperty][Range(0, double.MaxValue)][Display(Name = "Precio pagado por cada eval $ (0 = precio de lista; poné el precio con cupón)", Order = 5, GroupName = "01. Perfil y cuenta")] public double EvalPrice { get; set; }
 		[NinjaScriptProperty][Range(0, double.MaxValue)][Display(Name = "Costo de activación de la fondeada $", Order = 6, GroupName = "01. Perfil y cuenta")] public double ActivationFee { get; set; }
+		[NinjaScriptProperty][Range(0, 100)][Display(Name = "Lucid Flex: consistencia de la cuenta comprada % (0 = la del preset; 40 sin adicional, 50 con el adicional)", Order = 9, GroupName = "01. Perfil y cuenta")] public double LucidConsistencyPct { get; set; }
 		[NinjaScriptProperty][Display(Name = "ORB60 activo", Order = 1, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public bool UseOrb { get; set; }
 		[NinjaScriptProperty][Range(15, 120)][Display(Name = "ORB: minutos del rango (Custom)", Order = 2, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public int OrbRangeMin { get; set; }
 		[NinjaScriptProperty][Range(0.2, 5.0)][Display(Name = "ORB: objetivo en R (Custom)", Order = 3, GroupName = "08. Avanzado: módulos (perfil Custom o apagar)")] public double OrbTargetR { get; set; }
@@ -3308,6 +3450,7 @@ namespace NinjaTrader.NinjaScript.Strategies
 		[Browsable(false)] public double SizeDownDrawdown { get; set; }
 		[Display(Name = "Mostrar el panel", Order = 1, GroupName = "07. Panel")] public bool ShowDashboard { get; set; }
 		[Display(Name = "Imprimir el log en Output", Order = 2, GroupName = "07. Panel")] public bool PrintLog { get; set; }
+		[Display(Name = "Telemetr\u00eda para el panel local (Documentos\\NinjaTrader 8\\nqmaster_telemetry)", Order = 3, GroupName = "07. Panel")] public bool PanelTelemetry { get; set; }
 		[NinjaScriptProperty][Display(Name = "Monitor de borde (compara el rendimiento en vivo con el backtest)", Order = 1, GroupName = "04. Monitor y revisión")] public bool EdgeMonitor { get; set; }
 		[Browsable(false)] public bool EdgeMonitorPause { get; set; }
 		[NinjaScriptProperty][Display(Name = "Monitor: fecha de inicio (yyyy-MM-dd)", Order = 2, GroupName = "04. Monitor y revisión")] public string EdgeMonitorStart { get; set; }

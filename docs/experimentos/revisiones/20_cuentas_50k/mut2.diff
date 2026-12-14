@@ -1,0 +1,5 @@
+diff -r -x __pycache__ -x '*.json' -x '*.npz' base/research/mine/exp20_50k.py mut2/research/mine/exp20_50k.py
+101c101
+<                               (1, 750, 0, Xp, 0), (300, 4), PR, orden=dict(principal=(2, 74.99))))
+---
+>                               (1, 750, 0, Xp, 0), (300, 4), PR, orden=dict(principal=(10 ** 6, 74.99))))

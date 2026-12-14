@@ -1,0 +1,12 @@
+sanity UltraWR rebuilt vs cand16_trades.pkl: 7068 vs 7068, only pickle 0, only rebuilt 0, u differs 0, w differs 0  (6 s)
+ICT/LON/ON07 alone 1398 vs inside UltraR 1330 (all dates): only in UltraR 0, only alone 68, w differs 0
+   only alone by module: {'ICT': 32, 'ON07': 29, 'LON': 7} | only in UltraR: {}
+C (experiment) 1959 vs C' 2022: only C 0, only C' 63; sum u*w C 22727 C' 22862
+mean FIN mix (0,4) C: T1-part 12.58 rest 12.76
+mean FIN mix (0,4) Cp: T1-part 12.61 rest 12.81
+A0    T1 boot: med -35%    8824 = 100.0 % of A0 (need 95) | p10 full   9243 | med zero   -789 (A0   -789) | M2 avg 13.36
+A2    T1 boot: med -35%    6259 =  70.9 % of A0 (need 95) | p10 full   6697 | med zero   -731 (A0   -789) | M2 avg 16.27
+A3    T1 boot: med -35%    6731 =  76.3 % of A0 (need 95) | p10 full   7306 | med zero   -473 (A0   -789) | M2 avg 15.68
+A2p   T1 boot: med -35%    6256 =  70.9 % of A0 (need 95) | p10 full   6697 | med zero   -731 (A0   -789) | M2 avg 16.30
+A3p   T1 boot: med -35%    6715 =  76.1 % of A0 (need 95) | p10 full   7306 | med zero   -473 (A0   -789) | M2 avg 15.69
+A2pp  T1 boot: med -35%    6237 =  70.7 % of A0 (need 95) | p10 full   6225 | med zero   -579 (A0   -789) | M2 avg 16.43

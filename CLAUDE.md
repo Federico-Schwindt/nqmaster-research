@@ -13,6 +13,7 @@ bash tools/nt8_stub/check.sh NQMaster.cs        # chequeo de sintaxis C# 5 contr
 bash tools/run_tests.sh                         # tests (unittest): NQMaster.cs estático + mono, cadena de datos, motores; --rapido sin el SHA de los datos
 python3 tools/propcycle_test/run_test.py        # tras tocar PropCycle: tiene que dar 0 diferencias
 python tools/compress_data.py                   # antes de commitear cualquier archivo > 40 MB
+python3 -m nqpanel demo                         # panel local con datos de demostración (http://127.0.0.1:8766); `python3 -m nqpanel` lee la carpeta real de NinjaTrader
 ```
 
 - Los scripts de `research/mine/` se corren desde su carpeta, los de `research/` desde `research/`. `core.Data("nq_1m.npz")` carga desde `research/data/`.
@@ -40,11 +41,14 @@ NinjaTrader rechaza palabras contextuales como nombre de parámetro (`when`, `va
 
 ## Dónde está cada cosa
 
-- `NQMaster.cs`: la estrategia (perfiles Ultra, WR70Plus, Durable, Custom). También `NQAccountGuard.cs`, `OrderFlowRecorder.cs`, `BarExporterUTC.cs`.
+- `NQMaster.cs`: la estrategia (perfiles Ultra, UltraQ, WR70Plus, Durable, Custom). También `NQAccountGuard.cs`, `OrderFlowRecorder.cs`, `BarExporterUTC.cs`.
 - `docs/ESTADO.md`: estado actual. `docs/guia/INDICE.md`: guía por tema. `docs/historia/`: veredictos por fecha. `RUNBOOK_OPERACION.md`: operación diaria.
 - `.claude/skills/prop-rules/`: reglas de Lucid Flex 150K y MFFU Rapid 50K. `.claude/skills/validacion/`: protocolo de validación.
 - `Conocimiento/`: vault de Obsidian (`00 - MAPA.md`; `Descartado/` lista lo rechazado). `Mapa.canvas` y `.obsidian/` son su vista.
 - `research/`: motor de backtest (numpy + numba). `research/data/`: precios en 1 minuto. `research/mine/`: minería, auditorías, simulación de cuentas.
 - `archive/legacy/`: estrategias viejas y sus guías. `archive/backups/`: copias `*_backup_pre_*.cs`. `archive/patches/`: los `patch_*.py` históricos (README con la última cadena). No se editan.
 - `tests/`: tests con unittest (`bash tools/run_tests.sh`). Huellas de la cadena de datos en `tests/fixtures/`; se regraban solo a propósito (`python3 -m tests.test_data_chain --record`).
+- `nqpanel/`: panel local para la PC de NinjaTrader (FastAPI + SQLite, solo lectura salvo el archivo de pausa). Lee la telemetría que escribe `NQMaster.cs`. Guía: `docs/guia/panel-local.md`. Si cambiás una clave de la telemetría, `tests/test_panel.py` (clase `Contract`) tiene que seguir pasando. Si cambiás el calendario (`BuiltinFomc`, `BuiltinCpi`, `BuiltinNews`) o agregás un módulo, corré `python3 -m nqpanel.build_data` (clase `DayPlan`).
+- `ntmcp/`: servidor MCP entre Claude y NinjaTrader 8. Lee telemetría, posiciones y barras exportadas; opera por la ATI de NT8 (órdenes con vista previa y `confirmar`, cerrar, aplanar, pausar) con los topes de `~/.ntmcp/config.json`, que solo edita Federico; corre tests, verificador y paridad. Nunca opera NQ/MNQ en una cuenta donde corre NQMaster. Guía: `docs/guia/mcp-ninjatrader.md`. `tests/test_ntmcp.py` fija que `lectura.py` no escriba, que no haya red ni shell y las guardas de las órdenes.
+- `binance/`: HELIX, sistema aparte para perpetuos de Binance con capital propio (no es NQMaster). Tiene su `CLAUDE.md`, `README.md` y `PLAN.md`; tests con `cd binance && python -m pytest tests -q`.
 - `claude/global-CLAUDE.md`: instrucciones globales de Federico.

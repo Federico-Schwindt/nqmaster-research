@@ -1,0 +1,42 @@
+MI IMPLEMENTACIÓN (con la condición de ganancia del ciclo en Lucid) contra el motor, día por día: {"celdas": 24, "caminos": 24000, "dias": 6048000, "dif_cobros": 0, "dif_compras": 0, "max_dif_cobro": 0.0}
+
+LECTURA LITERAL de Lucid Flex (sin 'saldo > el que dejó el último retiro') contra el motor: caminos con alguna diferencia
+   lucid50_2c|completo | T1 {'caminos_con_dif': 290, 'primer_camino': 0, 'primer_dia': 231}
+   base25|completo | T1 {'caminos_con_dif': 412, 'primer_camino': 3, 'primer_dia': 53}
+   lucid50_2c|completo | T2 {'caminos_con_dif': 301, 'primer_camino': 1, 'primer_dia': 163}
+   base25|completo | T2 {'caminos_con_dif': 427, 'primer_camino': 0, 'primer_dia': 180}
+   lucid50_2c|menos_35 | T1 {'caminos_con_dif': 360, 'primer_camino': 0, 'primer_dia': 68}
+   base25|menos_35 | T1 {'caminos_con_dif': 479, 'primer_camino': 0, 'primer_dia': 188}
+   lucid50_2c|menos_35 | T2 {'caminos_con_dif': 223, 'primer_camino': 10, 'primer_dia': 189}
+   base25|menos_35 | T2 {'caminos_con_dif': 409, 'primer_camino': 1, 'primer_dia': 161}
+   lucid50_2c|cero | T1 {'caminos_con_dif': 170, 'primer_camino': 0, 'primer_dia': 232}
+   base25|cero | T1 {'caminos_con_dif': 291, 'primer_camino': 0, 'primer_dia': 221}
+   lucid50_2c|cero | T2 {'caminos_con_dif': 120, 'primer_camino': 10, 'primer_dia': 160}
+   base25|cero | T2 {'caminos_con_dif': 241, 'primer_camino': 11, 'primer_dia': 114}
+
+base25 | menos_35 | T1: camino 0, primer día distinto 188 (fecha 20210120); cuenta fondeada que empieza el día 151
+   motor (con la condición)
+      día 157 RETIRO 1000.00 (cobra 900.00); saldo antes 5782.51, dejó el anterior 0.00 | saldo después 4782.51 | piso 100.0
+      día 167 RETIRO 1000.00 (cobra 900.00); saldo antes 5847.44, dejó el anterior 4782.51 | saldo después 4847.44 | piso 100.0
+      día 188 NO PIDE (saldo 4276.17 <= 4847.44 que dejó el último retiro; días que califican 5) | saldo después 4276.17 | piso 100.0
+      día 189 NO PIDE (saldo 4684.09 <= 4847.44 que dejó el último retiro; días que califican 6) | saldo después 4684.09 | piso 100.0
+      día 190 RETIRO 1000.00 (cobra 900.00); saldo antes 5144.82, dejó el anterior 4847.44 | saldo después 4144.82 | piso 100.0
+      día 196 RETIRO 1000.00 (cobra 900.00); saldo antes 7490.63, dejó el anterior 4144.82 | saldo después 6490.63 | piso 100.0
+   texto del plan (sin la condición)
+      día 157 RETIRO 1000.00 (cobra 900.00); saldo antes 5782.51, dejó el anterior 0.00 | saldo después 4782.51 | piso 100.0
+      día 167 RETIRO 1000.00 (cobra 900.00); saldo antes 5847.44, dejó el anterior 4782.51 | saldo después 4847.44 | piso 100.0
+      día 188 RETIRO 1000.00 (cobra 900.00); saldo antes 4276.17, dejó el anterior 4847.44 | saldo después 3276.17 | piso 100.0
+      día 194 RETIRO 1000.00 (cobra 900.00); saldo antes 5815.51, dejó el anterior 3276.17 | saldo después 4815.51 | piso 100.0
+
+lucid50_2c | menos_35 | T1: camino 0, primer día distinto 68 (fecha 20211216); cuenta fondeada que empieza el día 50
+   motor (con la condición)
+      día 59 RETIRO 1632.82 (cobra 1469.54); saldo antes 3265.65, dejó el anterior 0.00 | saldo después 1632.82 | piso 100.0
+      día 68 NO PIDE (saldo 1062.15 <= 1632.82 que dejó el último retiro; días que califican 5) | saldo después 1062.15 | piso 100.0
+      día 69 NO PIDE (saldo 1458.59 <= 1632.82 que dejó el último retiro; días que califican 6) | saldo después 1458.59 | piso 100.0
+      día 74 NO PIDE (saldo 1476.22 <= 1632.82 que dejó el último retiro; días que califican 8) | saldo después 1476.22 | piso 100.0
+      día 75 NO PIDE (saldo 1525.91 <= 1632.82 que dejó el último retiro; días que califican 8) | saldo después 1525.91 | piso 100.0
+      día 76 NO PIDE (saldo 1212.35 <= 1632.82 que dejó el último retiro; días que califican 8) | saldo después 1212.35 | piso 100.0
+      día 80 NO PIDE (saldo 1279.31 <= 1632.82 que dejó el último retiro; días que califican 9) | saldo después 1279.31 | piso 100.0
+   texto del plan (sin la condición)
+      día 59 RETIRO 1632.82 (cobra 1469.54); saldo antes 3265.65, dejó el anterior 0.00 | saldo después 1632.82 | piso 100.0
+      día 68 RETIRO 531.07 (cobra 477.97); saldo antes 1062.15, dejó el anterior 1632.82 | saldo después 531.07 | piso 100.0

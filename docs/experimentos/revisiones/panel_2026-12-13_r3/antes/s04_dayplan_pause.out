@@ -1,0 +1,9 @@
+== 1. fill real, la estrategia se apaga con la posición abierta (sin evento trade); más tarde OTRO módulo abre
+   17:58 UTC, plana:           MOM11 = sin señal
+   18:02 UTC, VW13 abre:        MOM11 = abierta | VW13 = abierta
+== 2. entrada virtual en su ventana: ¿qué dice el plan?  (fill hist:true de MOM1030 a las 10:30 ET)
+   MOM1030 = sin señal
+== 3. q_mom1030 = 0 informado: fila y contratos
+    [('CPI09', 'no aplica', 8.0, -1607.0), ('MOM1030', 'apagado hoy', 8.0, -1119.0)]
+== 4. pause_seen en el futuro (el reloj de la PC estuvo adelantado mientras había pausa): pausa AJENA real sin avisar
+   la estrategia dice paused=true, el archivo del panel no existe -> foreign: [] | pausa_ajena: False | pause_seen - now (min): 180

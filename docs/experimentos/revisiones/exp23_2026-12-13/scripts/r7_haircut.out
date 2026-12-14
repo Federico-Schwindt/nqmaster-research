@@ -1,0 +1,15 @@
+Q mix (0, 4) hc=0.35 per-day haircut T1-part / rest: OWN 33.67/31.40 FULL 37.09/35.05 LOTS 30.67/29.02
+Q mix (0, 8) hc=0.35 per-day haircut T1-part / rest: OWN 38.69/35.02 FULL 42.11/38.68 LOTS 35.73/32.83
+Q mix (300, 4) hc=0.35 per-day haircut T1-part / rest: OWN 23.88/17.50 FULL 27.30/21.89 LOTS 22.10/17.49
+C mix (0, 4) hc=0.35 per-day haircut T1-part / rest: OWN 4.40/4.46 FULL 37.09/35.05 LOTS 7.30/6.85
+C mix (0, 8) hc=0.35 per-day haircut T1-part / rest: OWN 4.40/4.46 FULL 42.11/38.68 LOTS 7.25/6.64
+C mix (300, 4) hc=0.35 per-day haircut T1-part / rest: OWN 4.40/4.20 FULL 27.30/21.89 LOTS 5.90/4.99
+[OWN] A1: T1 boot med -35%   8582 =  97.3 % of A0 | T2 -35% M2 boot 22.56 (A0 22.59) cont 28.16 (A0 27.49) -> cond-1 improvement at -35% -0.67
+[OWN] A2: T1 boot med -35%   6259 =  70.9 % of A0 | T2 -35% M2 boot 29.39 (A0 22.59) cont 41.31 (A0 27.49) -> cond-1 improvement at -35% -13.82
+[OWN] A3: T1 boot med -35%   6731 =  76.3 % of A0 | T2 -35% M2 boot 24.13 (A0 22.59) cont 29.35 (A0 27.49) -> cond-1 improvement at -35% -1.86
+[FULL] A1: T1 boot med -35%   8406 =  95.3 % of A0 | T2 -35% M2 boot 22.97 (A0 22.59) cont 28.16 (A0 27.49) -> cond-1 improvement at -35% -0.67
+[FULL] A2: T1 boot med -35%   5647 =  64.0 % of A0 | T2 -35% M2 boot 32.77 (A0 22.59) cont 41.99 (A0 27.49) -> cond-1 improvement at -35% -14.50
+[FULL] A3: T1 boot med -35%   6569 =  74.4 % of A0 | T2 -35% M2 boot 24.77 (A0 22.59) cont 30.04 (A0 27.49) -> cond-1 improvement at -35% -2.54
+[LOTS] A1: T1 boot med -35%   8677 =  98.3 % of A0 | T2 -35% M2 boot 22.37 (A0 22.59) cont 27.94 (A0 27.49) -> cond-1 improvement at -35% -0.45
+[LOTS] A2: T1 boot med -35%   6678 =  75.7 % of A0 | T2 -35% M2 boot 27.47 (A0 22.59) cont 38.61 (A0 27.49) -> cond-1 improvement at -35% -11.12
+[LOTS] A3: T1 boot med -35%   6715 =  76.1 % of A0 | T2 -35% M2 boot 24.15 (A0 22.59) cont 29.35 (A0 27.49) -> cond-1 improvement at -35% -1.86

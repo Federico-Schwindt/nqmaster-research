@@ -3,7 +3,7 @@ rules (propcycle.py = Python port of NQMaster.PropCycle, three-way audited by to
 pass or lose it -> next session a new eval or the funded account -> payouts at the close -> lost / completed -> new eval.
 
 Input A, NinjaTrader trades export of a run WITH the cycle simulation (Strategy Analyzer > Trades > right click > Export):
-    python3 dash_cycle_ref.py --csv "C:/.../trades.csv" --preset Lucid25K [--fee 89] [--tz America/Argentina/Buenos_Aires]
+    python3 dash_cycle_ref.py --csv "C:/.../trades.csv" --preset Lucid25K [--fee 97] [--tz America/Argentina/Buenos_Aires]
     The export already has the eval / funded sizes and stops of each phase, so the trades are replayed as they are.
 Input B, research trades (1 base contract per module, current system ultra_d4), scaled to the preset's eval / funded contracts:
     python3 dash_cycle_ref.py --research --preset Lucid25K --start 2026-06-23 --end 2026-10-08
@@ -14,7 +14,7 @@ import os, sys, argparse, numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 from propcycle import from_preset, PRESETS
 # eval / funded contracts and daily profit stops per preset (NQMaster ApplyPreset with the default Contracts 1)
-SIZE = {"Lucid25K": (1, 1, 560, 0), "Lucid50K": (1, 1, 1350, 0), "Lucid150K": (6, 3, 4050, 0), "LucidPro25K": (2, 1, 0, 0),
+SIZE = {"Lucid25K": (1, 1, 450, 0), "Lucid50K": (1, 1, 1350, 0), "Lucid150K": (6, 3, 4050, 0), "LucidPro25K": (2, 1, 0, 0),
         "LucidPro50K": (4, 1, 0, 1000), "FundedNext25K": (2, 1, 0, 0), "Mffu50K": (1, 1, 800, 0)}
 
 

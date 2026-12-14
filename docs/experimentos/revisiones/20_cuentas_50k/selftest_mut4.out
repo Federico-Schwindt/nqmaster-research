@@ -1,0 +1,100 @@
+{
+ "A": {
+  "comparaciones": 406800,
+  "max_dif": 0.0,
+  "ok": true
+ },
+ "E": {
+  "evals": 312,
+  "comparaciones": 52416,
+  "difs": 0,
+  "aprobadas": 19680,
+  "quebradas": 32243,
+  "abiertas": 493,
+  "con_objetivo_crecido": 2502,
+  "ok": true
+ },
+ "F": {
+  "fondeadas": 246,
+  "comparaciones": 110700,
+  "difs": 0,
+  "retiros": 270144,
+  "quiebres": 82623,
+  "max_dif_monto": 0.0,
+  "ok": true
+ },
+ "O": {
+  "caminos": 43200,
+  "compras": 801007,
+  "max_dif": 10.0,
+  "ok": false
+ },
+ "M": {
+  "comparaciones": 2478,
+  "max_dif": 9.094947017729282e-13,
+  "ok": true
+ },
+ "L": {
+  "evals_sin_limite": 780,
+  "evals_L_distinto_de_0": 0,
+  "pares": 72,
+  "dias_iguales": 233298,
+  "difs_en_dias_sin_tocar": 0,
+  "dias_que_tocan": 2574,
+  "dias_distintos_al_tocar": 2574,
+  "ok": true
+ },
+ "T": {
+  "retiros": 20028,
+  "violaciones": 0,
+  "ok": true
+ },
+ "R": {
+  "celdas": 12,
+  "metricas": 156,
+  "max_dif": 0.0,
+  "base_menos_35": {
+   "p44": [
+    42.3,
+    42.3
+   ],
+   "P_ruina": [
+    10.2,
+    20.599999999999998
+   ],
+   "neto_med": [
+    4335.614738128791,
+    3287.7888097541127
+   ]
+  },
+  "publicado_menos_35": {
+   "p44": [
+    42.3,
+    42.3
+   ],
+   "P_ruina": [
+    10.2,
+    20.6
+   ],
+   "neto_med": [
+    4336,
+    3288
+   ]
+  },
+  "ok": true
+ },
+ "K": {
+  "celdas": 18,
+  "metricas": 216,
+  "max_dif": 0.0,
+  "por_cuenta": {
+   "Lucid Flex 50K | eval 2c | fondeada 1c | retiro 2500": 0.0,
+   "MFFU Rapid 50K | eval 2c | fondeada 1c | retiro 2600": 0.0,
+   "FundedNext Flex 50K | eval 2c | fondeada 1c | retiro apenas se puede": 0.0
+  },
+  "ok": true
+ },
+ "criticos_ok": false,
+ "todos_ok": false,
+ "segundos": 332.9
+}

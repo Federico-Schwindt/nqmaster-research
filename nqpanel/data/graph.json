@@ -1,0 +1,3937 @@
+{
+ "nodes": [
+  {
+   "id": "sistema:NQMaster",
+   "kind": "system",
+   "label": "NQMaster",
+   "weight": 3.0,
+   "data": {
+    "qué es": "Estrategia de NinjaTrader 8 para NQ / MNQ. Archivo único: NQMaster.cs.",
+    "operación": "RUNBOOK_OPERACION.md",
+    "estado": "docs/ESTADO.md"
+   }
+  },
+  {
+   "id": "perfil:Ultra",
+   "kind": "profile",
+   "label": "Ultra",
+   "weight": 2.0,
+   "data": {
+    "detalle": "Perfil de campaña: todos los módulos validados. Es el que usan las simulaciones de cuentas."
+   }
+  },
+  {
+   "id": "perfil:WR70Plus",
+   "kind": "profile",
+   "label": "WR70Plus",
+   "weight": 2.0,
+   "data": {
+    "detalle": "Perfil de winrate alto: apaga LON, ON07, MOM13 y MOM1030; VW13 a 2 lotes y VOLB solo a favor de tendencia con 0,5R."
+   }
+  },
+  {
+   "id": "perfil:Durable",
+   "kind": "profile",
+   "label": "Durable",
+   "weight": 2.0,
+   "data": {
+    "detalle": "Perfil conservador: solo los módulos más estables."
+   }
+  },
+  {
+   "id": "perfil:Custom",
+   "kind": "profile",
+   "label": "Custom",
+   "weight": 2.0,
+   "data": {
+    "detalle": "Perfil manual: cada módulo se enciende o apaga a mano."
+   }
+  },
+  {
+   "id": "modulo:CAM3",
+   "kind": "module",
+   "label": "CAM3",
+   "weight": 1.1566666666666667,
+   "data": {
+    "IS": {
+     "operaciones": 44,
+     "winrate": "36.4 %",
+     "USD por operación": 16.32,
+     "profit factor": 1.705
+    },
+    "C24": {
+     "operaciones": 32,
+     "winrate": "15.6 %",
+     "USD por operación": -4.63,
+     "profit factor": 0.902
+    },
+    "REAL": {
+     "operaciones": 36,
+     "winrate": "16.7 %",
+     "USD por operación": 1.02,
+     "profit factor": 1.025
+    }
+   }
+  },
+  {
+   "id": "modulo:CPI09",
+   "kind": "module",
+   "label": "CPI09",
+   "weight": 1.1,
+   "data": {
+    "IS": {
+     "operaciones": 37,
+     "winrate": "78.4 %",
+     "USD por operación": 36.36,
+     "profit factor": 2.115
+    },
+    "C24": {
+     "operaciones": 27,
+     "winrate": "81.5 %",
+     "USD por operación": 57.66,
+     "profit factor": 2.623
+    },
+    "REAL": {
+     "operaciones": 26,
+     "winrate": "84.6 %",
+     "USD por operación": 65.87,
+     "profit factor": 3.132
+    }
+   }
+  },
+  {
+   "id": "modulo:CRT11",
+   "kind": "module",
+   "label": "CRT11",
+   "weight": 1.2258333333333333,
+   "data": {
+    "IS": {
+     "operaciones": 62,
+     "winrate": "48.4 %",
+     "USD por operación": 22.01,
+     "profit factor": 1.506
+    },
+    "C24": {
+     "operaciones": 66,
+     "winrate": "63.6 %",
+     "USD por operación": 64.74,
+     "profit factor": 2.907
+    },
+    "REAL": {
+     "operaciones": 61,
+     "winrate": "62.3 %",
+     "USD por operación": 61.89,
+     "profit factor": 2.71
+    },
+    "nota": "Conocimiento/Modulos/CRT11.md",
+    "descripción": "- Vela 1 = la de 10:00 a 11:00; vela 2 = la de 11:00 a 12:00. La vela 2 barre un extremo de la vela 1 sin tocar el otro y cierra de vuelta dentro de su rango. - Solo a favor de la tendencia diaria. Entrada a mercado a las 12:00. Stop 1 tick más allá del extremo de la vela 2. Target 2R. Riesgo ≤ 0.5 …"
+   }
+  },
+  {
+   "id": "modulo:ICT",
+   "kind": "module",
+   "label": "ICT",
+   "weight": 1.2175,
+   "data": {
+    "IS": {
+     "operaciones": 72,
+     "winrate": "56.9 %",
+     "USD por operación": 14.65,
+     "profit factor": 1.382
+    },
+    "C24": {
+     "operaciones": 59,
+     "winrate": "54.2 %",
+     "USD por operación": 5.19,
+     "profit factor": 1.092
+    },
+    "REAL": {
+     "operaciones": 61,
+     "winrate": "57.4 %",
+     "USD por operación": 14.58,
+     "profit factor": 1.282
+    },
+    "nota": "Conocimiento/Modulos/ICT Open.md",
+    "descripción": "Volver a 00 - MAPA · Parte de NQMaster · Ver ICT Sniper y PO3"
+   }
+  },
+  {
+   "id": "modulo:LATE15",
+   "kind": "module",
+   "label": "LATE15",
+   "weight": 1.33,
+   "data": {
+    "IS": {
+     "operaciones": 138,
+     "winrate": "61.6 %",
+     "USD por operación": 14.49,
+     "profit factor": 1.583
+    },
+    "C24": {
+     "operaciones": 103,
+     "winrate": "61.2 %",
+     "USD por operación": 12.0,
+     "profit factor": 1.299
+    },
+    "REAL": {
+     "operaciones": 99,
+     "winrate": "61.6 %",
+     "USD por operación": 13.65,
+     "profit factor": 1.339
+    }
+   }
+  },
+  {
+   "id": "modulo:LF0430",
+   "kind": "module",
+   "label": "LF0430",
+   "weight": 1.2741666666666667,
+   "data": {
+    "IS": {
+     "operaciones": 90,
+     "winrate": "56.7 %",
+     "USD por operación": 10.79,
+     "profit factor": 1.338
+    },
+    "C24": {
+     "operaciones": 93,
+     "winrate": "58.1 %",
+     "USD por operación": 14.97,
+     "profit factor": 1.27
+    },
+    "REAL": {
+     "operaciones": 85,
+     "winrate": "61.2 %",
+     "USD por operación": 19.71,
+     "profit factor": 1.353
+    }
+   }
+  },
+  {
+   "id": "modulo:LF06",
+   "kind": "module",
+   "label": "LF06",
+   "weight": 1.27,
+   "data": {
+    "IS": {
+     "operaciones": 86,
+     "winrate": "72.1 %",
+     "USD por operación": 9.17,
+     "profit factor": 1.337
+    },
+    "C24": {
+     "operaciones": 75,
+     "winrate": "74.7 %",
+     "USD por operación": 14.62,
+     "profit factor": 1.396
+    },
+    "REAL": {
+     "operaciones": 73,
+     "winrate": "75.3 %",
+     "USD por operación": 15.27,
+     "profit factor": 1.408
+    }
+   }
+  },
+  {
+   "id": "modulo:LON",
+   "kind": "module",
+   "label": "LON",
+   "weight": 1.5125,
+   "data": {
+    "IS": {
+     "operaciones": 253,
+     "winrate": "42.7 %",
+     "USD por operación": 6.19,
+     "profit factor": 1.138
+    },
+    "C24": {
+     "operaciones": 188,
+     "winrate": "46.3 %",
+     "USD por operación": 27.2,
+     "profit factor": 1.54
+    },
+    "REAL": {
+     "operaciones": 164,
+     "winrate": "45.1 %",
+     "USD por operación": 26.88,
+     "profit factor": 1.524
+    },
+    "nota": "Conocimiento/Modulos/LON London FVG.md",
+    "descripción": "- Rango de 00:00 a 03:00 ET. Ruptura (cierre fuera del rango) antes de las 6:00, a favor de la tendencia. - Límite en el primer FVG después de la ruptura, válido hasta las 8:00. Stop en el lado opuesto del rango. Target 2R. Cierre a las 9:30. - La versión popular (cualquier dirección) no funciona: P…"
+   }
+  },
+  {
+   "id": "modulo:MOM1030",
+   "kind": "module",
+   "label": "MOM1030",
+   "weight": 1.3466666666666667,
+   "data": {
+    "IS": {
+     "operaciones": 164,
+     "winrate": "79.9 %",
+     "USD por operación": 7.74,
+     "profit factor": 1.454
+    },
+    "C24": {
+     "operaciones": 107,
+     "winrate": "82.2 %",
+     "USD por operación": 11.29,
+     "profit factor": 1.459
+    },
+    "REAL": {
+     "operaciones": 104,
+     "winrate": "84.6 %",
+     "USD por operación": 15.97,
+     "profit factor": 1.742
+    }
+   }
+  },
+  {
+   "id": "modulo:MOM11",
+   "kind": "module",
+   "label": "MOM11",
+   "weight": 2.5658333333333334,
+   "data": {
+    "IS": {
+     "operaciones": 594,
+     "winrate": "80.1 %",
+     "USD por operación": 4.16,
+     "profit factor": 1.164
+    },
+    "C24": {
+     "operaciones": 536,
+     "winrate": "80.0 %",
+     "USD por operación": 8.96,
+     "profit factor": 1.27
+    },
+    "REAL": {
+     "operaciones": 501,
+     "winrate": "81.4 %",
+     "USD por operación": 11.46,
+     "profit factor": 1.356
+    },
+    "nota": "Conocimiento/Modulos/MOM11.md",
+    "descripción": "Volver a 00 - MAPA · Parte de NQMaster · Ver Modulos por horario"
+   }
+  },
+  {
+   "id": "modulo:MOM13",
+   "kind": "module",
+   "label": "MOM13",
+   "weight": 1.6158333333333332,
+   "data": {
+    "IS": {
+     "operaciones": 275,
+     "winrate": "59.6 %",
+     "USD por operación": 16.35,
+     "profit factor": 1.479
+    },
+    "C24": {
+     "operaciones": 206,
+     "winrate": "58.7 %",
+     "USD por operación": 16.63,
+     "profit factor": 1.515
+    },
+    "REAL": {
+     "operaciones": 191,
+     "winrate": "59.7 %",
+     "USD por operación": 18.71,
+     "profit factor": 1.595
+    }
+   }
+  },
+  {
+   "id": "modulo:MSEQ",
+   "kind": "module",
+   "label": "MSEQ",
+   "weight": 1.5341666666666667,
+   "data": {
+    "IS": {
+     "operaciones": 177,
+     "winrate": "66.1 %",
+     "USD por operación": 19.45,
+     "profit factor": 1.763
+    },
+    "C24": {
+     "operaciones": 168,
+     "winrate": "57.1 %",
+     "USD por operación": 10.23,
+     "profit factor": 1.314
+    },
+    "REAL": {
+     "operaciones": 155,
+     "winrate": "56.8 %",
+     "USD por operación": 17.27,
+     "profit factor": 1.523
+    },
+    "nota": "Conocimiento/Modulos/MSEQ Momentum Sequence.md",
+    "descripción": "Volver a 00 - MAPA · Parte de NQMaster · Origen: Estrategias TradingView"
+   }
+  },
+  {
+   "id": "modulo:MSEQS",
+   "kind": "module",
+   "label": "MSEQS",
+   "weight": 1.2,
+   "data": {
+    "IS": {
+     "operaciones": 28,
+     "winrate": "67.9 %",
+     "USD por operación": 46.21,
+     "profit factor": 2.135
+    },
+    "C24": {
+     "operaciones": 27,
+     "winrate": "63.0 %",
+     "USD por operación": 68.98,
+     "profit factor": 1.824
+    },
+    "REAL": {
+     "operaciones": 22,
+     "winrate": "63.6 %",
+     "USD por operación": 90.85,
+     "profit factor": 2.303
+    },
+    "nota": "Conocimiento/Modulos/MaxPlus (ORB90 + MSEQS).md",
+    "descripción": "Pedido: más trades, mayor PF total y mantener el winrate."
+   }
+  },
+  {
+   "id": "modulo:NF05",
+   "kind": "module",
+   "label": "NF05",
+   "weight": 1.3158333333333334,
+   "data": {
+    "IS": {
+     "operaciones": 94,
+     "winrate": "52.1 %",
+     "USD por operación": 19.8,
+     "profit factor": 1.522
+    },
+    "C24": {
+     "operaciones": 111,
+     "winrate": "49.5 %",
+     "USD por operación": 27.87,
+     "profit factor": 1.48
+    },
+    "REAL": {
+     "operaciones": 98,
+     "winrate": "51.0 %",
+     "USD por operación": 29.04,
+     "profit factor": 1.488
+    }
+   }
+  },
+  {
+   "id": "modulo:ON07",
+   "kind": "module",
+   "label": "ON07",
+   "weight": 1.8033333333333332,
+   "data": {
+    "IS": {
+     "operaciones": 329,
+     "winrate": "54.1 %",
+     "USD por operación": 4.62,
+     "profit factor": 1.28
+    },
+    "C24": {
+     "operaciones": 284,
+     "winrate": "55.6 %",
+     "USD por operación": 5.44,
+     "profit factor": 1.229
+    },
+    "REAL": {
+     "operaciones": 257,
+     "winrate": "55.2 %",
+     "USD por operación": 6.48,
+     "profit factor": 1.274
+    }
+   }
+  },
+  {
+   "id": "modulo:ORB60",
+   "kind": "module",
+   "label": "ORB60",
+   "weight": 1.4100000000000001,
+   "data": {
+    "IS": {
+     "operaciones": 170,
+     "winrate": "72.9 %",
+     "USD por operación": 39.63,
+     "profit factor": 1.97
+    },
+    "C24": {
+     "operaciones": 135,
+     "winrate": "71.1 %",
+     "USD por operación": 45.96,
+     "profit factor": 2.145
+    },
+    "REAL": {
+     "operaciones": 127,
+     "winrate": "70.9 %",
+     "USD por operación": 50.24,
+     "profit factor": 2.272
+    },
+    "nota": "Conocimiento/Modulos/ORB60 Pullback Day.md",
+    "descripción": "- Tendencia diaria: cierre RTH de ayer vs SMA20 de los cierres RTH. - Día de retroceso: el movimiento de ayer a favor de la tendencia es < 0.44 × ATR diario (y tanto ayer como anteayer fueron días completos). - Entrada: orden stop 1 tick fuera del rango de 60 minutos (de 9:30 a 10:30), del lado de l…"
+   }
+  },
+  {
+   "id": "modulo:ORB90",
+   "kind": "module",
+   "label": "ORB90",
+   "weight": 1.3533333333333333,
+   "data": {
+    "IS": {
+     "operaciones": 145,
+     "winrate": "71.0 %",
+     "USD por operación": 31.59,
+     "profit factor": 1.938
+    },
+    "C24": {
+     "operaciones": 112,
+     "winrate": "66.1 %",
+     "USD por operación": 32.01,
+     "profit factor": 1.892
+    },
+    "REAL": {
+     "operaciones": 106,
+     "winrate": "66.0 %",
+     "USD por operación": 36.48,
+     "profit factor": 2.022
+    },
+    "nota": "Conocimiento/Modulos/MaxPlus (ORB90 + MSEQS).md",
+    "descripción": "Pedido: más trades, mayor PF total y mantener el winrate."
+   }
+  },
+  {
+   "id": "modulo:ORFAIL",
+   "kind": "module",
+   "label": "ORFAIL",
+   "weight": 1.3408333333333333,
+   "data": {
+    "IS": {
+     "operaciones": 106,
+     "winrate": "47.2 %",
+     "USD por operación": 14.72,
+     "profit factor": 1.289
+    },
+    "C24": {
+     "operaciones": 115,
+     "winrate": "55.6 %",
+     "USD por operación": 16.53,
+     "profit factor": 1.279
+    },
+    "REAL": {
+     "operaciones": 109,
+     "winrate": "54.1 %",
+     "USD por operación": 12.32,
+     "profit factor": 1.2
+    }
+   }
+  },
+  {
+   "id": "modulo:REV06",
+   "kind": "module",
+   "label": "REV06",
+   "weight": 1.6658333333333335,
+   "data": {
+    "IS": {
+     "operaciones": 233,
+     "winrate": "80.7 %",
+     "USD por operación": 4.25,
+     "profit factor": 1.218
+    },
+    "C24": {
+     "operaciones": 225,
+     "winrate": "78.2 %",
+     "USD por operación": 0.89,
+     "profit factor": 1.028
+    },
+    "REAL": {
+     "operaciones": 213,
+     "winrate": "79.8 %",
+     "USD por operación": 4.08,
+     "profit factor": 1.138
+    }
+   }
+  },
+  {
+   "id": "modulo:RV11",
+   "kind": "module",
+   "label": "RV11",
+   "weight": 1.1558333333333333,
+   "data": {
+    "IS": {
+     "operaciones": 42,
+     "winrate": "64.3 %",
+     "USD por operación": 15.66,
+     "profit factor": 1.519
+    },
+    "C24": {
+     "operaciones": 31,
+     "winrate": "58.1 %",
+     "USD por operación": 27.11,
+     "profit factor": 1.553
+    },
+    "REAL": {
+     "operaciones": 28,
+     "winrate": "67.9 %",
+     "USD por operación": 43.38,
+     "profit factor": 2.349
+    }
+   }
+  },
+  {
+   "id": "modulo:SO04",
+   "kind": "module",
+   "label": "SO04",
+   "weight": 1.2175,
+   "data": {
+    "IS": {
+     "operaciones": 58,
+     "winrate": "55.2 %",
+     "USD por operación": 5.17,
+     "profit factor": 1.148
+    },
+    "C24": {
+     "operaciones": 70,
+     "winrate": "60.0 %",
+     "USD por operación": 20.03,
+     "profit factor": 1.494
+    },
+    "REAL": {
+     "operaciones": 63,
+     "winrate": "61.9 %",
+     "USD por operación": 22.68,
+     "profit factor": 1.549
+    }
+   }
+  },
+  {
+   "id": "modulo:VOLB",
+   "kind": "module",
+   "label": "VOLB",
+   "weight": 2.484166666666667,
+   "data": {
+    "IS": {
+     "operaciones": 561,
+     "winrate": "62.7 %",
+     "USD por operación": 22.2,
+     "profit factor": 1.379
+    },
+    "C24": {
+     "operaciones": 507,
+     "winrate": "61.5 %",
+     "USD por operación": 33.01,
+     "profit factor": 1.481
+    },
+    "REAL": {
+     "operaciones": 475,
+     "winrate": "61.7 %",
+     "USD por operación": 36.26,
+     "profit factor": 1.515
+    }
+   }
+  },
+  {
+   "id": "modulo:VW13",
+   "kind": "module",
+   "label": "VW13",
+   "weight": 1.6783333333333332,
+   "data": {
+    "IS": {
+     "operaciones": 310,
+     "winrate": "73.9 %",
+     "USD por operación": 6.73,
+     "profit factor": 1.343
+    },
+    "C24": {
+     "operaciones": 228,
+     "winrate": "71.5 %",
+     "USD por operación": 7.45,
+     "profit factor": 1.276
+    },
+    "REAL": {
+     "operaciones": 217,
+     "winrate": "71.9 %",
+     "USD por operación": 6.91,
+     "profit factor": 1.239
+    }
+   }
+  },
+  {
+   "id": "datos:IS",
+   "kind": "data",
+   "label": "IS · NQ 2020-23 (donde se eligió todo)",
+   "weight": 1.6,
+   "data": {
+    "desde": 20201015,
+    "hasta": 20231229,
+    "días hábiles": 837,
+    "total": {
+     "n": 4068,
+     "wr": 0.6541,
+     "pf": 1.46,
+     "usd_per_trade": 17.88,
+     "usd_per_day": 86.9,
+     "trades_per_day": 4.86,
+     "max_dd": 4514.0,
+     "days": 837,
+     "win_days": 0.5816
+    }
+   }
+  },
+  {
+   "id": "datos:C24",
+   "kind": "data",
+   "label": "C24 · NQ 2024-26",
+   "weight": 1.6,
+   "data": {
+    "desde": 20240102,
+    "hasta": 20261008,
+    "días hábiles": 723,
+    "total": {
+     "n": 3505,
+     "wr": 0.6476,
+     "pf": 1.5,
+     "usd_per_trade": 25.02,
+     "usd_per_day": 121.31,
+     "trades_per_day": 4.85,
+     "max_dd": 3462.0,
+     "days": 723,
+     "win_days": 0.5887
+    }
+   }
+  },
+  {
+   "id": "datos:REAL",
+   "kind": "data",
+   "label": "REAL · MNQ real 2024-26",
+   "weight": 1.6,
+   "data": {
+    "desde": 20240111,
+    "hasta": 20260925,
+    "días hábiles": 707,
+    "total": {
+     "n": 3271,
+     "wr": 0.6552,
+     "pf": 1.584,
+     "usd_per_trade": 28.7,
+     "usd_per_day": 132.8,
+     "trades_per_day": 4.63,
+     "max_dd": 3722.0,
+     "days": 707,
+     "win_days": 0.5922
+    }
+   }
+  },
+  {
+   "id": "preset:Lucid25K",
+   "kind": "preset",
+   "label": "Lucid25K · Lucid Flex 25K",
+   "weight": 1.6,
+   "data": {
+    "firma": "Lucid Flex 25K",
+    "reglas en NQMaster.cs": "Drawdown 1.000, objetivo 1.250, consistencia 40 %, corte del día de la eval en 450. Fondeada: tope de riesgo $150 bajo colchón de $500, retiro a 1.000 de ganancia.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:Lucid50K",
+   "kind": "preset",
+   "label": "Lucid50K · Lucid Flex 50K",
+   "weight": 1.6,
+   "data": {
+    "firma": "Lucid Flex 50K",
+    "reglas en NQMaster.cs": "Drawdown 2.000, objetivo 3.000, consistencia 50 %. Fondeada: tope $300 bajo colchón de $1.000, retiro a 4.000.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:Lucid150K",
+   "kind": "preset",
+   "label": "Lucid150K · Lucid Flex 150K",
+   "weight": 1.6,
+   "data": {
+    "firma": "Lucid Flex 150K",
+    "reglas en NQMaster.cs": "Drawdown 4.500, objetivo 9.000. Eval a 6 contratos, fondeada a 3, retiro a 6.000. Consistencia 50 % con el adicional; la cuenta de 40 % se declara en LucidConsistencyPct y no está medida.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:LucidPro25K",
+   "kind": "preset",
+   "label": "LucidPro25K · Lucid Pro 25K",
+   "weight": 1.6,
+   "data": {
+    "firma": "Lucid Pro 25K",
+    "reglas en NQMaster.cs": "Sin consistencia en la eval. Eval a 2 contratos, fondeada a 1.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:LucidPro50K",
+   "kind": "preset",
+   "label": "LucidPro50K · Lucid Pro 50K",
+   "weight": 1.6,
+   "data": {
+    "firma": "Lucid Pro 50K",
+    "reglas en NQMaster.cs": "Sin consistencia en la eval. Eval a 4 contratos, fondeada a 1, retiro a 4.100.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:Mffu50K",
+   "kind": "preset",
+   "label": "Mffu50K · MFFU Rapid EOD 50K",
+   "weight": 1.6,
+   "data": {
+    "firma": "MFFU Rapid EOD 50K",
+    "reglas en NQMaster.cs": "Drawdown 2.000, objetivo 3.000, consistencia 30 %. Sin operar ±2 min de noticias Tier-1 en la fondeada.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:Mffu50KLadder",
+   "kind": "preset",
+   "label": "Mffu50KLadder · MFFU Rapid EOD 50K (escalera)",
+   "weight": 1.6,
+   "data": {
+    "firma": "MFFU Rapid EOD 50K (escalera)",
+    "reglas en NQMaster.cs": "La fondeada sube de 1 a 4 contratos por escalones de colchón.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "preset:FundedNext25K",
+   "kind": "preset",
+   "label": "FundedNext25K · FundedNext Rapid Pro 25K",
+   "weight": 1.6,
+   "data": {
+    "firma": "FundedNext Rapid Pro 25K",
+    "reglas en NQMaster.cs": "Reglas aproximadas; sin texto de retiro propio.",
+    "guía": "docs/guia/reglas-prop.md"
+   }
+  },
+  {
+   "id": "regla:validacion",
+   "kind": "rule",
+   "label": "Validación en tres períodos",
+   "weight": 1.4,
+   "data": {
+    "regla": "Una idea entra solo si funciona en IS, C24 y REAL sin re-optimizar."
+   }
+  },
+  {
+   "id": "regla:tres_casos",
+   "kind": "rule",
+   "label": "Tres casos",
+   "weight": 1.4,
+   "data": {
+    "regla": "Toda cifra de cuentas se da con edge completo, −35 % y edge cero. No se prometen ingresos."
+   }
+  },
+  {
+   "id": "regla:barra_a_barra",
+   "kind": "rule",
+   "label": "Simulación barra por barra",
+   "weight": 1.4,
+   "data": {
+    "regla": "Máquina de estados; un fill con lookahead dio un edge falso más de una vez."
+   }
+  },
+  {
+   "id": "regla:costos",
+   "kind": "rule",
+   "label": "Costos",
+   "weight": 1.4,
+   "data": {
+    "regla": "$1,90 de comisión por contrato y 1 tick por lado. Estrés: +4 ticks."
+   }
+  },
+  {
+   "id": "regla:pre_registro",
+   "kind": "rule",
+   "label": "Regla antes de calcular",
+   "weight": 1.4,
+   "data": {
+    "regla": "El criterio de un experimento se escribe y se commitea antes de correrlo."
+   }
+  },
+  {
+   "id": "regla:pausa",
+   "kind": "rule",
+   "label": "Archivo de pausa",
+   "weight": 1.4,
+   "data": {
+    "regla": "Si existe pause_trading.txt en la carpeta de NinjaTrader, NQMaster no abre operaciones nuevas."
+   }
+  },
+  {
+   "id": "experimento:00_reproducibilidad_tablas",
+   "kind": "experiment",
+   "label": "Reproducibilidad de las tablas que regenera la cadena `dense` (2026-10-26)",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/00_reproducibilidad_tablas.md",
+    "resumen": "Veredicto: 2 de 3 tablas se reproducen exactas; nqdrive_lc.csv no se reproduce en el período REAL (38 de 72 filas cambian, hasta +16 % en $/mes). Ningún número del runbook ni de los presets sale de estas tablas; sí salen de ellas las cifras \"en el ciclo de cuenta\" de la guía de módulos para NF05, LF06 y LF0430."
+   }
+  },
+  {
+   "id": "experimento:01_paridad",
+   "kind": "experiment",
+   "label": "Experimento 01 (frente 5A): realismo de ejecución y paridad — borrador 2026-10-27",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/01_paridad.md",
+    "resumen": "Veredicto H1/H2: los fills de 1 minuto de NinjaTrader (Standard) no sobreestiman el neto. Con fills de 1 tick el neto es +0,4 % (IC 95 % −0,0 % .. +0,7 %; −2,0 % si el tick sintético no desplaza los brackets, +3,5 % crudo; lectura directa sin ningún modelo de slippage, Off con Slippage = 0 contra Tick1 crudo, 27-oct: +0,4 %, IC +0,0 % .. +0,8 %, 387 pares, 1 cambio de desenlace) sobre 388 trades de la corrida 2026-06…"
+   }
+  },
+  {
+   "id": "experimento:01_revision_parche_fillseries",
+   "kind": "experiment",
+   "label": "Experimento 01 — revisión adversarial del parche `FillSeries` (2026-10-26)",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/01_revision_parche_fillseries.md",
+    "resumen": "Revisor: subagente con contexto limpio, instruido para refutar dos afirmaciones del parche (research/mine/patch_fillseries.py, commit 38462e5 + flip dinámico fillCfg/fillBip). Leyó el working tree completo de NQMaster.cs. Informe reproducido abajo con la disposición de cada hallazgo; las correcciones están en el commit 5d3cfaf (v3), que es el que se compiló con F5 el 26-oct."
+   }
+  },
+  {
+   "id": "experimento:02_objetivo_baseline",
+   "kind": "experiment",
+   "label": "Experimento 02 (frente 5B): línea de base de la función objetivo del programa — 2026-10-27",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/02_objetivo_baseline.md",
+    "resumen": "Veredicto (unidad de los umbrales = plan completo, 5 Lucid Flex 150K 6c/3c + 3 MFFU Rapid 50K 1x8, decisión de Federico del 27-oct): el plan vigente cumple 4 de las 6 condiciones de la consigna con el edge completo, en 2020-22 y en 2023-26, y falla las dos de evaluaciones. Cumple ingreso (mediana $16.173 / $14.689 por mes contra  $2.759; p10 $9.243 / $7.041 contra ≥ $1.600), ventanas de 60 días hábiles con caja negat…"
+   }
+  },
+  {
+   "id": "experimento:03_tamano_eval_lucid",
+   "kind": "experiment",
+   "label": "Experimento 03 (frente 5B): tamaño de la eval de Lucid Flex 150K medido con la función objetivo — 2026-10-27",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/03_tamano_eval_lucid.md",
+    "resumen": "Veredicto: sin cambio. La regla pre-registrada elige al 6c actual. Ningún tamaño de eval (1 a 6 contratos, todo lo demás igual) cumple las 6 condiciones del programa. En 2020-22, sumando edge completo y −35 %, el 6c cumple 7 de 12 y empata con la eval de 1 contrato (7); el desempate pre-registrado (mediana $/mes con −35 %) lo gana el 6c por $8.824 contra $3.715. El trade-off es monótono: cada contrato menos en la eva…"
+   }
+  },
+  {
+   "id": "experimento:04_umbral_retiro_lucid",
+   "kind": "experiment",
+   "label": "Experimento 04 (frente 5B): umbral de retiro de la Lucid Flex 150K fondeada medido con la función objetivo — 2",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/04_umbral_retiro_lucid.md",
+    "resumen": "Veredicto: sin cambio. La regla pre-registrada mantiene el retiro a $6.000. Los siete umbrales (de $4.600 a $12.000; todo lo demás igual) cumplen las mismas 7 de 12 condiciones en 2020-22 sumando edge completo y −35 %, y el desempate (mediana $/mes con −35 %) lo gana el $6.000 ($8.824; $5.000 $8.786, $4.600 $8.691, $12.000 $7.201). Ningún umbral gana condiciones en 2020-22 (todos 7 de 12); desde $8.000 se pierde el p…"
+   }
+  },
+  {
+   "id": "experimento:05_presupuesto_plaza",
+   "kind": "experiment",
+   "label": "Experimento 05 (frente 5B): presupuesto por plaza (regla 6 del runbook) dentro de la simulación — 2026-10-27",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/05_presupuesto_plaza.md",
+    "resumen": "Veredicto: la regla pre-registrada deja la regla 6 como está, y la medición muestra que, con la lectura pre-registrada (la cuenta se reinicia en cada revisión trimestral), no actúa. Con revisión trimestral (la plaza deja de comprar evals cuando su caja desde la última revisión cae debajo de −$4.000 en Lucid 150K o −$1.500 en MFFU, y vuelve a comprar en la revisión siguiente) la regla se dispara 1 vez en 8.000 plazas-…"
+   }
+  },
+  {
+   "id": "experimento:06_sincronizacion_plazas",
+   "kind": "experiment",
+   "label": "Diagnóstico 06 (frente 5B): sincronización de las plazas del plan — 2026-10-27",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/06_sincronizacion_plazas.md",
+    "resumen": "Resultado: las 5 plazas de Lucid Flex 150K terminan siendo la misma cuenta, y la caja de cualquier par de plazas del plan se mueve igual mes a mes. En el 87-100 % de los pares de plazas de Lucid, las dos compran una eval el mismo día en algún momento del año (mediana: día 22-70 desde el arranque). Desde ahí son idénticas, porque ven el mismo camino de mercado con las mismas reglas. Las MFFU se fusionan menos con edge…"
+   }
+  },
+  {
+   "id": "experimento:07_reglas_pausa",
+   "kind": "experiment",
+   "label": "Experimento 07 (frente 5C): reglas de pausa 1 y 4 del runbook dentro de la simulación de campaña — 2026-10-29",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/07_reglas_pausa.md",
+    "resumen": "Veredicto (regla pre-registrada): la regla 1 se retira, la regla 4 queda pero no protege dentro de 12 meses, y ninguna de las dos protege la campaña en el primer año. Con la función objetivo D1 ninguna regla mejora a \"sin regla\" en ninguna lectura, y sin edge el plan tiene valor esperado positivo (media +$251 / +$81 por mes, mediana −$789 / −$566, por la convexidad de los retiros: lo que se pierde está acotado a las …"
+   }
+  },
+  {
+   "id": "experimento:08_monitor_borde",
+   "kind": "experiment",
+   "label": "Experimento 08 (frente 5C): monitor de borde y respuesta a la alarma, re-validados sobre 2010-26 con el z corr",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/08_monitor_borde.md",
+    "resumen": "Veredicto (regla pre-registrada): sin cambio en NinjaTrader. Ningún retador supera de forma estable a la respuesta implementada (ante la alarma, 252 días sin los módulos cuyo PF de los 5 años previos es ≤ 1,05), pero su ventaja sobre \"solo alerta\" no es significativa (P(ventaja  0) 0,77-0,94 según la medida; revisión adversarial) y con el monitor arrancando en 2012 gana la pausa de 126 días. Corregido el error de uni…"
+   }
+  },
+  {
+   "id": "experimento:09_contratos_por_volatilidad",
+   "kind": "experiment",
+   "label": "Experimento 09 (frente 5C): contratos de Lucid 150K según la volatilidad (riesgo en dólares constante) — 2026-",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/09_contratos_por_volatilidad.md",
+    "resumen": "Veredicto (regla pre-registrada): sin cambio, los contratos fijos (6 en la eval, 3 en la fondeada) siguen. Ajustar los contratos de Lucid al ATR del día (contratos = base × ATR de referencia / ATR del día; eval 3-9, fondeada 2-4) empata en condiciones en 2020-22 (14 de 20 contra 14) y con −35 % baja la mediana ($8.436 contra $8.824; P(ganar) 0,37 < 0,80): no se elige. En 2023-26 además empeora: pierde 6 % de la media…"
+   }
+  },
+  {
+   "id": "experimento:10_estres_costos_regimen",
+   "kind": "experiment",
+   "label": "Experimento 10 (frente 5D): estrés de la campaña por costos de ejecución y por edge de régimen — 2026-10-29",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/10_estres_costos_regimen.md",
+    "resumen": "Resultado: con el edge completo el plan aguanta al menos +3 ticks por lado de costo extra sin romper el ingreso (M1) en el bootstrap; con −35 % de edge no tiene margen; y sobre historia contigua de 2023-26 el p10 ya cae debajo de $1.600 con +1 tick. Cada tick extra por lado ($1 por contrato ida y vuelta, sobre los 2 ticks que ya llevan los caminos) cuesta ~$1.162 / $1.122 por mes de mediana con el edge completo (7-8 …"
+   }
+  },
+  {
+   "id": "experimento:11_particion_plazas",
+   "kind": "experiment",
+   "label": "Diagnóstico 11 (2026-10-30, frente 5D): repartir los módulos entre plazas",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/11_particion_plazas.md",
+    "resumen": "Veredicto: no conviene. El criterio pre-registrado no se pudo evaluar, y la evidencia que decide es post-hoc."
+   }
+  },
+  {
+   "id": "experimento:12_cobro_rapido",
+   "kind": "experiment",
+   "label": "Experimento 12: qué plaza cobra antes con una caja de $1.000 — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/12_cobro_rapido.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp12.md. Script: research/mine/exp12_fast_payout.py. Una plaza, una eval a la vez, caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:12b_sensibilidad_reglas",
+   "kind": "experiment",
+   "label": "Experimento 12b: cuánto dependen los números de la Lucid 25K de las reglas sin confirmar — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/12b_sensibilidad_reglas.md",
+    "resumen": "Script: research/mine/exp12_sens.py. Configuración elegida en el experimento 12 (Lucid Flex 25K | eval 1c | fondeada 1c | retiro 1000), caja de $1.000, 1000 caminos por período y edge, las mismas semillas. Cada fila cambia una regla. Cada celda es arranques 2020-22 / 2023-26. No elige nada: muestra qué confirmar antes de pagar."
+   }
+  },
+  {
+   "id": "experimento:13_router_contexto",
+   "kind": "experiment",
+   "label": "Experimento 13: router de contexto con un modelo congelado — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/13_router_contexto.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp13_14.md (commit b03b4d1). Script: research/mine/exp13_router.py. Set de campaña ultra_d4 sobre futuros reales de NQ: 2.609 operaciones puntuables en T1 (2020-10 a 2022-12, entrena) y 4.797 en T2 (2023-01 a 2026-10, prueba; 4.523 puntuables, LON siempre se toma). Resultado por operación en USD por contrato MNQ por los lotes del módulo."
+   }
+  },
+  {
+   "id": "experimento:14_escalera_cuentas",
+   "kind": "experiment",
+   "label": "Experimento 14: escalera de cuentas con una caja de $1.000 — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/14_escalera_cuentas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp13_14.md (commit b03b4d1). Script: research/mine/exp14_ladder.py. Caja inicial $1.000, precio de lista, 252 días hábiles, 1000 caminos por período y edge, todas las plazas de una política sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:15_eval_flex25k",
+   "kind": "experiment",
+   "label": "Experimento 15: tamaño de la eval en la Lucid Flex 25K con una caja de $1.000 — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/15_eval_flex25k.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp15.md. Script: research/mine/exp15_eval25k.py. Mismo motor y mismos 1000 caminos por período y edge que el experimento 12; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:16_eval_segun_caja",
+   "kind": "experiment",
+   "label": "Experimento 16: tamaño de la eval según la caja que queda (Lucid Flex 25K) — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/16_eval_segun_caja.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp16.md. Script: research/mine/exp16_eval_cash.py. Mismos 1000 caminos por período y edge que los experimentos 12 y 15; caja inicial $1.000; fondeada a 1 contrato con retiro a $1.000. Cada celda es arranques 2020-22 / 2023-26."
+   }
+  },
+  {
+   "id": "experimento:17_nfp",
+   "kind": "experiment",
+   "label": "Experimento 17: ¿hay un módulo de día de NFP? — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/17_nfp.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp17_nfp.md (commit 452fab4, antes de calcular). Script: research/mine/exp17_nfp.py → research/mine/exp17_nfp.json. Cifras por 1 MNQ equivalente ($2 por punto), $1,90 de comisión + 1 tick por lado; estrés = 1 + 4 ticks por lado. No hay cifras de cuentas en este experimento."
+   }
+  },
+  {
+   "id": "experimento:18_reglas_nuevas",
+   "kind": "experiment",
+   "label": "Experimento 18: qué cuenta cobra antes con las reglas de hoy — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/18_reglas_nuevas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp18.md (commit 93957a2, antes de calcular). Script: research/mine/exp18_new_rules.py → research/mine/exp18_new_rules.json. Reglas y precios: research/mine/propfirms_2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge (los mismos del experimento 12). Cada celda es arranques 2020-22 / 2023-26. Los precios de…"
+   }
+  },
+  {
+   "id": "experimento:18b_sin_limite_diario",
+   "kind": "experiment",
+   "label": "Experimento 18b: las cuentas sin límite diario que el 18 no midió — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/18b_sin_limite_diario.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp18b.md (commit ba24285, antes de calcular). Script: research/mine/exp18b_no_dll.py → research/mine/exp18b_no_dll.json; importa el motor del experimento 18 sin tocarlo. Reglas y precios: research/mine/propfirms_2026-12-12.md. Una plaza, una eval a la vez, caja inicial $1.000, 252 días hábiles, 1000 caminos por período y por edge, los mismos del experimento 18 (cifras parea…"
+   }
+  },
+  {
+   "id": "experimento:19_capital_propio",
+   "kind": "experiment",
+   "label": "Experimento 19: cuenta propia de $1.000 contra la plaza prop — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/19_capital_propio.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp19_capital_propio.md (commit 67e6655, antes de calcular). Script: research/mine/exp19_own_capital.py. Salida: research/mine/exp19_own_capital.json. Caja inicial $1.000, 252 días hábiles, 1.000 caminos por período y por edge, los mismos del experimento 12; todas las rutas corren sobre el mismo camino. Cada celda es arranques 2020-22 / 2023-26 (T1 / T2). Montos en USD. Siem…"
+   }
+  },
+  {
+   "id": "experimento:20_cuentas_50k",
+   "kind": "experiment",
+   "label": "Experimento 20: las cuentas de 50K con las reglas de hoy — 2026-12-12",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/20_cuentas_50k.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-12_exp20.md (commit 37ca4c4, antes de calcular). Script: research/mine/exp20_50k.py → research/mine/exp20_50k.json. Reglas y precios: research/mine/propfirms_2026-12-12.md. Motor: el del experimento 18, importado sin tocarlo; los mismos 1.000 caminos de 252 días hábiles por período y por edge (semilla 20261212), así que cada cifra queda pareada con las del 18. Una plaza, una ev…"
+   }
+  },
+  {
+   "id": "experimento:21_fundednext_flex_1c",
+   "kind": "experiment",
+   "label": "Experimento 21: FundedNext Flex 50K con la eval a 1 contrato, con lecturas adversas — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/21_fundednext_flex_1c.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp21.md (commit 875d905, escrita antes de calcular). Script: research/mine/exp21_fnflex_adverse.py → research/mine/exp21_fnflex_adverse.json. Reglas de la firma en fuente primaria: research/mine/propfirms_fundednext_2026-12-13.md. Motor: el del experimento 20 (exp20_50k.py, que importa el del 18), importado sin tocarlo; los mismos 1.000 caminos de 252 días hábiles por perío…"
+   }
+  },
+  {
+   "id": "experimento:22_cuentas_escalonadas",
+   "kind": "experiment",
+   "label": "Experimento 22: cuentas escalonadas en el plan de Lucid 150K — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/22_cuentas_escalonadas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp22.md. Script: research/mine/exp22_tramos.py → research/mine/exp22_tramos.json. Motor: objective.py y prop_wf.py sin tocar; mismas operaciones y mismos caminos que el experimento 02. Plan: 5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K, arranques cada 5 días. Cada celda es T1 / T2 (arranques 2020-22 / 2023-26). Es una simulación: no promete ingresos."
+   }
+  },
+  {
+   "id": "experimento:23_modulos_por_firma",
+   "kind": "experiment",
+   "label": "Experimento 23: módulos distintos por firma a 1× en el plan de campaña — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/23_modulos_por_firma.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp23.md. Scripts: research/mine/exp23_paths.py (caminos por conjunto de módulos) y research/mine/exp23_firmas.py → research/mine/exp23_firmas.json. Motor: objective.py y prop_wf.py sin tocar. Plan: 5 Lucid Flex 150K + 3 MFFU Rapid EOD 50K, arranques cada 5 días, tamaños de hoy. Conjuntos: U = los 23 módulos; C = CAM3, ICT, LON, ON07, ORFAIL, RV11, SO04; Q = U menos C. Cada …"
+   }
+  },
+  {
+   "id": "experimento:24_plan_diciembre",
+   "kind": "experiment",
+   "label": "Experimento 24: el plan de campaña con precios y reglas de diciembre, y dos cambios — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/24_plan_diciembre.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp24.md (commit 50543a5). Script: research/mine/exp24_diciembre.py → research/mine/exp24_diciembre.json. Motor: objective.py y prop_wf.py sin tocar. Plan: Lucid Flex 150K + MFFU Rapid EOD 50K, arranques cada 5 días. Cada celda es T1 / T2 (arranques 2020-22 / 2023-26). Es una simulación: no promete ingresos."
+   }
+  },
+  {
+   "id": "experimento:25_ideas_publicas",
+   "kind": "experiment",
+   "label": "Experimento 25: tres ideas públicas sin probar (ORB de Zarattini, ciclo FOMC, compra nocturna) — 2026-12-13",
+   "weight": 1.5,
+   "data": {
+    "archivo": "docs/experimentos/25_ideas_publicas.md",
+    "resumen": "Regla pre-registrada: docs/PLAN_2026-12-13_exp25.md (commit c60ac2e). Script: research/mine/exp25_ideas_publicas.py → research/mine/exp25_ideas_publicas.json. Origen: el relevamiento de métodos de la ronda 10 (docs/experimentos/revisiones/ideas_2026-12-13_r10/informe_metodos.md), que buscó el método de Fede Esses y los de traders con evidencia pública. Fede Esses opera ICT con IFVG sobre NQ, el método con el que empe…"
+   }
+  },
+  {
+   "id": "descartado:All-in en trades de 80% WR (16-oct)",
+   "kind": "discarded",
+   "label": "All-in en trades de 80% WR (16-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/All-in en trades de 80% WR (16-oct).md",
+    "resumen": "Pedido de Federico: usar todos los contratos disponibles (tope de micros de la evaluación, menos lo que ya está abierto) cuando entra un trade de un módulo con ≥80% de acierto. Script research/mine/allin_eval.py, resultados en allin_eval.csv / allin_eval.json."
+   }
+  },
+  {
+   "id": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "kind": "discarded",
+   "label": "Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Auditoria 16-oct (risk parity, apagar modulos, sniper).md",
+    "resumen": "Protocolo: preregistro en el docstring de cada script. Se elige en 2020-23 y se confirma en 2024-26 y en 2010-19 (costos normalizados al 0,345% del ATR). Sistema base: Ultra actual (UltraR + CPI09, MOM1030 y CPI09 ×4)."
+   }
+  },
+  {
+   "id": "descartado:Bucle mejorar todo (19-oct noche)",
+   "kind": "discarded",
+   "label": "Bucle mejorar todo (19-oct noche)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Bucle mejorar todo (19-oct noche).md",
+    "resumen": "Pedido: menos drawdown, más trades, más win rate, PF igual o mayor, robusto, sin overfitting. Siete líneas en paralelo con protocolo preregistrado (elegir 2020-23, confirmar 2024-26 y 2010-19 normalizado, +4 ticks, meseta, portafolio con conflictos)."
+   }
+  },
+  {
+   "id": "descartado:CISD Triton, EMA9 VWAP y Engulfing 4H",
+   "kind": "discarded",
+   "label": "CISD Triton, EMA9 VWAP y Engulfing 4H",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/CISD Triton, EMA9 VWAP y Engulfing 4H.md",
+    "resumen": "Código: research/mine/families3.py, minero run_mine.py (17,856 variantes), cartera b3_port.py, Apex b3_eval.py. Protocolo: elegir con CFD 2020-23 (IS) → verificar CFD 2024-26 (C24) y MNQ real 2024-26 (REAL) → 11 años con coste normalizado."
+   }
+  },
+  {
+   "id": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "kind": "discarded",
+   "label": "Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cambios del plan de campaña con precios de diciembre (13-dic).md",
+    "resumen": "Experimento 24. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp24.md (commit 50543a5). Informe: docs/experimentos/24_plan_diciembre.md. Script: research/mine/exp24_diciembre.py. Revisión adversarial: docs/experimentos/revisiones/exp24_2026-12-13/."
+   }
+  },
+  {
+   "id": "descartado:Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
+   "kind": "discarded",
+   "label": "Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Campaña y cuenta, programa 5A-5F (27-oct a 4-nov).md",
+    "resumen": "Volver a 00 - MAPA · Detalle en docs/experimentos/ y docs/ESTADO.md"
+   }
+  },
+  {
+   "id": "descartado:Cuenta propia de 1000 sola (12-dic)",
+   "kind": "discarded",
+   "label": "Cuenta propia de 1000 sola (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuenta propia de 1000 sola (12-dic).md",
+    "resumen": "Experimento 19. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp19_capital_propio.md (commit 67e6655). Informe: docs/experimentos/19_capital_propio.md. Script: research/mine/exp19_own_capital.py."
+   }
+  },
+  {
+   "id": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "kind": "discarded",
+   "label": "Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuentas de 50K con las reglas de diciembre (13-dic).md",
+    "resumen": "Experimento 20. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp20.md (commit 37ca4c4). Informe: docs/experimentos/20_cuentas_50k.md. Script: research/mine/exp20_50k.py."
+   }
+  },
+  {
+   "id": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "kind": "discarded",
+   "label": "Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Cuentas escalonadas en el plan de Lucid 150K (13-dic).md",
+    "resumen": "Experimento 22. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp22.md (commit 1b59a64). Informe: docs/experimentos/22_cuentas_escalonadas.md. Script: research/mine/exp22_tramos.py."
+   }
+  },
+  {
+   "id": "descartado:Estrategias TradingView",
+   "kind": "discarded",
+   "label": "Estrategias TradingView",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Estrategias TradingView.md",
+    "resumen": "Volver a 00 - MAPA - NASDAQ 100 Peak Hours: PF 0.82–0.94. Además tenía un bug: el trailing estaba en ticks en lugar de puntos. ❌ - ZigZag PA V4.1: en TradingView PF 26 y 89% de acierto por repintado; sin repintar, PF 0.85. ❌ - En Solana (13-dic, HELIX, anexo I pre-registrado): misma causa. El script es Pine v1 y security() le muestra en el primer minuto de cada hora cómo cierra esa hora: el 98-99,9 % de sus operacion…"
+   }
+  },
+  {
+   "id": "descartado:Filtros y optimizaciones rechazadas",
+   "kind": "discarded",
+   "label": "Filtros y optimizaciones rechazadas",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Filtros y optimizaciones rechazadas.md",
+    "resumen": "Volver a 00 - MAPA - Filtros por módulo (día de semana, volatilidad, gap, retornos): el Sharpe sube de 2.84 a 3.64 en 2020–23, pero no cambia en datos reales → sobreajuste. - Filtro de rango nocturno: miraba el futuro. Corregido, no aporta nada. - Optimizar pesos, targets más chicos (el win rate sube pero el PF baja), breakeven, tamaño según volatilidad, límites diarios: ninguno mejora. - Sacar módulos: solo VWAP60 r…"
+   }
+  },
+  {
+   "id": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "kind": "discarded",
+   "label": "Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Franklin sesgo NY vs Londres y VWAP (23-oct).md",
+    "resumen": "Regla del reel: a las 9:25-9:30 de NY, si el precio está por encima de Londres y del VWAP, solo compras; si está por debajo de los dos, solo ventas. El reel no da entrada, stop ni objetivo."
+   }
+  },
+  {
+   "id": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "kind": "discarded",
+   "label": "FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic).md",
+    "resumen": "Experimento 21. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp21.md (commit 875d905). Informe: docs/experimentos/21_fundednext_flex_1c.md. Script: research/mine/exp21_fnflex_adverse.py."
+   }
+  },
+  {
+   "id": "descartado:ICT Sniper y PO3",
+   "kind": "discarded",
+   "label": "ICT Sniper y PO3",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/ICT Sniper y PO3.md",
+    "resumen": "Volver a 00 - MAPA - PO3: 1,440 variantes, sin ventaja. - Modelo de Dhesi (barrido → CISD/IFVG → FVG): 9,600 variantes, PF mediano ~1.0, win rate máximo 64%. Solo sobrevive ICT Open. - ICT ATM: el 65–75% de acierto que se menciona viene de trading discrecional. - Fade del IB: PF mediano 0.85–1.04."
+   }
+  },
+  {
+   "id": "descartado:IFVG y SMC",
+   "kind": "discarded",
+   "label": "IFVG y SMC",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/IFVG y SMC.md",
+    "resumen": "Volver a 00 - MAPA - IFVG Sniper (TradingView): 81% de acierto en el gráfico, pero con órdenes reales 42% y PF 0.71 (ilusión de ejecución). - Barrido + IFVG: 8,225 variantes, ninguna llega a 70% de acierto. FVG / Silver Bullet: sin ventaja. - SMC sniper (barrido, entrega en PDA de mayor timeframe, MSS, macro, IFVG): sin confluencias da PF 0.9–1.0; con todas las confluencias no quedan trades."
+   }
+  },
+  {
+   "id": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "kind": "discarded",
+   "label": "Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic).md",
+    "resumen": "Experimento 25. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp25.md (commit c60ac2e). Informe: docs/experimentos/25_ideas_publicas.md. Script: research/mine/exp25_ideas_publicas.py. Relevamiento de métodos (incluido Fede Esses): docs/experimentos/revisiones/ideas_2026-12-13_r10/informe_metodos.md."
+   }
+  },
+  {
+   "id": "descartado:Lote 8 y re-entradas (17-oct)",
+   "kind": "discarded",
+   "label": "Lote 8 y re-entradas (17-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Lote 8 y re-entradas (17-oct).md",
+    "resumen": "- La única que pasa 2020-23 (NDAY_BRK, 3 días, límite en el nivel, 1R): PF 1,42 → 1,04 en 2024-26, 0,99 con 4 ticks. - Lectura: la ruptura de N días es una copia correlada del ORB; las velas grandes que cierran en el extremo son continuación en NQ, no agotamiento; el z-score de 1 minuto se lo comen los costos."
+   }
+  },
+  {
+   "id": "descartado:Lote 9 WR alto RR negativo (19-oct)",
+   "kind": "discarded",
+   "label": "Lote 9 WR alto RR negativo (19-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Lote 9 WR alto RR negativo (19-oct).md",
+    "resumen": "Pedido de Federico: módulos nuevos de win rate alto con target más chico que el stop, que funcionen en 2026-27."
+   }
+  },
+  {
+   "id": "descartado:Machine learning",
+   "kind": "discarded",
+   "label": "Machine learning",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Machine learning.md",
+    "resumen": "Volver a 00 - MAPA - HistGradientBoosting walk-forward (34 variables, 111k muestras): sin ventaja 1:1 (PF ~1.0). - Meta-labeling sobre 16 estrategias de 5 minutos: inestable (PF 0.91 en 2026). - Miner (osciladores DT, doble timeframe): ventaja fina, PF ~1.06. - Stat-arb NQ/ES: negativo por los costos de dos patas. - Router de contexto con modelo congelado (12-dic, experimento 13): entrenado en 2020-22 y probado en 20…"
+   }
+  },
+  {
+   "id": "descartado:Mineria 16 anos futuros reales (9-oct)",
+   "kind": "discarded",
+   "label": "Mineria 16 anos futuros reales (9-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Mineria 16 anos futuros reales (9-oct).md",
+    "resumen": "Question: are there more Nasdaq strategies with a HIGH win rate AND a HIGH profit factor? Data: Databento real NQ futures 2010-06 → 2026-10 (research/data/nqdb.npz), $ per MNQ with $1.90 + 1 tick per side. Code: research/mine/run_mine_db.py, families5.py, mine_db_select.py, mine_db_robust.py, orb0820_check.py, orfail_ext.py."
+   }
+  },
+  {
+   "id": "descartado:Modulo de dia de NFP (12-dic)",
+   "kind": "discarded",
+   "label": "Modulo de dia de NFP (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Modulo de dia de NFP (12-dic).md",
+    "resumen": "Experimento 17. Regla escrita antes de calcular: docs/PLAN_2026-12-12_exp17_nfp.md (commit 452fab4). Informe: docs/experimentos/17_nfp.md. Script: research/mine/exp17_nfp.py."
+   }
+  },
+  {
+   "id": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "kind": "discarded",
+   "label": "Módulos distintos por firma en el plan de campaña (13-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Módulos distintos por firma en el plan de campaña (13-dic).md",
+    "resumen": "Experimento 23. Regla escrita antes de calcular: docs/PLAN_2026-12-13_exp23.md (commits 66734f3 y af3164e). Informe: docs/experimentos/23_modulos_por_firma.md. Scripts: research/mine/exp23_paths.py y research/mine/exp23_firmas.py."
+   }
+  },
+  {
+   "id": "descartado:NexGenAlgo System 1 trend-pullback (16-oct)",
+   "kind": "discarded",
+   "label": "NexGenAlgo System 1 trend-pullback (16-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/NexGenAlgo System 1 trend-pullback (16-oct).md",
+    "resumen": "- Tendencia: EMA 3  EMA 7  EMA 50. - Volatilidad: ATR 14 plano o cayendo. - Candle 1: vela bajista que retrocede contra la tendencia. - Entrada: buy stop 1 tick sobre el máximo de la Candle 1. - Stop: 1 tick bajo el mínimo de la Candle 1. - Objetivo: 2R. - Horario: desde 1 hora después del reopen de las 18:00 ET."
+   }
+  },
+  {
+   "id": "descartado:Order flow y perfil de volumen",
+   "kind": "discarded",
+   "label": "Order flow y perfil de volumen",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Order flow y perfil de volumen.md",
+    "resumen": "Volver a 00 - MAPA - Order imbalance (OFI): el efecto es casi simultáneo y su poder predictivo dura segundos. En el heatmap hay mucho spoofing. - Perfil de volumen con volumen real de futuros (rechazo en VAH/VAL, aceptación de valor, LVN): PF mediano 0.83–1.04. - Regla del 80% del Market Profile: 70–80% de acierto, pero PF ~1. - Para investigarlo en serio hace falta order flow tick a tick grabado (no velas)."
+   }
+  },
+  {
+   "id": "descartado:Oro por horario",
+   "kind": "discarded",
+   "label": "Oro por horario",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Oro por horario.md",
+    "resumen": "Volver a 00 - MAPA - Mapa horario del oro: 7,128 variantes, PF mediano 0.74–0.90. - Los módulos del NQ aplicados al oro: solo sirve ORB30 → GOLD ORB30. - El S&P tampoco sirve para estos módulos (MOM11 da PF 0.76 en ES)."
+   }
+  },
+  {
+   "id": "descartado:Otros mercados (euro, plata, S&P)",
+   "kind": "discarded",
+   "label": "Otros mercados (euro, plata, S&P)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Otros mercados (euro, plata, S&P).md",
+    "resumen": "Probé los mismos dos tests que con el oro: el mapa horario completo y todos los módulos del NQ. Datos de histdata.com, 2020–2026, 1 minuto."
+   }
+  },
+  {
+   "id": "descartado:RR negativo (19-oct)",
+   "kind": "discarded",
+   "label": "RR negativo (19-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/RR negativo (19-oct).md",
+    "resumen": "Pedido: \"¿un RR negativo puede mejorar el sistema? Probalo en 2020-23 y después en 2024-26\"."
+   }
+  },
+  {
+   "id": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "kind": "discarded",
+   "label": "Ronda 6 anos y familias nuevas (16-oct)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Ronda 6 anos y familias nuevas (16-oct).md",
+    "resumen": "Federico pidió un backtest de los últimos 6 años, mejorar las estrategias existentes y sumar nuevas. El detalle está en NQMASTER_GUIA.md, sección \"2026-10-16 (tarde)\"."
+   }
+  },
+  {
+   "id": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "kind": "discarded",
+   "label": "Ronda de mejoras 3-oct (techo del sistema)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Ronda de mejoras 3-oct (techo del sistema).md",
+    "resumen": "Código: research/mine/ (daystate.py, runner.py, seqstate.py, families4.py, late_port.py, trendday_pred.py, overnight.py, macro.py, runner_td.py, tday.py, cushion.py)."
+   }
+  },
+  {
+   "id": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "kind": "discarded",
+   "label": "Router de contexto y escalera de cuentas (12-dic)",
+   "weight": 1.2,
+   "data": {
+    "archivo": "Conocimiento/Descartado/Router de contexto y escalera de cuentas (12-dic).md",
+    "resumen": "Dos experimentos con la regla escrita antes de calcular (docs/PLAN_2026-12-12_exp13_14.md, commit b03b4d1)."
+   }
+  },
+  {
+   "id": "decision:plaza",
+   "kind": "decision",
+   "label": "Plaza elegida: Lucid Flex 25K (c) $97 sin límite, 40 %",
+   "weight": 2.0,
+   "data": {
+    "configuración": "Lucid Flex 25K (c) $97 sin límite, 40 % | eval 1c | corte 450",
+    "confirmada en T2": true,
+    "edge −35 %, T1": {
+     "p22": 16.5,
+     "p44": 42.3,
+     "p66": 61.0,
+     "P_cobra_12m": 90.9,
+     "dias_med": 48.0,
+     "primer_cobro_med": 853.1,
+     "P_ruina": 10.2,
+     "neto_med": 4335.6,
+     "neto_p10": -935.0,
+     "P_anio_neg": 14.0,
+     "evals_anio": 12.6
+    },
+    "fuente": "research/mine/exp18_new_rules.py · regla pre-registrada en docs/PLAN_2026-12-12_exp18.md · informe en docs/experimentos/18_reglas_nuevas.md"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "src": "sistema:NQMaster",
+   "dst": "perfil:Ultra",
+   "kind": "tiene perfil",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "perfil:WR70Plus",
+   "kind": "tiene perfil",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "perfil:Durable",
+   "kind": "tiene perfil",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "perfil:Custom",
+   "kind": "tiene perfil",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:CAM3",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:CAM3",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:CAM3",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:CPI09",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:CPI09",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:CPI09",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:CRT11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:CRT11",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:CRT11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:ICT",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:ICT",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:ICT",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:LATE15",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:LATE15",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:LATE15",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:LF0430",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:LF0430",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:LF0430",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:LF06",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:LF06",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:LF06",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:LON",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:LON",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:MOM1030",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:MOM1030",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:MOM11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:MOM11",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:MOM11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:MOM13",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:MOM13",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:MSEQ",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:MSEQ",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:MSEQ",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:MSEQS",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:MSEQS",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:MSEQS",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:NF05",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:NF05",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:NF05",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:ON07",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:ON07",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:ORB60",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:ORB60",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:ORB60",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:ORB90",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:ORB90",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:ORB90",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:ORFAIL",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:ORFAIL",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:ORFAIL",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:REV06",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:REV06",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:REV06",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:RV11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:RV11",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:RV11",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:SO04",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:SO04",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:SO04",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:VOLB",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:VOLB",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:VOLB",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Ultra",
+   "dst": "modulo:VW13",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "perfil:Custom",
+   "dst": "modulo:VW13",
+   "kind": "puede operar",
+   "weight": 0.4
+  },
+  {
+   "src": "perfil:WR70Plus",
+   "dst": "modulo:VW13",
+   "kind": "opera",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "datos:IS",
+   "kind": "se valida en",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "datos:C24",
+   "kind": "se valida en",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "datos:REAL",
+   "kind": "se valida en",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:Lucid25K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:Lucid50K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:Lucid150K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:LucidPro25K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:LucidPro50K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:Mffu50K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "preset:FundedNext25K",
+   "kind": "tiene preset",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:validacion",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:tres_casos",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:barra_a_barra",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:costos",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:pre_registro",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "sistema:NQMaster",
+   "dst": "regla:pausa",
+   "kind": "se rige por",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:00_reproducibilidad_tablas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:00_reproducibilidad_tablas",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:00_reproducibilidad_tablas",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:00_reproducibilidad_tablas",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:00_reproducibilidad_tablas",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:00_reproducibilidad_tablas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:01_paridad",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:LATE15",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:VOLB",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "modulo:VW13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "perfil:Custom",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_paridad",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:01_revision_parche_fillseries",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:01_revision_parche_fillseries",
+   "dst": "perfil:Custom",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:02_objetivo_baseline",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:02_objetivo_baseline",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:02_objetivo_baseline",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:03_tamano_eval_lucid",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:03_tamano_eval_lucid",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:03_tamano_eval_lucid",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:04_umbral_retiro_lucid",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:04_umbral_retiro_lucid",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:04_umbral_retiro_lucid",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:05_presupuesto_plaza",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:05_presupuesto_plaza",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:05_presupuesto_plaza",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:06_sincronizacion_plazas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:06_sincronizacion_plazas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:06_sincronizacion_plazas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:07_reglas_pausa",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:07_reglas_pausa",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:07_reglas_pausa",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:07_reglas_pausa",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:07_reglas_pausa",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:08_monitor_borde",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:08_monitor_borde",
+   "dst": "perfil:Durable",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:09_contratos_por_volatilidad",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:09_contratos_por_volatilidad",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:09_contratos_por_volatilidad",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:09_contratos_por_volatilidad",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:09_contratos_por_volatilidad",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:09_contratos_por_volatilidad",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:10_estres_costos_regimen",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:10_estres_costos_regimen",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:11_particion_plazas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:11_particion_plazas",
+   "dst": "perfil:WR70Plus",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:11_particion_plazas",
+   "dst": "perfil:Durable",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:11_particion_plazas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:11_particion_plazas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:11_particion_plazas",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:12_cobro_rapido",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:Lucid50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:LucidPro25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12_cobro_rapido",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:12b_sensibilidad_reglas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:12b_sensibilidad_reglas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:13_router_contexto",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LATE15",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:VOLB",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:13_router_contexto",
+   "dst": "modulo:VW13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:14_escalera_cuentas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:14_escalera_cuentas",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:15_eval_flex25k",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:15_eval_flex25k",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:16_eval_segun_caja",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:16_eval_segun_caja",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:17_nfp",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:17_nfp",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:17_nfp",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:18_reglas_nuevas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:18b_sin_limite_diario",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18b_sin_limite_diario",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:19_capital_propio",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:19_capital_propio",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:20_cuentas_50k",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Lucid50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:20_cuentas_50k",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:21_fundednext_flex_1c",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:CPI09",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:CRT11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LATE15",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LF0430",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LF06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MOM13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MSEQ",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:MSEQS",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:NF05",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:ORB90",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:REV06",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:VOLB",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "modulo:VW13",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:21_fundednext_flex_1c",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:22_cuentas_escalonadas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:22_cuentas_escalonadas",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:22_cuentas_escalonadas",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:23_modulos_por_firma",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:CAM3",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:LON",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ON07",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:ORFAIL",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:RV11",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "modulo:SO04",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:23_modulos_por_firma",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:24_plan_diciembre",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:24_plan_diciembre",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:24_plan_diciembre",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:pre_registro",
+   "dst": "experimento:25_ideas_publicas",
+   "kind": "rige",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:ICT",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:MOM1030",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:25_ideas_publicas",
+   "dst": "modulo:ORB60",
+   "kind": "mide",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:All-in en trades de 80% WR (16-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "modulo:CPI09",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "modulo:MOM1030",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "preset:LucidPro25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:All-in en trades de 80% WR (16-oct)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:CPI09",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:MOM1030",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:ON07",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:ORB60",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:ORB90",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:REV06",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "modulo:VW13",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Auditoria 16-oct (risk parity, apagar modulos, sniper)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Bucle mejorar todo (19-oct noche)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Bucle mejorar todo (19-oct noche)",
+   "dst": "modulo:MOM1030",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Bucle mejorar todo (19-oct noche)",
+   "dst": "modulo:MOM13",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Bucle mejorar todo (19-oct noche)",
+   "dst": "modulo:ORB60",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Bucle mejorar todo (19-oct noche)",
+   "dst": "modulo:REV06",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:CISD Triton, EMA9 VWAP y Engulfing 4H",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:CISD Triton, EMA9 VWAP y Engulfing 4H",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:CISD Triton, EMA9 VWAP y Engulfing 4H",
+   "dst": "perfil:WR70Plus",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cambios del plan de campaña con precios de diciembre (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuenta propia de 1000 sola (12-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Lucid50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:LucidPro50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas de 50K con las reglas de diciembre (13-dic)",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Cuentas escalonadas en el plan de Lucid 150K (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Estrategias TradingView",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Estrategias TradingView",
+   "dst": "modulo:LON",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Estrategias TradingView",
+   "dst": "modulo:MSEQ",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Estrategias TradingView",
+   "dst": "modulo:ORB60",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Filtros y optimizaciones rechazadas",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "dst": "modulo:ORB60",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "dst": "modulo:ORB90",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Franklin sesgo NY vs Londres y VWAP (23-oct)",
+   "dst": "modulo:VOLB",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)",
+   "dst": "preset:FundedNext25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:ICT Sniper y PO3",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:ICT Sniper y PO3",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:IFVG y SMC",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Lote 8 y re-entradas (17-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Lote 8 y re-entradas (17-oct)",
+   "dst": "modulo:LON",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Lote 8 y re-entradas (17-oct)",
+   "dst": "modulo:MSEQ",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Lote 8 y re-entradas (17-oct)",
+   "dst": "modulo:ORB60",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Lote 8 y re-entradas (17-oct)",
+   "dst": "modulo:VOLB",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Lote 9 WR alto RR negativo (19-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Machine learning",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Machine learning",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Mineria 16 anos futuros reales (9-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Mineria 16 anos futuros reales (9-oct)",
+   "dst": "modulo:NF05",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Mineria 16 anos futuros reales (9-oct)",
+   "dst": "modulo:VW13",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Mineria 16 anos futuros reales (9-oct)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Modulo de dia de NFP (12-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Modulo de dia de NFP (12-dic)",
+   "dst": "modulo:CPI09",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:CAM3",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ICT",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:LON",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ON07",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:ORFAIL",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:RV11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "modulo:SO04",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "preset:Lucid150K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Módulos distintos por firma en el plan de campaña (13-dic)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:NexGenAlgo System 1 trend-pullback (16-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Order flow y perfil de volumen",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Oro por horario",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Oro por horario",
+   "dst": "modulo:MOM11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Otros mercados (euro, plata, S&P)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Otros mercados (euro, plata, S&P)",
+   "dst": "modulo:MOM11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:RR negativo (19-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:RR negativo (19-oct)",
+   "dst": "modulo:NF05",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:RR negativo (19-oct)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:CAM3",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:MOM1030",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:MOM11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:MOM13",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:ORFAIL",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:RV11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:SO04",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "modulo:VOLB",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda 6 anos y familias nuevas (16-oct)",
+   "dst": "preset:Mffu50K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "dst": "modulo:LATE15",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "dst": "modulo:MOM1030",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "dst": "modulo:MOM11",
+   "kind": "se probó sobre",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Ronda de mejoras 3-oct (techo del sistema)",
+   "dst": "perfil:Ultra",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:validacion",
+   "dst": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "kind": "rechazó",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "dst": "preset:Lucid25K",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "descartado:Router de contexto y escalera de cuentas (12-dic)",
+   "dst": "preset:Mffu50KLadder",
+   "kind": "trata de",
+   "weight": 1.0
+  },
+  {
+   "src": "experimento:18_reglas_nuevas",
+   "dst": "decision:plaza",
+   "kind": "decidió",
+   "weight": 1.0
+  },
+  {
+   "src": "decision:plaza",
+   "dst": "preset:Lucid25K",
+   "kind": "usa",
+   "weight": 1.0
+  },
+  {
+   "src": "regla:tres_casos",
+   "dst": "decision:plaza",
+   "kind": "rige",
+   "weight": 1.0
+  }
+ ]
+}

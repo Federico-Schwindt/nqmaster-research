@@ -1,0 +1,20 @@
+# Panel de control de HELIX. Escucha en 127.0.0.1:8787 salvo que el .env diga otra cosa.
+[Unit]
+Description=HELIX panel de control
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=helix
+WorkingDirectory=/opt/nqmaster-research/binance
+ExecStart=/opt/nqmaster-research/binance/.venv/bin/python -m helix panel
+Restart=on-failure
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

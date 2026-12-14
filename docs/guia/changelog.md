@@ -2,6 +2,256 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
+## 2026-12-13: experimento 25 (ideas públicas) y servidor MCP para NinjaTrader
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/25_ideas_publicas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp25.md` (commit `c60ac2e`). Relevamientos: `docs/experimentos/revisiones/ideas_2026-12-13_r10/`.
+
+- Federico pidió buscar el método de Fede Esses y los de traders rentables. Fede Esses opera ICT con IFVG sobre NQ: es el origen del proyecto y ya estaba probado (PF 0,71 con fills reales; sobrevivió el módulo ICT). Casi todo lo que tiene evidencia pública ya está en el sistema o se descartó.
+- Se probaron las tres ideas que faltaban, con las reglas publicadas y sin grilla: el ORB de 5 minutos de Zarattini, sin cortos en las semanas pares del ciclo FOMC y la compra nocturna después de un día bajista. **Ninguna pasa.** La nocturna es la única con señal (PF 1,16 / 1,30 / 1,20), pero falla IS y la regla 3 en T2.
+- `ntmcp/`: servidor MCP propio entre Claude y NinjaTrader 8. Primero se hizo de solo lectura: cuentas, operaciones, bitácora, barras exportadas, costo contra rango de otros activos y búsqueda en la documentación. No se usó uno de GitHub porque todos piden compilar un AddOn ajeno dentro de NinjaTrader.
+- El mismo día, a pedido de Federico, se le agregaron herramientas que operan, por la ATI oficial de NT8 (archivos OIF; sin AddOn). Son 23 herramientas en total:
+  - órdenes con vista previa y `confirmar` (las entradas, además, con el código de esa misma vista previa), protección OCO al precio de llenado, cancelar y modificar órdenes propias, cerrar posición, aplanar todo, pausar y reanudar;
+  - lecturas nuevas: posiciones, plan del día y reglas de las firmas;
+  - procesos: tests, verificador y paridad.
+- Topes en `~/.ntmcp/config.json`, que solo edita Federico. Por defecto solo cuentas `Sim*`, 2 contratos por orden y 30 órdenes por día.
+- Nunca opera NQ/MNQ donde corre NQMaster, porque su guarda de sincronía lo detendría, y rechaza las coberturas entre cuentas. Cada envío queda en una auditoría.
+- `tests/test_ntmcp.py` (24 tests, con un NinjaTrader simulado) fija las guardas. Instalación: `tools/instalar_mcp.ps1`; guía: `docs/guia/mcp-ninjatrader.md`. Falta la primera prueba en Sim en la PC.
+
+## 2026-12-13: HELIX, anexo I: script "ZigZag PA V4.1" de TradingView sobre SOLUSDT
+
+> Sección agregada el 2026-12-13. Pre-registro: `binance/research/PROTOCOLO.md`, anexo I (commit `1eccf37`). Informe: `binance/research/ZIGZAG_PA.md`. Script: `binance/helix/research/zigzag_pa.py`.
+
+- Federico trajo el script porque en TradingView rendía muy bien en Solana. Es Pine v1 (sin `//@version`, variables que se leen a sí mismas) y en el histórico `security()` le da, en el primer minuto de cada hora, el valor final de esa hora: el 98-99,9 % de sus operaciones va a favor del color con que cierra la hora. Con eso da winrate 81-97 % y Sharpe 13-24.
+- Con la señal que existe en vivo (pivote de la hora ya cerrada, o zigzag del propio gráfico), en 1, 5 y 15 minutos: bruto por operación −0,1 a −4 pb, costo 14 pb ida y vuelta, Sharpe OOS −5 a −75. 0 de 6 candidatas pasan; ninguna condición se cumple.
+- Control sin futuro: limpio en las versiones operables; detecta la fuga en `TV` 1m y 5m con 5 cortes, y en 15m recién con 200 cortes (ronda 2, declarada). 3 tests nuevos en `binance/tests/test_zigzag_pa.py`.
+- Ya se había descartado igual sobre NQ (`docs/historia/ifvg-sniper-nt8-project.md:53`).
+
+## 2026-12-13: explorador de la ronda 9 (ideas sobre las operaciones)
+
+> Sección agregada el 2026-12-13. Informe sin revisión ni pre-registro: `docs/experimentos/revisiones/ideas_2026-12-13_r9/informe.md`.
+
+- Diagnóstico en IS: las ventanas negativas de 60 días vienen de que los días malos se agrupan en un régimen de mercado tranquilo que sube; pierden sobre todo los cortos del grupo de reloj. A 60 días los módulos sí se correlacionan (0,18; hasta 0,72 dentro del grupo de reloj).
+- Única idea nueva con mecanismo: una pata larga fija de NQ como cobertura (IS: 11,0 → 7,3 % de ventanas negativas, ingreso igual). Choca con la regla 3 del protocolo (baja el Sharpe diario) y con la posición neta única de `NQMaster.cs`; queda como decisión para Federico.
+- Lado de las operaciones: agotado para este objetivo según lo documentado y dos pruebas nuevas nulas.
+
+## 2026-12-13: experimento 24, el plan de campaña con precios y reglas de diciembre
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/24_plan_diciembre.md`. Pre-registro: `docs/PLAN_2026-12-13_exp24.md` (commit `50543a5`).
+
+- **Parte A:** con Lucid Flex 150K a $379 (40 %, 3 días) y MFFU a $165, el bootstrap de 2023-26 baja de 14.689 / 8.418 / −566 a 13.710 / 7.057 / −3.105 $/mes (completo / −35 % / cero) y M2 con edge completo sube de 8,5 a 11,3 %.
+- **B1** (5 MFFU con DLL en vez de 3 sin DLL): la regla lo acepta con el motor tal cual, pero **no se adopta**. La revisión mostró que pasa solo porque el motor corta el día de la eval al cierre del minuto; con el corte al tocar −$1.000 falla. También es frágil a la semilla y sin el código CLUB.
+- **B2** (eval de Lucid tras el 4.º retiro): falla la historia contigua con −35 %.
+- Controles R0, R2, R4, R5, R6 y S pasan. La revisión reprodujo todo con un motor propio (diferencia 0); archivada en `docs/experimentos/revisiones/exp24_2026-12-13/` junto con el informe del explorador (`exp24_explorador/`).
+- Runbook: el aviso de precios ahora da las cifras del plan con precios y reglas de diciembre. No cambia `NQMaster.cs`, los presets ni el plan.
+
+## 2026-12-13: experimento 23, módulos distintos por firma a 1× en el plan de campaña
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/23_modulos_por_firma.md`. Pre-registro: `docs/PLAN_2026-12-13_exp23.md` (commits `66734f3` y `af3164e`).
+
+- **Veredicto pre-registrado: sin cambio.** T1 elige A1 (Lucid con los 23 módulos, MFFU sin CAM3, ICT, LON, ON07, ORFAIL, RV11 y SO04). En T2 el M2 contiguo mejora 0,4 puntos con edge completo y empeora 0,7 con −35 % (se pedían 3), la correlación Lucid–MFFU baja de 0,57 a 0,52 (se pedía 0,20) y fallan también las reglas de diciembre y +4 ticks. Los caminos «no peores» (85,6 / 88,5 %) son casi todos empates: estrictamente mejores, 5,5 / 11,6 %.
+- A2 y A3 (MFFU solo con esos siete módulos) no pasan la restricción (a) en T1: el ingreso con −35 % cae a 71-76 % de la base. No prueban el mecanismo: con ese conjunto las MFFU casi no producen y la correlación «cero» sale de una minoría de caminos.
+- Revisión adversarial del 23 archivada en `docs/experimentos/revisiones/exp23_2026-12-13/`: 48 celdas recalculadas con diferencia 0; corrigió la lectura de A2 y A3; con Q recalculado por las reglas de NinjaTrader el veredicto no cambia.
+- Controles: R0, R1 y R2 con diferencia 0; R3 (Q y C sin operaciones compartidas) pasa; S, 0 diferencias. Corrida de campaña: 78 s.
+- Revisión adversarial del experimento 22 archivada en `docs/experimentos/revisiones/exp22_2026-12-13/`: ningún hallazgo que cambie el veredicto; dos redacciones corregidas.
+- No cambia `NQMaster.cs`, los presets ni el runbook.
+
+## 2026-12-13: quinta revisión adversarial del panel y de la telemetría (r5)
+
+> Sección agregada el 2026-12-13. La revisión r5 la hizo un agente con scripts propios sobre una copia del repo (commit `ca25fab`); está archivada en `docs/experimentos/revisiones/panel_2026-12-13_r5/`. Ningún hallazgo alto; dos regresiones medias de la r4.
+
+### Regresiones de la r4, arregladas
+- **Salud con la base llena o dañada.** La r4 hizo que un solo archivo ilegible no fuera "lectura parada". Pero un error de la base (`database or disk is full`, base dañada) también caía en ese caso y quedaba como aviso. Ahora un error de SQLite cuenta como lectura parada: vuelve el error "El panel dejó de leer NinjaTrader".
+- **Verificador, "Entradas y cierres".** Al reactivar con una entrada real abierta, la r4 reiniciaba todo y daba PASA. El resultado real de esa posición no estaba en ninguna operación del panel. Ahora da AVISO: "N entrada(s) real(es) seguían abiertas al reactivar la estrategia… miralo en Executions".
+
+### Verificador
+- **"Límite de pérdida" en Sim:** en una cuenta Sim cada activación abre una cuenta simulada nueva y no hay archivo prop, así que ya no avisa "bajó al reactivar". Los avisos de este punto salen todos juntos y el saldo por debajo del límite va primero (antes lo tapaba el de la reactivación). La fila de la guía ya no da por perdido el pico sin preguntar si reseteaste la cuenta.
+- **Salida sobrellenada:** la operación que abre lleva el nombre de la salida ("Stop loss", "StopX"…). Ahora sale como "operación abierta por una salida sobrellenada", no como "cierre sin entrada".
+- **"Marca de lo virtual" con Start behavior equivocado:** el conteo "operaciones marcadas virtuales que pudieron ir a la cuenta" incluye ahora la posición que venía del historial, que es justo la que manda órdenes enseguida. Antes casi siempre daba 0 y la frase no salía.
+- **Una ejecución con `qty` 0 o negativa** ya no corta el verificador (`KeyError`): "Tipos" la marca como FALLA.
+
+### Plan del día
+- Una reentrada antes de la línea de la operación anterior ya no da "operó" con la segunda vuelta abierta: las salidas pendientes de la vuelta anterior se guardan aparte.
+- En el mismo segundo, la salida se procesa antes que su operación. Una salida parcial ya no da "operó" con un contrato abierto si la operación llega primero.
+- La operación de una salida sobrellenada tiene su propio aviso, no "Operaciones fuera del plan: Stop loss".
+- El texto de "entró, sin cierre" dice las dos causas: la cuenta figura plana o pasó más de un minuto desde la salida.
+
+### Estrategia (`NQMaster.cs`, solo la telemetría)
+- La primera ejecución de cada clave (nombre y hora) decide la marca de lo virtual. Una ejecución posterior con la misma clave (otra parte de la misma orden, ya en tiempo real) no puede pasar a real una operación virtual. Exige una salida que cruce el plano en la fase virtual, que es muy improbable. Stub bien; caso 10 nuevo en mono; el mutante de la regla anterior se detecta.
+
+### Lo que queda abierto (documentado, sin arreglar)
+- Si se reactiva con una posición real abierta y la cuenta la conserva, la salida virtual de esa posición escribe un evento `exit` sin marca `hist`. El plan del día puede decir "entró, sin cierre" con la posición todavía en la cuenta. Arreglarlo cambia el contrato de la telemetría (`exit` con `hist`).
+- Dos instancias en la misma cuenta, con cierres a los dos lados de la medianoche local y el archivo del día vaciado antes de leer el siguiente: la operación del día siguiente se descarta. Exige dos instancias por cuenta, que el runbook no usa.
+
+### Pruebas
+- Tests nuevos: `Background.test_a_full_or_broken_database_is_a_stopped_reader`, `Verify.test_r5_overfill_zero_qty_and_carried`, `Verify.test_r5_rules_no_test_was_holding` (regla de la minoría de la hora de Nueva York, diferencia negativa como zona, otro saldo inicial al reactivar y margen de reloj del chequeo 7: los cuatro mutantes que sobrevivían en la revisión), `DayPlan.test_r5_reentry_same_second_order_and_overfill`, caso 10 de `TelemetryMono.test_virtual_mark_on_timelines`, y casos nuevos en `test_r4_false_alarms_and_false_passes` y en el test de Start behavior.
+- Mutaciones de los arreglos: de 13 mutantes de los arreglos del panel se detectan 12; el que sobrevive es equivalente (`open_q.get(s, 0)` con la clave que ya existe). Los 4 que sobrevivían en la revisión (V2-V5) ahora se detectan. Estrategia: 1 de 1.
+- Tests del panel: 172 (127 + 37 + 8). `bash tools/run_tests.sh --rapido`: 192 bien, 1 omitido (el SHA de los datos). Stub de `NQMaster.cs`: sale 0.
+
+## 2026-12-13: experimento 22, cuentas escalonadas en el plan de Lucid 150K
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/22_cuentas_escalonadas.md`. Pre-registro: `docs/PLAN_2026-12-13_exp22.md`.
+
+- **Veredicto pre-registrado: sin cambio.** T1 elige contratos 2-2-3-4-4 en las cinco Lucid fondeadas. En T2 cumple el mecanismo (pares que compran el mismo día 95,6 → 88,4 %) y la mejora bootstrap (1,3 / 1,2 puntos de M2), pero falla la historia contigua (+0,5 / −0,3 puntos, se pedían 3), el edge cero (−$839/mes contra −$566), el orden inverso y las reglas de diciembre con −35 %.
+- Controles: R reproduce `objective_baseline.json` con diferencia 0 (12 celdas, 36 métricas); S, 0 diferencias. Corrida completa: 95 s.
+- No cambia `NQMaster.cs`, los presets ni el runbook.
+
+## 2026-12-13: experimento 21, la FundedNext Flex 50K a 1 contrato con lecturas adversas
+
+> Sección agregada el 2026-12-13. Informe: `docs/experimentos/21_fundednext_flex_1c.md`.
+
+- **Veredicto pre-registrado: pista que no se sostiene con lecturas adversas.** Con las tres reglas nuevas juntas (precio de lista $141,99, cargo de 3,5 % al cobrar, un día sin operar para pedir el retiro) la candidata gana a la base en caja agotada, neto y años en pérdida en los dos períodos, y falla solo la condición de edge cero por $24 (7 evals de $141,99 contra 10 de $97). No se agrega como segunda opción de primera cuenta.
+- Verificado en la nube: `--selftest` sale con código 0 en 16 s y las cifras del informe coinciden con `research/mine/exp21_fnflex_adverse.json`. La corrida completa (45 s) la hizo el agente dos veces con resultado idéntico.
+- No cambia `NQMaster.cs`, los presets ni el runbook.
+
+## 2026-12-13: cuarta revisión adversarial del panel y de la telemetría (r4)
+
+> Sección agregada el 2026-12-13. La revisión r4 la hizo un agente con scripts propios sobre una copia del repo; está archivada en `docs/experimentos/revisiones/panel_2026-12-13_r4/`. El arreglo de la base ocupada (sección siguiente) salió de la misma revisión.
+
+### Estrategia (`NQMaster.cs`, solo la telemetría)
+- **Sobrellenado.** Antes solo se recordaba la fase (virtual o real) de las ejecuciones de entrada de los módulos. Una salida sobrellenada abre una posición y NinjaTrader usa esa salida como entrada de la operación nueva: esa operación salía virtual y el panel no contaba su resultado (el aplanado de emergencia). Ahora se recuerda cada ejecución. Que NinjaTrader arme así la operación es inferido de su ayuda, no visto.
+- **Cruce del plano.** La ayuda de NinjaTrader dice que con *Wait until flat* la estrategia deja de ser virtual cuando su posición "llega **o cruza**" el plano. Una vuelta en una sola ejecución nunca informa Flat, y la telemetría seguía marcando virtual todo lo que venía después. Ahora la fase virtual termina en cuanto la posición es cualquier cosa distinta del lado que traía al activarse.
+- No cambia nada de lo que opera la estrategia: solo la marca `hist` de las líneas que lee el panel. Stub de sintaxis bien; tests con mono sobre dos líneas de tiempo nuevas (vuelta en una ejecución, salida sobrellenada en tiempo real); 4 mutaciones probadas, 4 detectadas.
+
+### Verificador (`python -m nqpanel verificar`)
+- **Reactivar con una posición abierta** (la receta de la guía) daba una FALLA falsa en "Entradas y cierres": ahora cada activación empieza de cero.
+- **Un aviso `nqm_startbeh` de una activación anterior** ya no tapa la FALLA de hoy: el aviso cuenta solo para la activación que lo escribió (dentro de los 10 s del arranque).
+- **"Límite de pérdida"** avisa si el límite bajó **al reactivar** la estrategia (el archivo `nqmaster_prop_<cuenta>.txt` se perdió o `PropPeakOverride` quedó mal cargado). Antes solo comparaba dentro de una misma activación y decía "nunca bajó".
+- **"Hora de Nueva York":** un cierre escrito mucho después de pasar (NinjaTrader desconectado) ya no da FALLA si es la minoría de las operaciones: queda un aviso. Una diferencia de horas enteras sigue siendo FALLA.
+- **"Saldo contra operaciones":** la tolerancia bajó de $1 a $0,25. Una comisión de $1 que no se descontaba pasaba como "coinciden".
+- **Una posición no entera** en una foto ya no corta el verificador con una traza: sale FALLA en "Tipos".
+- Las FALLAS "contada como real con la entrada anterior a la activación" y "contada como real con la cuenta plana" ahora explican el caso de dos instancias en la misma cuenta, que el verificador no puede distinguir: **una sola instancia de NQMaster por cuenta**.
+
+### Plan del día
+- El estado de cada setup sale de sus propias cantidades (entradas reales menos salidas del mismo setup). Antes miraba el último evento del setup y la posición de toda la cuenta, y fallaba en tres casos:
+  - una entrada real seguida de un cierre virtual (al reactivar) salía "virtual" y escondía la entrada real;
+  - una salida parcial salía "operó" con un contrato todavía abierto;
+  - un setup ya cerrado seguía "abierta" mientras otro módulo tenía posición.
+- Sin la línea de la operación cerrada, un setup pasa a "entró" con la cuenta plana o 60 s después de su última salida.
+
+### Lectura de la telemetría
+- **Dos instancias en la misma cuenta** con los cierres a los dos lados de la medianoche local: la segunda operación se descartaba como si fuera una copia. Ahora la repetida se descarta solo si viene de un archivo reemplazado o de otro archivo que tiene esa misma línea en el mismo segundo.
+- **Un solo archivo ilegible** con el resto al día ya no da el error "El panel dejó de leer NinjaTrader" (queda el aviso "no pudo guardar parte de la telemetría"). Si no se puede leer ningún archivo, o la base está tomada, el error sigue saliendo.
+
+### Lo que queda abierto (documentado, sin arreglar)
+- Con dos instancias en la misma cuenta el verificador sigue dando FALLA en algunos casos. La regla es una instancia por cuenta.
+- Una operación virtual de menos de 2 minutos contada como real pasa el verificador: hace falta ver la posición en dos fotos.
+- Plan del día: un setup que cierra sin evento de salida mientras otro sigue abierto queda "abierta" hasta que la cuenta queda plana. Una foto plana sellada antes del fill da "entró"; exige una carrera entre hilos que NinjaTrader probablemente no permite.
+- Una copia con nombre válido (`<cuenta>_<fecha>.jsonl`) leída antes que el original se queda con las operaciones. Exige copiarla a mano con ese nombre.
+- Si un cambio de formato rompiera todas las líneas, la salud diría "ok": las líneas rotas se cuentan aparte. Inferido del código, sin script.
+- **Comprobado después, no hacía falta arreglo:** la revisión marcó que `research/mine/propcycle.py` no tiene `LucidConsistencyPct`. PropCycle no lo necesita: recibe la consistencia ya resuelta (`ConsistencyPct`), y su prueba de paridad cubre 40 % y 50 % (`python3 tools/propcycle_test/run_test.py`: 900 casos, 0 diferencias). Cómo el valor declarado pisa el del preset y el corte del día (450 → 562,5) lo cubre `tests/test_cs_mono.py`.
+
+### Pruebas
+- Tests nuevos: `Verify.test_r4_false_alarms_and_false_passes`, `DayPlan.test_r4_setup_status_counts_quantity_per_setup`, `Ingest.test_two_instances_across_local_midnight_keep_both_trades`, `Background.test_one_unreadable_file_is_not_a_stopped_reader` y los casos 8, 8b y 9 de `TelemetryMono.test_virtual_mark_on_timelines`.
+- Mutaciones: verificador 6 de 6, plan del día 6 de 6, lectura 4 de 4, estrategia 4 de 4. Tests del panel: 168 (124 + 36 + 8). `bash tools/run_tests.sh --rapido`: 188 bien, 1 omitido (el SHA de los datos).
+
+## 2026-12-13: con la base ocupada por otro programa, el panel se congelaba y Pausar daba error
+
+> Sección agregada el 2026-12-13. Lo encontró la cuarta revisión adversarial del panel (r4) con una segunda conexión real a la base, no con un mock.
+
+### Qué pasaba
+- Todo el panel usa una sola conexión a SQLite detrás de un candado. Si otro programa tenía tomada la base (otra ventana del panel, `python -m nqpanel ingest`, un visor de SQLite, una copia de seguridad), cada escritura esperaba **30 s** con el candado tomado: la pasada de lectura esperaba 30 s por sus filas y otros 30 por el latido. Medido: `/api/state` tardaba 58-59 s cada dos consultas.
+- **Pausar** creaba el archivo de pausa y después intentaba anotarlo en el historial: con la base tomada devolvía **error 500 a los 87 s, con la pausa ya puesta**. Quien lo usa cree que no pausó.
+
+### Qué cambió
+- `nqpanel/store.py`: la espera por una base tomada baja a **2 s** (`BUSY_S`) después de abrir; al abrir (esquema y migración) sigue en 30 s. La lectura de NinjaTrader es idempotente: una pasada que no pudo escribir se repite sola 3 s después sin perder nada.
+- `/api/pause` y `/api/resume`: si el archivo ya se creó (o se borró) y lo único que falla es anotarlo, contestan bien con un aviso ("la pausa quedó puesta… no hace falta volver a pausar"). La página muestra ese aviso también al reanudar.
+- Cualquier otro cambio con la base tomada contesta **503** con un mensaje claro ("no se guardó nada, probá de nuevo en unos segundos") en lugar de un 500 sin explicación.
+- **Tests nuevos** con una segunda conexión real que toma la base (`BEGIN IMMEDIATE`): la pasada tarda menos de 2 esperas, leer no espera, la vista contesta en segundos, Pausar y Reanudar contestan 200 con aviso y el archivo correcto, un ajuste contesta 503 sin guardar, y al soltar la base la pasada siguiente lee todo. 4 mutaciones probadas, 4 detectadas. Tests del panel: 164.
+
+## 2026-12-13: el instalador de la PC se cortaba a la mitad
+
+> Sección agregada el 2026-12-13.
+
+### Qué cambió
+- **`tools/instalar_en_pc.ps1` copiaba `GoldMaster.cs` desde la raíz del repo, donde ya no está** (el oro se retiró y el archivo quedó en `archive/legacy/`). El script corre con `ErrorActionPreference = "Stop"`: copiaba `NQMaster.cs`, fallaba ahí y no copiaba `OrderFlowRecorder.cs` ni comparaba los archivos. Reproducido con PowerShell 7.4.6 sobre una copia del repo y una carpeta `Documents\NinjaTrader 8` de prueba.
+- **Ahora** copia `NQMaster.cs` (Strategies), `OrderFlowRecorder.cs` y `BarExporterUTC.cs` (Indicators). Si falta un indicador avisa y sigue; si falta la estrategia se detiene antes de tocar nada; si un archivo no queda igual al del repo termina con error. El mensaje final apunta a `RUNBOOK_OPERACION.md` y `docs/ESTADO.md` (antes a `OPERAR_5x150K.md`, la guía vieja con oro).
+- **Probado acá** (PowerShell 7.4.6 en Linux): instalación normal, falta un indicador, falta la estrategia. Los dos instaladores no tienen errores de sintaxis ni construcciones exclusivas de PowerShell 7. De `tools/instalar_panel.ps1` corrieron los pasos 1 a 4 con un doble del Python del entorno. **No probado:** Windows PowerShell 5.1, los accesos directos y `tools/abrir_panel.bat`.
+- **Test nuevo** (`test_strategy_installer_only_names_files_that_exist`): cada `.cs` y cada guía que nombra el instalador tiene que existir, cada archivo va a la carpeta de su tipo y solo la estrategia es obligatoria. 6 mutaciones probadas, 6 detectadas. Tests del panel: 161.
+- `NQAccountGuard.cs` no se instala: el runbook dice que no se usa con este plan.
+
+## 2026-12-13: experimento 20, las cuentas de 50K con las reglas de hoy
+
+> Sección agregada el 2026-12-13. Plan: `docs/PLAN_2026-12-12_exp20.md`. Informe: `docs/experimentos/20_cuentas_50k.md`.
+
+### Qué cambió
+- **Nada en el código ni en el plan de ingreso: sin cambio.** Con caja de $1.000 sigue la Lucid Flex 25K sin límite diario (`Lucid25K`). Era el hueco que dejaba el experimento 18, que solo había medido las cuentas de 25K con las reglas de diciembre.
+- **Lucid Flex 50K ($177, 40 %)** con eval a 2 contratos cobra antes (49,8 / 48,9 % en 44 días con −35 % de edge, contra 42,3 / 42,3 %) pero se queda sin caja en 33,3 % de los caminos de 2023-26 (tope 25 %). Su precio de equilibrio es $157.
+- **MFFU Rapid EOD 50K** ($275, $200 con límite diario) cobra en 44 días 16-17 %.
+- **FundedNext Flex 50K ($74,99)** con eval a 2 contratos habría pasado la prueba (48,5 / 47,2 %, caja agotada 8,0 / 15,8 %, neto 6.591 / 5.751). No se adopta: la regla escrita antes de calcular prefería a Lucid en un empate, la ventaja depende del precio de promoción (equilibrio $98; sin promoción cuesta $141,99) y faltan verificar noticias, hora de cierre y el piso después de un retiro. Queda como pista.
+- **Tres casos de la base** (cobro en 44 días · caja agotada · neto mediano a 12 meses, 2020-22 / 2023-26): edge completo 66,9 / 60,2 % · 0,3 / 3,3 % · 8.395 / 6.929; −35 % 42,3 / 42,3 % · 10,2 / 20,6 % · 4.336 / 3.288; edge cero 14,9 / 19,5 % · 73,5 / 76,0 % · −970 / −970.
+
+## 2026-12-13: tercera revisión adversarial del panel y de la telemetría (r3)
+
+> Sección agregada el 2026-12-13. Informe del revisor, disposición de cada hallazgo y scripts: `docs/experimentos/revisiones/panel_2026-12-13_r3/`.
+
+Revisión del commit de los "14 hallazgos" (12-dic, c). Resultado: **ningún hallazgo alto**, 3 medios y 8 bajos; ningún camino pierde una operación de una cuenta real ni rompe una restricción dura (el panel sigue sin mandar órdenes y lo único que escribe en la carpeta de NinjaTrader es el archivo de pausa). 10 corregidos con test, 1 documentado.
+
+### Qué cambió
+- **El hilo que lee NinjaTrader ya no muere.** Con la base ocupada más de una pasada, el latido sin proteger terminaba el hilo: el panel quedaba congelado con el último "ok" guardado y sin aviso. Ahora ninguna falla termina el hilo, una base tomada corta la pasada en vez de esperar 30 segundos por archivo, y hay un aviso nuevo de nivel error, **el panel dejó de leer NinjaTrader**, que sale de la memoria del proceso (no de la base): ninguna lectura en 2 minutos, o más de 30 segundos de lecturas que no logran guardar.
+- **Marca de lo virtual (`NQMaster.cs`).** Antes se decidía comparando la hora de la entrada con dos relojes; con el reloj de la PC 2 segundos adelantado una operación real podía salir como virtual. Ahora la marca se toma en cada ejecución de entrada (`TeleEntry`) y el cierre usa la de su entrada (`TeleVirtual`); una operación sin entrada vista en tiempo real viene del historial y sale virtual. Test nuevo que compila esas funciones con mono y las corre sobre 9 líneas de tiempo.
+- **Start behavior.** Con *Immediately submit* una posición del historial sí va a la cuenta y el panel la marcaba virtual. La estrategia avisa al activarse (`nqm_startbeh`), el verificador lo muestra como AVISO y el runbook dice que tiene que quedar en *Wait until flat*.
+- **Lo que sigue sin poder probarse acá:** qué hace NinjaTrader con una orden de entrada puesta antes del primer momento plano y ejecutada después. El panel marca como aviso (y **cuenta igual**) cualquier operación "real" durante la cual todas las fotos muestran a la estrategia con posición y a la cuenta plana; el verificador la da por FALLA; la guía trae la receta para verlo en Sim. No se descarta sola porque dos estrategias con posiciones opuestas en la misma cuenta dan la misma foto siendo reales.
+- **La vista ya no escribe donde solo lee.** `build_overview` anotaba `pause_seen_ts` en cada vista: con pausa puesta y la base ocupada, `/api/state` fallaba, y la revisión de prueba del supervisor ("no llama, no escribe") escribía. Ahora la escritura está protegida, una marca del futuro (reloj que retrocedió) se corrige con o sin pausa, y la revisión de prueba no escribe nada.
+- **Duplicados.** Las operaciones de un archivo reemplazado cuentan al comparar con su copia (antes una copia releída las duplicaba), y el mismo evento en una copia con nombre válido ya no se repite en la bitácora ni en el contador de avisos.
+- **Plan del día.** *Abierta* se decide por setup y no por cuenta (que otro módulo abra no reabre este); estados nuevos *entró, sin cierre* y *virtual*; *apagado hoy* muestra 0 contratos y $0 de pérdida típica; una entrada real de un setup fuera del plan avisa aunque no haya cerrado. La interfaz tiene color y etiqueta para los estados nuevos y para el evento *virtual*.
+- **Menores.** *Pausar* devuelve una advertencia si el nombre guardado del archivo de pausa no sirve y se usó el de fábrica; una cuenta que no es texto (`0`, `[]`, `false`) ya no crea la cuenta fantasma "acct"; una escritura suelta que falla deshace su transacción; los resúmenes del mapa conservan los guiones bajos de los nombres de archivo.
+- **Documentado, sin cambio:** en una cuenta Sim el saldo incluye las operaciones virtuales que el panel no cuenta (la estrategia arma ese saldo con todas sus operaciones).
+- **Tests:** 160 del panel y la telemetría (119 + 33 + 8). Cada arreglo tiene un test que falla si se deshace: 43 mutaciones probadas, 43 detectadas, incluidas las 8 que la revisión marcó como sin cobertura.
+
+## 2026-12-12: cuenta que cobra antes, telemetría y panel local
+
+> Sección agregada el 2026-12-12 (posterior a la partición del 26-oct).
+
+### Qué cambió
+- **Experimento 12** (`docs/PLAN_2026-12-12_exp12.md`): con una caja de $1.000, la configuración que cobra antes es **Lucid Flex 25K, 1 contrato en eval y en fondeada, retiro a $1.000**. P(primer cobro en 44 días hábiles) con −35 % de edge: 45,9 % en T1 y 44,7 % en T2, contra 14,6 / 13,9 % de la base. Con edge completo 71,2 / 62,6 %; con edge cero 18,4 / 20,2 %.
+- **Experimento 18** (`docs/PLAN_2026-12-12_exp18.md`, informe `docs/experimentos/18_reglas_nuevas.md`): con las reglas y precios de diciembre de 2026 no conviene cambiar de firma. FundedNext Rapid Pro 25K cobra antes (55,4 / 46,8 % contra 41,4 / 40,6 % con −35 % de edge) pero deja cerca de la mitad de neto (54 % / 42 %); las variantes de Lucid con límite diario rinden peor que la que no lo trae; MFFU 25K no cumple las restricciones.
+- **Experimento 18b** (`docs/PLAN_2026-12-12_exp18b.md`, informe `docs/experimentos/18b_sin_limite_diario.md`): FundedNext y MFFU Rapid sin el adicional de límite diario, que el 18 no había medido. **Sin cambio.** FundedNext sin límite cobra en 44 días 73,8 / 68,4 % con −35 % de edge, pero deja 3.637 / 2.147 de neto contra 4.336 / 3.288 del preset (piso 2.959 en 2023-26); con edge completo 7.202 / 6.037 y con edge cero −945. MFFU Rapid sin límite no cumple.
+- **Revisión adversarial del experimento 18** (`docs/experimentos/revisiones/18_reglas_nuevas/`): ningún defecto cambia el veredicto. El informe suma una sección con las reservas (el límite diario se dispara distinto en eval y fondeada, el precio estimado de la variante con el adicional de 50 %, el reset a precio de lista, "evals por año" sin límite de caja) y corrige tres frases.
+- **FTMO Futures Growth 50K** (`research/mine/propfirms_ftmo_2026-12-12.md`): las cifras que usaba el modelo quedaron confirmadas en ftmo.com. Sigue sin poder elegirse: la lista de prácticas prohibidas incluye operar la evaluación distinto que la fondeada (el modelo usa 2-4 contratos en la eval y 1 en la fondeada) y la firma puede pasar la cuenta a real cuando quiera.
+- **Preset `Lucid25K` (experimento 18):** `ConsistencyPct` 50 → 40, `EvalProfitStop` 560 → 450 y precio de lista 89 → 97 (variante sin límite diario) en `NQMaster.cs`, `research/mine/propcycle.py` y `research/mine/dash_cycle_ref.py`. `tools/propcycle_test/run_test.py` suma un caso con 40 % y 3 días: 900 casos, 0 diferencias. ~~Con el adicional de 50 % hay que poner a mano `ConsistencyPct` 50 y `EvalProfitStop` 560; con la cuenta de 40 % en `Lucid50K` / `Lucid150K`, `ConsistencyPct` 40 a mano.~~ **Corregido el mismo día:** con un preset puesto esos valores se pisan al habilitar la estrategia; ver *Consistencia declarada de las Lucid Flex* más abajo.
+- **Panel, pantalla Campaña:** pasa a mostrar el experimento 18 (63 configuraciones con las reglas de hoy, precios con centavos, marca *condicional* para la firma con reglas sin confirmar y *reglas viejas* para la referencia). `python3 -m nqpanel.build_data` regenera `campaign.json` desde `research/mine/exp18_new_rules.json`.
+- **Preset `Lucid25K`:** `FundedPayoutAt` pasa de 1.500 a 1.000 en `NQMaster.cs` y en `research/mine/propcycle.py` (`tools/propcycle_test/run_test.py`: 0 diferencias).
+- **Telemetría** (`PanelTelemetry`, grupo *07. Panel*, no es parámetro del Strategy Analyzer): `nqmaster_telemetry\<cuenta>_<fecha>.jsonl` con los eventos `start`, `state`, `fill`, `exit`, `trade`, `warn` y `log`. Solo en tiempo real y solo salida.
+- **Panel local `nqpanel/`** (`docs/guia/panel-local.md`): FastAPI + SQLite en `127.0.0.1:8765`, siete pantallas, supervisor sobre Claude sin herramientas, instalador para Windows.
+
+- **Experimento 19, cuenta propia de $1.000 contra la plaza prop** (`docs/experimentos/19_capital_propio.md`, pre-registrado en `docs/PLAN_2026-12-12_exp19_capital_propio.md`): la cuenta propia sola no es elegible (con −35 % de edge se queda sin plata en 71,8 / 78,2 % de los caminos a 12 meses contra 6,8 / 15,7 % de la plaza prop). El único candidato que pasa la regla es un híbrido (cuenta propia abierta con cobros), y queda **condicional**: no se sostiene en 2 de 3 lecturas adversas. No se toca el runbook ni `NQMaster.cs`.
+- **Experimento 13, router de contexto: descartado** (`docs/experimentos/13_router_contexto.md`, pre-registrado en `docs/PLAN_2026-12-12_exp13_14.md`). Un modelo entrenado en 2020-22 con 29 variables del día y de la sesión para elegir qué operaciones tomar. En 2023-26 las operaciones que salteaba rindieron **más** que las que tomaba ($28,91 contra $18,65 por operación, p = 0,627), el Sharpe diario bajó de 3,56 a 2,99 y el total de $99.448 a $73.428. Falla los cuatro criterios. No se toca `NQMaster.cs`.
+- **Experimento 14, escalera de cuentas: no confirmado** (`docs/experimentos/14_escalera_cuentas.md`). La política elegida en 2020-22 (hasta 5 plazas Lucid Flex 25K, abrir con $500 por plaza) sube el neto mediano a 12 meses con −35 % de edge de $3.796 a $6.800 en 2023-26, pero la probabilidad de quedarse sin caja pasa a 35,9 % (tope pre-registrado: 25 %). Queda la plaza única del experimento 12.
+- **Pantalla *Plan del día*** en el panel (`nqpanel/dayplan.py`, `nqpanel/data/dayplan.json`): setups armados, ventana horaria, regla, contratos y fiabilidad por período; FOMC, CPI y noticias leídos de `NQMaster.cs`; tres casos del resultado de un día. El supervisor recibe el plan resumido y no elige setups. El panel pasa a ocho pantallas y 95 tests.
+
+- **Revisión adversarial del panel y de la telemetría (12-dic, b):** 13 hallazgos, 12 corregidos con test y 1 documentado.
+  - El colchón, el resultado del día, los avisos y la curva de saldo cuentan el resultado **abierto** (antes solo el saldo cerrado: con una posición perdiendo el panel mostraba un colchón que ya no existía). Con posición abierta la estrategia escribe un estado cada 55 segundos.
+  - Cada operación se identifica por archivo y línea: dos operaciones idénticas en el mismo minuto ya no se funden en una, y un CSV que repite la telemetría no duplica.
+  - La telemetría informa la posición de la **cuenta** (`pos`) y la de la estrategia (`spos`); el panel avisa si no coinciden. Las operaciones históricas del arranque (`hist: true`) quedan en la bitácora como virtuales y no entran en el P&L.
+  - El plan del día usa los tamaños que informa la estrategia (`qty`, `q_mom1030`, `q_cpi09`) y distingue *sin señal* de *no corría* (sin latidos de la estrategia durante la ventana).
+  - La pausa se confirma cuenta por cuenta: *confirmada*, *no tomada* o sin confirmar. El panel se niega a usar como archivo de pausa un nombre que no termine en `.txt` o que empiece con `nqmaster_`, y a borrar algo que no sea un archivo común de hasta 4 KB.
+  - La revisión programada del supervisor corre en su propio hilo: una revisión lenta ya no frena la lectura. Una línea con tipos inesperados cuenta como ilegible y no traba el archivo. La API devuelve 400 ante un cuerpo mal formado. La escritura de la telemetría usa un candado compartido entre cuentas.
+  - Sin corregir, documentado: la escritura es sincrónica y los archivos viejos no se borran solos (`docs/guia/panel-local.md`).
+  - 121 tests del panel y la telemetría (84 + 31 + 6); 140 en total con `bash tools/run_tests.sh --rapido`.
+
+- **Segunda revisión adversarial del panel y de la telemetría (12-dic, c):** 14 hallazgos, uno alto; los 14 corregidos con test.
+  - **Alto:** con *Wait until flat*, una entrada tomada en tiempo real mientras la estrategia seguía virtual (esperando que su posición histórica cierre) salía como real y entraba en el P&L del panel. Ahora `hist: true` cubre todo lo que entra antes del primer momento plano en tiempo real, y la entrada (`fill`) lleva la misma marca.
+  - `q_mom1030` / `q_cpi09` informan lo que la entrada usaría de verdad: 0 con el módulo apagado (el plan lo muestra como *apagado hoy*), el tamaño normal sin refuerzo. El saldo entra en la clave de cambio del estado: el efectivo de un cierre que llega una barra tarde ya no queda sin escribir hasta 5 minutos.
+  - Una copia del archivo del día (`... - copia.jsonl`) ya no duplica operaciones: solo se leen `<cuenta>_<fecha>.jsonl`, y la misma operación en otro archivo de telemetría no suma.
+  - Una base ocupada o un disco que falla ya no pierde líneas: el archivo no avanza, el lote se deshace entero y se reintenta en la pasada siguiente, con aviso. Antes la línea se contaba como ilegible y se salteaba para siempre.
+  - La migración de la base vieja se retoma sola si el proceso muere a la mitad (antes el panel arrancaba con cero operaciones y la tabla vieja huérfana).
+  - Plan del día: *abierta* para un setup que entró y sigue en posición (antes *sin señal*); una ventana ya cubierta por latidos queda en *sin señal* aunque la estrategia se calle después (antes pasaba a *sin datos*).
+  - Avisos: *pausa ajena* ya no salta justo después de Reanudar; *posición distinta* pide dos fotos seguidas; una posición solo virtual no deja la cuenta "activa" para siempre ni convierte el silencio en error.
+  - Pausa: un nombre guardado por una versión anterior que hoy no es válido ya no bloquea Pausar / Reanudar (se usa el de fábrica y se avisa); pausar se niega a escribir a través de un enlace y nunca pisa un archivo existente.
+  - El gráfico se llama *Saldo con lo abierto*, que es lo que dibuja.
+  - 131 tests del panel y la telemetría (93 + 31 + 7); 150 en total con `bash tools/run_tests.sh --rapido`. La telemetría sigue **sin F5**.
+- **Consistencia declarada de las Lucid Flex (12-dic, e):** parámetro nuevo `LucidConsistencyPct` (*Lucid Flex: consistencia de la cuenta comprada %*, grupo 01; 0 = la del preset). El barrido de documentos encontró que `ApplyPreset()` vuelve a escribir `ConsistencyPct` y `EvalProfitStop` en cada habilitación, así que lo que se cargaba a mano con un preset puesto no quedaba (corrido con mono sobre el código real). Lucid vende hoy las Flex con 40 % por defecto y 50 % como adicional: con el valor declarado el preset usa esa consistencia y mueve el corte de la eval a 0,9 × consistencia × objetivo (25K con 50 %: 562,5; 50K con 40 %: 1.080; 150K con 40 %: 3.240; los cortes actuales 450 / 1.350 / 4.050 son esa misma regla). Con `Lucid50K` o `Lucid150K` en eval y el parámetro en 0 la estrategia avisa (`nqm_cons`). Los valores por defecto no cambian. Test con mono sobre el cuerpo real de `ApplyPreset()` (`tests/test_cs_mono.py`, 15 casos); `propcycle_test` 900 casos, 0 diferencias. **Sin F5. La 150K con 40 % no está medida.**
+- **Verificador de la primera sesión (12-dic, d):** `python -m nqpanel verificar` (o `tools\abrir_panel.bat verificar`) lee la telemetría que escribió la estrategia y contesta 14 puntos con PASA / FALLA / AVISO / S/D: claves y tipos contra lo que el panel espera, cadencia de las fotos, posición de la cuenta contra la de la estrategia, entradas con su cierre, saldo contra operaciones, marca de lo virtual, hora de Nueva York, comisión, tamaños, pausa y límite de pérdida. Solo lee. Está hecho para que el primer F5 + Sim deje una respuesta concreta en vez de "mirar que todo se vea bien": cada cosa razonada sobre la API de NinjaTrader y no vista en una sesión tiene su punto.
+  - La guardia de escritura del paquete ahora cuenta también `open(..., "x")` (así crea el panel el archivo de pausa desde la revisión c); antes esa forma se le escapaba al test.
+  - 146 tests del panel y la telemetría (108 + 31 + 7). La telemetría sigue **sin F5**.
+- **Experimento 17, módulo de día de NFP: descartado** (`docs/experimentos/17_nfp.md`, pre-registrado en `docs/PLAN_2026-12-12_exp17_nfp.md`). Una celda elegida solo con IS, fechas oficiales del BLS: PF 2,62 en IS, 1,14 en C24, 1,04 en REAL, 1,14 en 2010-14 y 0,93 en 2015-19. No se toca `NQMaster.cs`.
+- **Relevamiento de firmas (12-dic, `research/mine/propfirms_2026-12-12.md`):** la Lucid Flex 25K ya no cuesta $89: lista $76 con límite diario y $97 sin él, con **consistencia de 40 % en la eval** y mínimo de 3 días (50 % y 2 días es un adicional pago). El día que califica de la Flex 25K fondeada es **$100** (página de Lucid; `reglas-prop.md` corregido). El experimento 12 se corrió con $89, 50 % y sin mínimo de días: el experimento 18 lo repite con las reglas nuevas.
+
+### Qué falta
+- F5 en la PC y una sesión en Sim para ver los archivos reales de telemetría: que `pos` y `spos` coincidan, que una operación histórica salga con `hist: true` y que la pausa aparezca confirmada.
+- Primera corrida de `tools\instalar_panel.ps1` en Windows.
+- Confirmar en el checkout de Lucid el precio y la consistencia de la eval antes de comprar (los precios del relevamiento salen de terceros).
+
 ## ★★★★★★★★★★★★★★★★★★ 2026-10-21: panel nuevo, simulación del ciclo de cuenta y configuración limpia
 
 ### Qué cambió

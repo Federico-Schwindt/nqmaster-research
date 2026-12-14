@@ -1,0 +1,38 @@
+trades 7573  20201015..20261008  dur min 1  dur==0: 0  dur==1: 18  dur==2: 271
+
+TODO: ganancia de ganadoras 494138; neta 160443
+  ganadoras con dur <= 1: 0.00 % de las ganadoras; 0.00 % de la ganancia de las ganadoras; 0.00 % de la ganancia neta
+  ganadoras con dur <= 2: 4.99 % de las ganadoras; 3.88 % de la ganancia de las ganadoras; 11.95 % de la ganancia neta
+
+POR MÓDULO (ganadoras; % de la ganancia de las ganadoras del módulo y aporte al total de ganadoras)
+    mod    n  gan  gan_pnl  neto  pct_le1  pct_le2  aporte_le1_total  aporte_le2_total  dur_med_gan
+MOM1030  271  219    31615  9910      0.0     28.2               0.0              1.80          5.0
+  MOM11 1130  905    40152  7278      0.0     12.1               0.0              0.98         10.0
+   VW13  538  392    16033  3786      0.0     14.1               0.0              0.46         13.0
+  CPI09   64   51    20269 11608      0.0      6.1               0.0              0.25         11.0
+ LATE15  241  148    10804  3236      0.0      5.2               0.0              0.11         39.0
+  REV06  458  364    12767  1189      0.0      3.5               0.0              0.09         46.0
+  ORB60  305  220    37409 19218      0.0      1.0               0.0              0.08         64.5
+    ICT  131   73     7449  1361      0.0      1.9               0.0              0.03         20.0
+   RV11   73   45     4286  1498      0.0      3.1               0.0              0.03         46.0
+  ORB90  257  177    24344 11642      0.0      0.4               0.0              0.02        111.0
+   CAM3   76   21     3100   570      0.0      3.1               0.0              0.02         25.0
+   SO04  128   74     6558  1702      0.0      0.7               0.0              0.01         66.5
+   LF06  161  118     7001  1885      0.0      0.0               0.0              0.00         56.0
+  CRT11  128   72    22321 11918      0.0      0.0               0.0              0.00        236.0
+ LF0430  183  105    10390  2363      0.0      0.0               0.0              0.00        137.0
+   ON07  613  336    15236  3064      0.0      0.0               0.0              0.00         61.0
+   NF05  205  104    14963  4955      0.0      0.0               0.0              0.00        241.0
+  MSEQS   55   36     6556  3156      0.0      0.0               0.0              0.00         95.5
+   MSEQ  345  213    34116 11243      0.0      0.0               0.0              0.00         82.0
+  MOM13  481  285    28755  9528      0.0      0.0               0.0              0.00        112.0
+    LON  441  195    27456  6681      0.0      0.0               0.0              0.00        305.0
+ ORFAIL  221  114    15677  3462      0.0      0.0               0.0              0.00         48.5
+   VOLB 1068  664    96881 29190      0.0      0.0               0.0              0.00        170.0
+
+POR VENTANA (aproximación del ciclo): fracción de la ganancia de las ganadoras con dur <= 1 y dur <= 2, ventanas consecutivas de N días con operaciones
+  N= 5: 296 ventanas | dur<=1: mediana 0.0 %, p90 0.0 %, máx 0.0 %, ventanas >= 30 % 0.0 %, >= 40 % 0.0 % | dur<=2 (cota superior de < 10 s): mediana 1.5 %, p90 11.4 %, máx 28.1 %, >= 30 % 0.0 %, >= 40 % 0.0 %
+  N=10: 148 ventanas | dur<=1: mediana 0.0 %, p90 0.0 %, máx 0.0 %, ventanas >= 30 % 0.0 %, >= 40 % 0.0 % | dur<=2 (cota superior de < 10 s): mediana 2.8 %, p90 9.6 %, máx 21.1 %, >= 30 % 0.0 %, >= 40 % 0.0 %
+  N=20: 74 ventanas | dur<=1: mediana 0.0 %, p90 0.0 %, máx 0.0 %, ventanas >= 30 % 0.0 %, >= 40 % 0.0 % | dur<=2 (cota superior de < 10 s): mediana 3.4 %, p90 7.4 %, máx 15.7 %, >= 30 % 0.0 %, >= 40 % 0.0 %
+  2020-22: dur<=1 0.00 %, dur<=2 4.23 % de la ganancia de las ganadoras
+  2023-26: dur<=1 0.00 %, dur<=2 3.70 % de la ganancia de las ganadoras

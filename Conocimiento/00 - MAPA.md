@@ -3,12 +3,16 @@
 > Punto de entrada. Todo el conocimiento del proyecto, cómo avanzamos y el estado actual.
 > Vista visual: abrir **[[Mapa.canvas]]**.
 
-## Estado actual (28-sep-2026)
-- Estrategia final: **[[NQMaster]]**, una sola estrategia con dos gráficos (MNQ y MGC).
-- **Validada en NinjaTrader** con futuros reales 2024–2026: ver [[Resultados NinjaTrader]].
-  - MNQ MaxSharpe: 2,635 trades, win rate 65.9%, **PF 1.30**, **+$30,025**, DD $3,415.
-  - MGC Gold: 410 trades, win rate 47.8%, PF 1.21, +$4,952.
-- Próximo paso: **2–4 semanas en Sim**, después eval de Topstep 50K. Ver [[Proximos pasos]].
+## Estado actual (13-dic-2026)
+> El estado vigente, con cifras y fechas, está en `docs/ESTADO.md` (fuera del vault). Este bloque es un resumen; si no coinciden, vale ese archivo.
+
+- Estrategia: **[[NQMaster]]**, una sola estrategia que opera **solo NQ / MNQ** en 1 minuto con unos 20 módulos. El oro (GoldMaster) quedó archivado y no se usa.
+- Perfil activo: **Ultra** con los cuatro módulos de seis años (el set `ultra_d4`). Paridad con NinjaTrader: ver [[Resultados NinjaTrader]].
+- Primera cuenta con caja de $1.000: **Lucid Flex 25K sin límite diario**, 1 contrato en eval y en fondeada (experimentos 12, 18 y 20). Ver [[Evaluaciones prop firm]].
+- Apex y Topstep quedaron fuera (prohíben la automatización o exigen su plataforma).
+- Panel local en la PC de NinjaTrader (`nqpanel/`, guía `docs/guia/panel-local.md`): lee la telemetría de la estrategia; no manda órdenes.
+- Próximo paso: F5 del `NQMaster.cs` nuevo, paridad en el Strategy Analyzer y una sesión en Sim con el verificador (`tools\abrir_panel.bat verificar`). Ver [[Proximos pasos]].
+- Cifras del 28-sep (MNQ + oro, perfil MaxSharpe): quedaron en [[Resultados NinjaTrader]] y en [[Cronologia]] como historia; ya no describen lo que se opera.
 
 ## Proceso
 - [[Objetivo y reglas]]: qué busca Federico y las reglas de la prop firm
@@ -32,12 +36,21 @@
 
 ## Plan de ingresos
 - [[Descartado/Bucle mejorar todo (19-oct noche)]]: 7 líneas (drawdown, más trades, bitcoin, oro 16 años, noticias, perturbación, cimientos), 0 cambios al edge, hallazgo del reloj
+- [[Descartado/Router de contexto y escalera de cuentas (12-dic)]]: modelo que elige operaciones por contexto del día (falla los 4 criterios en 2023-26) y escalera de cuentas con $1.000 (no confirma)
+- [[Descartado/Cuenta propia de 1000 sola (12-dic)]]: los $1.000 en una cuenta propia de futuros en vez de evals; se queda sin plata en más del 70 % de los caminos con −35 % de edge
+- [[Descartado/Modulo de dia de NFP (12-dic)]]: fade del movimiento de las 08:30 en días de NFP con fechas oficiales del BLS; falla C24, REAL y 2015-19
+- [[Descartado/Cuentas de 50K con las reglas de diciembre (13-dic)]]: Lucid Flex 50K, MFFU Rapid EOD 50K y FundedNext Flex 50K contra la Lucid Flex 25K; la elegida por la regla se queda sin caja en 33,3 % de los caminos de 2023-26
+- [[Descartado/FundedNext Flex 50K a 1 contrato con lecturas adversas (13-dic)]]: con precio de lista, cargo de 3,5 % y día sin operar gana en robustez pero con edge cero pierde $994 contra $970 de la base (experimento 21)
+- [[Descartado/Cuentas escalonadas en el plan de Lucid 150K (13-dic)]]: tamaños o retiros distintos por cuenta bajan las compras el mismo día pero no las rachas negativas de la historia contigua (experimento 22)
+- [[Descartado/Cambios del plan de campaña con precios de diciembre (13-dic)]]: con precios y reglas de diciembre el plan rinde menos; 5 MFFU con límite diario no es robusto y la eval de Lucid tras el 4.º retiro pierde con −35 % (experimento 24)
+- [[Descartado/Módulos distintos por firma en el plan de campaña (13-dic)]]: Lucid y MFFU con módulos distintos a 1× no bajan las rachas negativas; separarlas más deja a las MFFU sin producir (experimento 23)
 - [[Plan 2026-2027 (19-oct)]]: default 2027 (Ultra + 6 años durables), cuentas grandes vs 25K de Lucid, alarmas trimestrales; descarte [[Descartado/Lote 9 WR alto RR negativo (19-oct)]]
 - [[Plan 250-300 por dia (17-oct)]]: $ por contrato y por conjunto de cuentas, escalera de tamaño para $200/día por cuenta; descartes en [[Descartado/Lote 8 y re-entradas (17-oct)]] y [[Descartado/RR negativo (19-oct)]]
 
 ## Lo que NO funciona (descartado con datos)
 - [[IFVG y SMC]] · [[ICT Sniper y PO3]] · [[Estrategias TradingView]] · [[Order flow y perfil de volumen]]
 - [[Oro por horario]] · [[Filtros y optimizaciones rechazadas]] · [[Machine learning]]
+- [[Descartado/Ideas públicas ORB de Zarattini, ciclo FOMC y compra nocturna (13-dic)]]: las tres ideas con evidencia pública que faltaban, con las reglas del paper; ninguna pasa (experimento 25)
 - [[Campaña y cuenta, programa 5A-5F (27-oct a 4-nov)]]: tamaño de eval, retiro, presupuesto, pausas, contratos por volatilidad, partición de módulos entre plazas
 
 ## Resultados

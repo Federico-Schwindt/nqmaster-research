@@ -1,0 +1,15 @@
+
+=== W1_dos_instancias_opuestas  (sale con 1)  las dos son reales (están en Executions): ¿FALLA?
+    [AVISO] Posición virtual: la estrategia siguió una posición que no estaba en la cuenta (64 fotos)
+    [AVISO] Saldo contra operaciones: difieren en +$20,00
+    [FALLA] Marca de lo virtual: 1 operación(es) contada(s) como real(es) con la cuenta plana
+
+=== W2_pos_una_foto_tarde  (sale con 0)  esperado: sin FALLA
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+
+=== W3_pos_dos_fotos_tarde_operacion_corta  (sale con 1)  (rebuscado) FALLA esperable
+    [AVISO] Posición virtual: la estrategia siguió una posición que no estaba en la cuenta (2 fotos)
+    [FALLA] Marca de lo virtual: 1 operación(es) contada(s) como real(es) con la cuenta plana
+
+carpeta: /tmp/claude-0/s/213661026531/scratchpad/rev4/r4w_92zkckkf
+exit 0

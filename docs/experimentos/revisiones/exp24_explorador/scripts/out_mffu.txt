@@ -1,0 +1,12 @@
+hc0.0 T1 base 3 MFFU $157   BOOT med   16173 p10    9243 M2   4.5 || CONTIG med   12685 p10    6925 M2  12.5
+hc0.0 T1 3 MFFU noDLL $165  BOOT med   16171 p10    9240 M2   4.5 || CONTIG med   12682 p10    6920 M2  12.5
+hc0.0 T1 3 MFFU DLL $120    BOOT med   16176 p10    9146 M2   4.6 || CONTIG med   12708 p10    6960 M2  12.5
+hc0.0 T1 5 MFFU DLL $120    BOOT med   18848 p10   10429 M2   4.2 || CONTIG med   14202 p10    7818 M2  11.7
+hc0.35 T1 base 3 MFFU $157   BOOT med    8824 p10    2464 M2  22.3 || CONTIG med    6163 p10     894 M2  30.8
+hc0.35 T1 3 MFFU noDLL $165  BOOT med    8818 p10    2457 M2  22.3 || CONTIG med    6153 p10     881 M2  30.8
+hc0.35 T1 3 MFFU DLL $120    BOOT med    8694 p10    2498 M2  22.4 || CONTIG med    5711 p10     927 M2  30.8
+hc0.35 T1 5 MFFU DLL $120    BOOT med    9911 p10    2559 M2  21.6 || CONTIG med    5659 p10     763 M2  30.8
+hc1.0 T1 base 3 MFFU $157   BOOT med    -789 p10   -3712 M2  63.4 || CONTIG med   -3583 p10   -4212 M2  79.3
+hc1.0 T1 3 MFFU noDLL $165  BOOT med    -811 p10   -3741 M2  63.4 || CONTIG med   -3609 p10   -4244 M2  79.3
+hc1.0 T1 3 MFFU DLL $120    BOOT med    -679 p10   -3558 M2  63.3 || CONTIG med   -3472 p10   -4085 M2  79.3
+hc1.0 T1 5 MFFU DLL $120    BOOT med    -838 p10   -3842 M2  63.3 || CONTIG med   -3732 p10   -4428 M2  79.3

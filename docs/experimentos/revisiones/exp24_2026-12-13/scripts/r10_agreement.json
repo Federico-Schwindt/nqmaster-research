@@ -1,0 +1,38 @@
+{
+ "hc0.0 T1": {
+  "M2": 12.48279658684283,
+  "best_threshold": -500,
+  "agreement": 91.69419212771814,
+  "trivial_never_negative": 87.51720341315718,
+  "kappa": 0.541783510174738,
+  "P_plan_neg_given_sys_lt0": 64.03508771929825,
+  "P_sys_lt_thr_given_plan_neg": 46.85777287761852
+ },
+ "hc0.0 T2": {
+  "M2": 22.420739183744963,
+  "best_threshold": 1500,
+  "agreement": 92.06953932387458,
+  "trivial_never_negative": 77.57926081625503,
+  "kappa": 0.7702619318651353,
+  "P_plan_neg_given_sys_lt0": 89.88555521187752,
+  "P_sys_lt_thr_given_plan_neg": 81.23046875
+ },
+ "hc0.35 T1": {
+  "M2": 30.78034682080925,
+  "best_threshold": 1000,
+  "agreement": 83.50536746490504,
+  "trivial_never_negative": 69.21965317919074,
+  "kappa": 0.6269230492408565,
+  "P_plan_neg_given_sys_lt0": 71.62325863113264,
+  "P_sys_lt_thr_given_plan_neg": 79.96870109546165
+ },
+ "hc0.35 T2": {
+  "M2": 27.49167980381853,
+  "best_threshold": 0,
+  "agreement": 92.40672622175512,
+  "trivial_never_negative": 72.50832019618147,
+  "kappa": 0.8065917940531496,
+  "P_plan_neg_given_sys_lt0": 88.05695142378559,
+  "P_sys_lt_thr_given_plan_neg": 83.73685887225231
+ }
+}

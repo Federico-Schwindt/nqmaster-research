@@ -1,0 +1,7 @@
+units: D.pv 2.0  D.comm 1.9  SLIP 0.25 -> 1 tick per side = 0.50 $, round trip extra tick in prop_wf cc = 1.00 $ per lot unit
+dic seat: ('LucidFlex150K_dic', (0, 6, 6, 0, 0, 0, 0), (0, 4), (3, 1687, 0, 6000.0, 0), 379.0, 379.0) {'T': 9000.0, 'D': 4500.0, 'cons': 0.4, 'mind': 3, 'G': 3240.0000000000005, 'fee': 379.0, 'kmax': 6, 'fund': 'flex', 'Q': 250.0, 'cap1': 3000.0, 'npmax': 5}
+cond 5 cells (A0, A1, 3 edges x 2 periods) vs JSON reglas_dic: max diff 0.00e+00
+cond 5 improvement T2: {'completo': -0.14012961989840633, 'menos_35': -0.595550884568226}
+cond 6 cells vs JSON estres: max diff 0.00e+00
+cond 6 improvement T2 full edge: -0.056927658083733235
+U mix (0,4) mean FIN per day: base 102.62, +4 ticks 78.22 (cost 24.40 $/day per lot unit)

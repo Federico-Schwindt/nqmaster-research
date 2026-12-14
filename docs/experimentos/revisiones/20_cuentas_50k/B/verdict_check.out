@@ -1,0 +1,52 @@
+compiten 72 {'lucid50': 18, 'mffu50': 18, 'mffu50_dll': 18, 'fnflex50': 18} | grupos en el JSON: {'base': 1, 'lucid50': 18, 'mffu50': 18, 'mffu50_dll': 18, 'fnflex50': 18, 'c_lucid50_dll': 18, 'c_lucid50_50': 18, 'c_builder50': 12, 'c_builder50_adv': 12, 'c_fnrp50': 18, 'c_fnrp50_adv': 18, 'c_fnrp50_dll': 18, 'c_fnrp50_dll_adv': 18, 's_fnflex50_blanda': 18, 'k12': 3}
+
+REGLA PRINCIPAL (precio principal, base a $97)
+  1. elegibles en T1: 42 {'lucid50': 12, 'mffu50': 6, 'mffu50_dll': 6, 'fnflex50': 18}
+  2. mejor de T1: FundedNext Flex 50K ($74,99) | eval 3c | corte 900 | pide apenas puede = 50.3 | base 42.3 | top 6: [('FundedNext Flex 50K ($ | eval 3c | corte 900 | pide apenas puede', 50.3), ('Lucid Flex 50K sin lím | eval 2c | corte 1080 | pide con 1000', 49.8), ('FundedNext Flex 50K ($ | eval 2c | corte 900 | pide apenas puede', 48.5), ('FundedNext Flex 50K ($ | eval 3c | corte 750 | pide apenas puede', 47.4), ('FundedNext Flex 50K ($ | eval 2c | corte 750 | pide apenas puede', 45.4), ('Lucid Flex 50K sin lím | eval 2c | corte 900 | pide con 1000', 44.9)]
+  3b. mejor Lucid 50K elegible: Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000 = 49.8; distancia a la mejor 0.5; sobre la base 7.5; empatadas con ella: ['Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000']
+  4. elegida: Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000 | T2: {'restricciones': False, 'ruina35': 33.3, 'ruina_completo': 9.7, 'primaria': 48.9, 'primaria_base': 42.3, 'neto': 3616.5, 'neto_min': 2959.0} -> NO confirma
+  => sin cambio (6: no confirma en T2) | JSON: sin cambio | la elegida de T1 no confirma en T2 | elegida JSON: Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000 | coincide la elegida: True
+
+SIN LA CLÁUSULA 3b (contrafáctico, no es la regla)
+  1. elegibles en T1: 42 {'lucid50': 12, 'mffu50': 6, 'mffu50_dll': 6, 'fnflex50': 18}
+  2. mejor de T1: FundedNext Flex 50K ($74,99) | eval 3c | corte 900 | pide apenas puede = 50.3 | base 42.3 | top 6: [('FundedNext Flex 50K ($ | eval 3c | corte 900 | pide apenas puede', 50.3), ('Lucid Flex 50K sin lím | eval 2c | corte 1080 | pide con 1000', 49.8), ('FundedNext Flex 50K ($ | eval 2c | corte 900 | pide apenas puede', 48.5), ('FundedNext Flex 50K ($ | eval 3c | corte 750 | pide apenas puede', 47.4), ('FundedNext Flex 50K ($ | eval 2c | corte 750 | pide apenas puede', 45.4), ('Lucid Flex 50K sin lím | eval 2c | corte 900 | pide con 1000', 44.9)]
+  4. elegida: FundedNext Flex 50K ($74,99) | eval 3c | corte 900 | pide apenas puede | T2: {'restricciones': True, 'ruina35': 24.2, 'ruina_completo': 6.0, 'primaria': 56.9, 'primaria_base': 42.3, 'neto': 4910.2, 'neto_min': 2959.0} -> confirma
+  => pasa el punto 4; punto 5 (adversa contra la base con cupón): caja agotada 52.7 / completo 24.0, primaria 54.5 vs 42.3, neto -873 vs 0,9 x 3996 -> NO se sostiene; máximo para FundedNext: cambio condicional
+
+CON CUPONES (informativa)
+  1. elegibles en T1: 63 {'lucid50': 18, 'mffu50': 12, 'mffu50_dll': 15, 'fnflex50': 18}
+  2. mejor de T1: Lucid Flex 50K sin límite, 40 % ($177) | eval 3c | corte 1080 | pide con 1000 = 53.9 | base 42.3 | top 6: [('Lucid Flex 50K sin lím | eval 3c | corte 1080 | pide con 1000', 53.9), ('Lucid Flex 50K sin lím | eval 3c | corte 900 | pide con 1000', 50.6), ('FundedNext Flex 50K ($ | eval 3c | corte 900 | pide apenas puede', 50.3), ('Lucid Flex 50K sin lím | eval 2c | corte 1080 | pide con 1000', 49.9), ('FundedNext Flex 50K ($ | eval 2c | corte 900 | pide apenas puede', 48.5), ('FundedNext Flex 50K ($ | eval 3c | corte 750 | pide apenas puede', 47.4)]
+  4. elegida: Lucid Flex 50K sin límite, 40 % ($177) | eval 3c | corte 1080 | pide con 1000 | T2: {'restricciones': False, 'ruina35': 27.8, 'ruina_completo': 6.1, 'primaria': 56.1, 'primaria_base': 42.3, 'neto': 4630.8, 'neto_min': 3596.7} -> NO confirma
+  => sin cambio (6: no confirma en T2) | JSON: sin cambio | Lucid Flex 50K sin límite, 40 % ($177) | eval 3c | corte 1080 | pide con 1000
+
+Sensibilidad del margen de 3b (contrafáctico): con qué margen deja de elegirse la Lucid
+  margen 0.4: pasa el punto 4 | FundedNext Flex 50K ($74,99) | eval 3c | corte 900 | pide apenas puede
+  margen 0.5: sin cambio (6: no confirma en T2) | Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000
+  margen 1.0: sin cambio (6: no confirma en T2) | Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000
+  margen 2.0: sin cambio (6: no confirma en T2) | Lucid Flex 50K sin límite, 40 % ($177) | eval 2c | corte 1080 | pide con 1000
+
+FundedNext Flex 50K (18 configuraciones, lectura dura): dominio sobre la base a $97 con −35 % en los dos períodos
+  eval 3c | corte 900 | pide apenas puede      p44  50.3/ 56.9 caja  21.9/ 24.2 neto   5876/  4910 p10   -982/  -982 | mejor en p44 True, neto True, caja False | caja mejor que la base con cupón: False
+  eval 2c | corte 900 | pide apenas puede      p44  48.5/ 47.2 caja   8.0/ 15.8 neto   6591/  5751 p10     44/  -980 | mejor en p44 True, neto True, caja True | caja mejor que la base con cupón: False
+  eval 3c | corte 750 | pide apenas puede      p44  47.4/ 51.3 caja  23.8/ 26.2 neto   5793/  4739 p10   -982/  -982 | mejor en p44 True, neto True, caja False | caja mejor que la base con cupón: False
+  eval 2c | corte 750 | pide apenas puede      p44  45.4/ 46.6 caja   8.6/ 15.8 neto   6377/  5723 p10   -200/  -980 | mejor en p44 True, neto True, caja True | caja mejor que la base con cupón: False
+  eval 3c | corte 900 | pide con 750           p44  41.8/ 49.3 caja  20.1/ 22.9 neto   6187/  5466 p10   -982/  -982 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 2c | corte 900 | pide con 750           p44  41.2/ 41.3 caja   7.9/ 16.3 neto   6764/  6003 p10   -133/  -982 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: False
+  eval 3c | corte 750 | pide con 750           p44  40.4/ 44.9 caja  23.1/ 25.4 neto   6108/  5170 p10   -982/  -982 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 2c | corte 750 | pide con 750           p44  38.7/ 40.9 caja   8.3/ 16.4 neto   6620/  5954 p10   -264/  -982 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: False
+  eval 1c | corte 900 | pide apenas puede      p44  31.6/ 32.6 caja   0.3/  1.0 neto   6192/  5725 p10    677/   353 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  eval 3c | corte 900 | pide con el tope       p44  29.7/ 30.5 caja  23.3/ 26.4 neto   6305/  5719 p10   -982/  -982 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 1c | corte 750 | pide apenas puede      p44  28.7/ 30.4 caja   0.3/  1.4 neto   5960/  5310 p10    602/   238 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  eval 1c | corte 900 | pide con 750           p44  27.8/ 29.3 caja   0.4/  1.3 neto   6325/  5861 p10    810/   536 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  eval 2c | corte 900 | pide con el tope       p44  27.7/ 30.1 caja  10.2/ 19.1 neto   6805/  6057 p10   -980/  -982 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 3c | corte 750 | pide con el tope       p44  27.6/ 28.8 caja  24.6/ 29.6 neto   6067/  5390 p10   -982/  -984 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 2c | corte 750 | pide con el tope       p44  26.4/ 28.5 caja  11.1/ 19.9 neto   6475/  6098 p10   -980/  -982 | mejor en p44 False, neto True, caja False | caja mejor que la base con cupón: False
+  eval 1c | corte 750 | pide con 750           p44  25.5/ 27.1 caja   0.4/  1.6 neto   6202/  5709 p10    576/   354 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  eval 1c | corte 900 | pide con el tope       p44  19.2/ 20.6 caja   0.4/  2.1 neto   6639/  6471 p10    771/   522 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  eval 1c | corte 750 | pide con el tope       p44  17.0/ 19.1 caja   0.4/  2.7 neto   6637/  6388 p10    688/   435 | mejor en p44 False, neto True, caja True | caja mejor que la base con cupón: True
+  dominan (p44, neto y caja, los dos períodos): 2 de 18
+  base $97: [('p44', 42.3, 42.3), ('P_ruina', 10.2, 20.599999999999998), ('neto_med', 4335.614738128791, 3287.7888097541127), ('neto_p10', -934.997695082938, -970.0), ('P_anio_neg', 14.000000000000002, 26.3)]
+  base cupón: [('p44', 42.3, 42.3), ('P_ruina', 4.0, 7.1), ('neto_med', 4758.758891366417, 3996.3549903159637), ('neto_p10', 431.1024230528687, -416.2328129718243), ('P_anio_neg', 7.6, 13.200000000000001)]
+
+controles del JSON: {'A': True, 'E': True, 'F': True, 'O': True, 'M': True, 'L': True, 'T': True, 'R': True, 'K': True} criticos_ok True | edge cero con neto positivo: []
+estabilidad: {"remuestreos": 2000, "resultado_pct": {"sin_elegibles": 0.0, "no_supera_el_margen": 0.0, "no_confirma_T2": 91.4, "pasa_el_punto_4": 8.6}, "mejor_T1_por_cuenta_pct": {"fnflex50": 66.1, "lucid50": 33.9}, "elegida_por_cuenta_pct": {"lucid50": 88.6, "fnflex50": 11.4}, "pasa_por_cuenta_pct": {"fnflex50": 8.6}}

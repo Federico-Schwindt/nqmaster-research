@@ -1,0 +1,30 @@
+sanity sniper_build('UltraR') == sniper_life.build: True 8288 8288
+Q (filtered, experiment) 6564 trades vs Q' (recomputed) 6818: only in Q 17, only in Q' 271, same trade other lot w 35, other u 0
+   only in Q' by module: {'REV06': 220, 'NF05': 28, 'LF06': 13, 'MOM11': 8, 'VOLB': 2}
+   only in Q by module: {'MOM1030': 16, 'LF06': 1}
+   sum u*w per trade-day: Q 143859  Q' 142505
+mean FIN mix (0,8) Q: T1-part 110.55 rest 100.05
+mean FIN mix (0,8) Qp: T1-part 108.63 rest 98.76
+A0/A1 reproduce exp23_firmas.json: max diff 0.00e+00
+
+== A1 vs A0
+T1 restrictions {'a': True, 'b': True, 'c': True}  | T1 bootstrap M2 avg 13.45 (A0 13.36)
+  completo  boot T2 med    14073 (A0    14689) M2   8.96 (A0   8.48) | cont T2 med    17922 M2  22.00 (A0  22.42)
+  menos_35  boot T2 med     8247 (A0     8418) M2  22.56 (A0  22.59) | cont T2 med    11113 M2  28.16 (A0  27.49)
+  cero      boot T2 med     -566 (A0     -566) M2  62.99 (A0  63.11) | cont T2 med      450 M2  73.16 (A0  73.16)
+  cond 1 contiguous M2 improvement (>= 3.0): {'completo': 0.4160098090733939, 'menos_35': -0.6656156945174345}
+  cond 2 bootstrap M2 improvement (>= 1.0): {'completo': -0.4768786127167619, 'menos_35': 0.03005780346821041}, paths not worse {'completo': 85.6, 'menos_35': 88.5}
+  cond 3 T2 restrictions {'a': True, 'b': True, 'c': True}
+  cond 4 corr A0 0.572 -> 0.519 (drop 0.052, need 0.20)
+
+== A1p vs A0
+T1 restrictions {'a': True, 'b': True, 'c': True}  | T1 bootstrap M2 avg 13.59 (A0 13.36)
+  completo  boot T2 med    14044 (A0    14689) M2   9.00 (A0   8.48) | cont T2 med    17621 M2  22.00 (A0  22.42)
+  menos_35  boot T2 med     8186 (A0     8418) M2  22.68 (A0  22.59) | cont T2 med    10844 M2  28.21 (A0  27.49)
+  cero      boot T2 med     -553 (A0     -566) M2  63.08 (A0  63.11) | cont T2 med      429 M2  73.16 (A0  73.16)
+  cond 1 contiguous M2 improvement (>= 3.0): {'completo': 0.42476791031704053, 'menos_35': -0.7137852513575069}
+  cond 2 bootstrap M2 improvement (>= 1.0): {'completo': -0.5156069364161837, 'menos_35': -0.08843930635838149}, paths not worse {'completo': 86.1, 'menos_35': 86.3}
+  cond 3 T2 restrictions {'a': True, 'b': True, 'c': True}
+  cond 4 corr A0 0.572 -> 0.520 (drop 0.052, need 0.20)
+  cond 5 (A1p) December rules contiguous M2 improvement (>= 1.5): {'completo': -0.23208968295673316, 'menos_35': -1.1998598703800987}
+  cond 6 (A1p) +4 ticks contiguous M2 improvement full edge (>= 1.5): 0.105  (A0 stressed M2 30.96, JSON A0 stressed 30.96)

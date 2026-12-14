@@ -1,0 +1,26 @@
+MFFU seat on U contiguous T1 full edge: starts 84, evals 117, passed 87, busted 30, open at end 0, payouts 1546, seats with zero cash in days 20-252: 0
+MFFU seat on Q contiguous T1 full edge: starts 84, evals 93, passed 86, busted 7, open at end 0, payouts 1251, seats with zero cash in days 20-252: 0
+MFFU seat on C contiguous T1 full edge: starts 84, evals 84, passed 28, busted 0, open at end 56, payouts 0, seats with zero cash in days 20-252: 84
+MFFU seat on U contiguous T2 full edge: starts 132, evals 350, passed 209, busted 129, open at end 12, payouts 2530, seats with zero cash in days 20-252: 0
+MFFU seat on Q contiguous T2 full edge: starts 132, evals 414, passed 212, busted 193, open at end 9, payouts 2281, seats with zero cash in days 20-252: 0
+MFFU seat on C contiguous T2 full edge: starts 132, evals 152, passed 68, busted 15, open at end 69, payouts 0, seats with zero cash in days 20-252: 112
+cont A0 completo T1: paths 84, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5716498441637567, valid 84
+cont A0 completo T2: paths 132, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.591237063143186, valid 132
+cont A1 completo T1: paths 84, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.37614378438817975, valid 84
+cont A1 completo T2: paths 132, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5834776503713626, valid 132
+cont A2 completo T1: paths 84, MFFU cash all zero in [20,252): 84, Lucid all zero: 0, corr None, valid 0
+cont A2 completo T2: paths 132, MFFU cash all zero in [20,252): 110, Lucid all zero: 0, corr -0.5458469441613072, valid 22
+cont A3 completo T1: paths 84, MFFU cash all zero in [20,252): 84, Lucid all zero: 0, corr None, valid 0
+cont A3 completo T2: paths 132, MFFU cash all zero in [20,252): 110, Lucid all zero: 0, corr -0.3966289482946185, valid 22
+boot A0 completo T1: paths 1000, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5573484378035192, valid 1000
+boot A0 completo T2: paths 1000, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5715988311131743, valid 1000
+boot A1 completo T1: paths 1000, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5145011249182858, valid 1000
+boot A1 completo T2: paths 1000, MFFU cash all zero in [20,252): 0, Lucid all zero: 0, corr 0.5193012584808485, valid 1000
+boot A2 completo T1: paths 1000, MFFU cash all zero in [20,252): 751, Lucid all zero: 0, corr -0.04461728216288147, valid 247
+boot A2 completo T2: paths 1000, MFFU cash all zero in [20,252): 795, Lucid all zero: 0, corr -0.12884139723012575, valid 205
+boot A3 completo T1: paths 1000, MFFU cash all zero in [20,252): 751, Lucid all zero: 0, corr -0.0006956789334453513, valid 247
+boot A3 completo T2: paths 1000, MFFU cash all zero in [20,252): 795, Lucid all zero: 0, corr -0.07250351487545498, valid 205
+boot completo T1 | A0: median +0.557 mean +0.523 median(NaN->0) +0.557 pooled +0.556 pooled-demeaned +0.517 | A1: median +0.515 mean +0.485 median(NaN->0) +0.515 pooled +0.526 pooled-demeaned +0.486 | A2: median -0.045 mean -0.062 median(NaN->0) +0.000 pooled +0.040 pooled-demeaned +0.023 | A3: median -0.001 mean -0.023 median(NaN->0) +0.000 pooled +0.061 pooled-demeaned +0.034
+boot completo T2 | A0: median +0.572 mean +0.534 median(NaN->0) +0.572 pooled +0.578 pooled-demeaned +0.542 | A1: median +0.519 mean +0.477 median(NaN->0) +0.519 pooled +0.529 pooled-demeaned +0.490 | A2: median -0.129 mean -0.120 median(NaN->0) +0.000 pooled -0.005 pooled-demeaned -0.012 | A3: median -0.073 mean -0.049 median(NaN->0) +0.000 pooled +0.014 pooled-demeaned -0.004
+cont completo T1 | A0: median +0.572 mean +0.518 median(NaN->0) +0.572 pooled +0.552 pooled-demeaned +0.481 | A1: median +0.376 mean +0.335 median(NaN->0) +0.376 pooled +0.473 pooled-demeaned +0.392 | A2: median +nan mean +nan median(NaN->0) +0.000 pooled +nan pooled-demeaned +nan | A3: median +nan mean +nan median(NaN->0) +0.000 pooled +nan pooled-demeaned +nan
+cont completo T2 | A0: median +0.591 mean +0.507 median(NaN->0) +0.591 pooled +0.639 pooled-demeaned +0.545 | A1: median +0.583 mean +0.480 median(NaN->0) +0.583 pooled +0.592 pooled-demeaned +0.494 | A2: median -0.546 mean -0.520 median(NaN->0) +0.000 pooled -0.242 pooled-demeaned -0.224 | A3: median -0.397 mean -0.412 median(NaN->0) +0.000 pooled -0.199 pooled-demeaned -0.178

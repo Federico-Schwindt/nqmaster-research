@@ -1,0 +1,8 @@
+copia: /tmp/claude-0/s/213661026531/scratchpad/rev5/wt_prev
+D-a 11:40:30 ET ({'MOM11': 'abierta'}, [], [])
+D-a 11:43 ET   ({'MOM11': 'virtual'}, ['Entradas virtuales de hoy: MOM11'], [])
+D-b 10:22 ET (segunda vuelta abierta, pos 1) ({'VOLB': 'operó'}, [], [])
+D-c 10:41 ET (queda 1 abierto) ({'ORB60': 'operó'}, [], [])
+D-d 03:20:50 ET ({'LON': 'abierta'}, [], [])
+D-d 03:21:10 ET ({'LON': 'abierta'}, [], [])
+D-e 10:32 ET ({'ORB60': 'operó'}, ['Operaciones fuera del plan: Stop loss'], ['Stop loss'])

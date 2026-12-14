@@ -1,0 +1,4 @@
+  [PASA ] Posición de la cuenta y de la estrategia: coinciden en las 7 fotos
+  [FALLA] Entradas y cierres: 1 operación(es) con la entrada y el cierre marcados distinto (virtual / real)
+  [PASA ] Marca de lo virtual: coherente con las activaciones
+Resultado: 1 falla(s), 1 aviso(s). Corregí las fallas antes de operar una cuenta.

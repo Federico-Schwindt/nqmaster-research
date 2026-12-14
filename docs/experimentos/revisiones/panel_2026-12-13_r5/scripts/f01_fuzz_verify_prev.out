@@ -1,0 +1,6 @@
+5 trazas distintas en 600 archivos
+- KeyError: 'True' @ verify.py:294
+- ValueError: Unknown format code 'd' for object of type 'str' @ verify.py:259
+- ValueError: Unknown format code 'd' for object of type 'float' @ verify.py:259
+- KeyError: '100000000000000000000' @ verify.py:294
+- KeyError: 'ORB60' @ verify.py:294

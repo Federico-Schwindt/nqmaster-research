@@ -1,0 +1,9 @@
+== 1. suspensión de la PC: el reloj salta 8 h y la vista se pide antes de la próxima pasada
+    [('error', 'ingesta_parada', 'La última lectura empezó hace 480 min y no hubo otra. Lo que muestra el panel puede estar viejo')]
+    después de la pasada siguiente: []
+== 2. un solo archivo que no se puede leer (acá: una carpeta con nombre de archivo de telemetría); el resto se lee bien
+    fotos leídas del archivo sano: 1 | health: {'streak': 3, 'error': "ROTO_20261201.jsonl: IsADirectoryError: [Errno 21] Is a directory: '/tmp/claude-0/s/213661026531/scratchpad/rev4/r4_u_59b99p/NinjaTrader 8/nqmaster_telemetry/ROTO_20261201.jsonl'"}
+    [('error', 'ingesta_parada', 'Hace 40 s que ninguna lectura termina bien (ROTO_20261201.jsonl: IsADirectoryError: [Errno 21] ')]
+== 3. carpeta de NinjaTrader inexistente con el hilo vivo
+    health: {'streak': 0, 'error': ''} | avisos: [('error', 'carpeta')]
+exit 0

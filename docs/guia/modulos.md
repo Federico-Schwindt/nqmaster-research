@@ -2,7 +2,9 @@
 
 > Parte de `NQMASTER_GUIA.md` partida por tema el 2026-10-26. Texto sin cambios, secciones en el orden original. Índice: `docs/guia/INDICE.md`.
 
-## Cómo usarla
+> **Leer antes (2026-12-12):** este archivo es la guía original en orden cronológico. Las primeras secciones describen los perfiles de septiembre (`MaxSharpe`, `WinRate70`, `Gold`, `MaxTrades`, `MaxPlus`, `Core`), que **ya no existen** en `NQMaster.cs`. Hoy los perfiles son `Ultra` (el default), `UltraQ`, `WR70Plus`, `Durable` y `Custom`; solo se opera NQ/MNQ (el oro está retirado) y las firmas son Lucid y MFFU (Topstep y Apex quedaron fuera). Lo vigente está en `docs/ESTADO.md` y la operación diaria en `RUNBOOK_OPERACION.md`. Las reglas de cada módulo de más abajo siguen valiendo.
+
+## Cómo usarla (versión de septiembre, reemplazada)
 
 | Gráfico | Estrategia | Profile | Configuración |
 |---|---|---|---|

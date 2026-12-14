@@ -1,0 +1,30 @@
+DETECTADO x1 nqpanel/dayplan.py | ORDER BY ts, CASE ev WHEN 'trade' THEN 1 ELSE 0 END, id | FAILED (failures=1)
+DETECTADO x1 nqpanel/dayplan.py | old_p[sig] = old_p.get(sig, 0) + pend.pop(sig, 0) | FAILED (failures=1)
+DETECTADO x1 nqpanel/dayplan.py | if k not in setups and EXIT_NAME_RE.match(k)) | FAILED (failures=1)
+DETECTADO x1 nqpanel/verify.py | and st[0][2].get("sim") is not True: | FAILED (failures=1)
+DETECTADO x1 nqpanel/verify.py |         if under:
+            warns.append | FAILED (failures=2)
+DETECTADO x1 nqpanel/verify.py | if r[2].get("hist") is True and sb: | FAILED (failures=1)
+DETECTADO x1 nqpanel/verify.py | elif k == "qty" and ev in ("fill", "exit", "trade") and | FAILED (failures=1)
+DETECTADO x1 nqpanel/verify.py | carried += [(s, ts) for s, q in open_q.items() if q > 0 | FAILED (failures=2)
+DETECTADO x1 nqpanel/verify.py | if EXIT_NAME_RE.match(s) and open_q.get(s, 0) == 0: | FAILED (failures=1)
+SOBREVIVE x1 nqpanel/verify.py | open_q[s] = open_q.get(s, 0) - o["qty"] | OK
+DETECTADO x1 nqpanel/verify.py | qty_ok = isinstance(o.get("qty"), int) and not isinstan | FAILED (errors=1)
+DETECTADO x1 nqpanel/app.py | st.get("busy") or st.get("db_error") or | FAILED (failures=1)
+DETECTADO x2 nqpanel/ingest.py | stats["db_error"] = True | FAILED (failures=1)
+ Conocimiento/00 - MAPA.md      |  1 +
+ Conocimiento/Proximos pasos.md |  1 +
+ NQMaster.cs                    |  2 +-
+ docs/ESTADO.md                 | 10 ++++++
+ docs/guia/changelog.md         |  8 +++++
+ docs/guia/panel-local.md       |  8 +++--
+ nqpanel/app.py                 |  7 ++--
+ nqpanel/dayplan.py             | 22 ++++++++----
+ nqpanel/ingest.py              |  9 ++++-
+ nqpanel/verify.py              | 73 +++++++++++++++++++++++++++-----------
+ tests/test_panel.py            | 80 ++++++++++++++++++++++++++++++++++++++++--
+ tests/test_panel_api.py        | 11 ++++++
+ tests/test_telemetry.py        |  6 +++-
+ 13 files changed, 199 insertions(+), 39 deletions(-)
+
+[exited with code 0]

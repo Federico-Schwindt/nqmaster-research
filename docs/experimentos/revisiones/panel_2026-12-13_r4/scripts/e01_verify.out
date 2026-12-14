@@ -1,0 +1,82 @@
+
+=== S0_sana  (sale con 0)  esperado: sin fallas
+    [PASA ] Entradas y cierres: 1 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+    [PASA ] Saldo contra operaciones: coinciden
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,038.10)
+    Resultado: 0 falla(s), 0 aviso(s). Nada que corregir.
+
+=== S1_reinicio_con_posicion  (sale con 1)  esperado: AVISO de posición virtual, ninguna FALLA (la marca está bien)
+    [AVISO] Posición virtual: la estrategia siguió una posición que no estaba en la cuenta (18 fotos)
+    [FALLA] Entradas y cierres: 1 operación(es) con la entrada y el cierre marcados distinto (virtual / real)
+    [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,038.10)
+    Resultado: 1 falla(s), 1 aviso(s). Corregí las fallas antes de operar una cuenta.
+
+=== S2_dos_instancias  (sale con 1)  esperado: sin FALLA de marca (la operación de A es real y está bien marcada)
+    [PASA ] Entradas y cierres: 1 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+    [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+    [FALLA] Marca de lo virtual: 1 operación(es) contada(s) como real(es) con la entrada anterior a la activación
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,038.10)
+    Resultado: 1 falla(s), 0 aviso(s). Corregí las fallas antes de operar una cuenta.
+
+=== S3_ejecucion_tardia  (sale con 1)  esperado: a lo sumo AVISO (1 de 2 operaciones, la zona horaria está bien)
+    [AVISO] Cadencia de las fotos: 1 hueco(s) con el mercado abierto
+    [PASA ] Entradas y cierres: 2 entrada(s), 2 operación(es) cerrada(s), todas con su entrada
+    [PASA ] Saldo contra operaciones: coinciden
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+    [FALLA] Hora de Nueva York: 1 de 2 operaciones cerraron a una hora que no coincide con el reloj
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 24,977.60)
+    Resultado: 1 falla(s), 1 aviso(s). Corregí las fallas antes de operar una cuenta.
+
+=== S4_virtual_corta_contada_real  (sale con 0)  defecto sembrado: VOLB (90 s) contada como real con la cuenta plana -> debería ser FALLA o S/D
+    [AVISO] Posición virtual: la estrategia siguió una posición que no estaba en la cuenta (40 fotos)
+    [PASA ] Entradas y cierres: 1 entrada(s), 2 operación(es) cerrada(s), todas con su entrada
+    [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+    [PASA ] Hora de Nueva York: las 2 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,075.00)
+    Resultado: 0 falla(s), 1 aviso(s). Sin fallas; leé los avisos.
+
+=== S5_startbeh_viejo_tapa_falla  (sale con 0)  defecto sembrado: operación de hoy marcada virtual 2 h después de quedar plana -> debería ser FALLA
+    [PASA ] Entradas y cierres: 1 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+    [PASA ] Saldo contra operaciones: coinciden
+    [AVISO] Marca de lo virtual: la estrategia arrancó con un Start behavior distinto de «Wait until flat»
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,038.10)
+    Resultado: 0 falla(s), 1 aviso(s). Sin fallas; leé los avisos.
+
+=== S5b_lo_mismo_sin_el_aviso_viejo  (sale con 1)  control: la misma sesión sin el aviso de ayer
+    [PASA ] Entradas y cierres: 1 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+    [PASA ] Saldo contra operaciones: coinciden
+    [FALLA] Marca de lo virtual: 1 operación(es) marcada(s) virtual(es) que entraron con la estrategia ya plana
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,038.10)
+    Resultado: 1 falla(s), 0 aviso(s). Corregí las fallas antes de operar una cuenta.
+
+=== S6_comision_no_descontada_1_operacion  (sale con 0)  defecto sembrado: el P&L informado no descuenta la comisión -> debería ser FALLA
+    [PASA ] Entradas y cierres: 1 entrada(s), 1 operación(es) cerrada(s), todas con su entrada
+    [PASA ] Saldo contra operaciones: coinciden
+    [PASA ] Marca de lo virtual: coherente con las activaciones
+    [PASA ] Hora de Nueva York: las 1 operaciones cerraron a la hora que marca el reloj (desvío mayor 52 s)
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,037.00)
+    Resultado: 0 falla(s), 0 aviso(s). Nada que corregir.
+
+=== S8_limite_baja_al_reactivar  (sale con 0)  defecto sembrado: thr 24.800 -> 24.000 con el mismo saldo -> debería avisar
+    [S/D  ] Entradas y cierres: no hubo operaciones en estos archivos
+    [S/D  ] Saldo contra operaciones: hace falta al menos una operación entre dos fotos planas
+    [S/D  ] Marca de lo virtual: no hubo operaciones
+    [S/D  ] Hora de Nueva York: hace falta al menos una operación cerrada
+    [PASA ] Límite de pérdida: nunca bajó ni fue cruzado (último 24,000, saldo 25,300.00)
+    Resultado: 0 falla(s), 0 aviso(s). Nada que corregir.
+
+=== S9_pos_no_entera  (sale con 1)  esperado: FALLA de tipos, no un traceback
+    Traceback (most recent call last):
+    ValueError: Unknown format code 'd' for object of type 'float'
+
+carpeta de los casos: /tmp/claude-0/s/213661026531/scratchpad/rev4/r4v_0mvgekem
+exit 0

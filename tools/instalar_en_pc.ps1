@@ -1,4 +1,4 @@
-﻿# Instala NQMaster + GoldMaster (+ grabador de order flow) en ESTA PC.
+﻿# Instala NQMaster (+ grabador de order flow y exportador de barras) en ESTA PC.
 # Uso (PowerShell, en la PC donde esta NinjaTrader 8):
 #   powershell -ExecutionPolicy Bypass -File "<carpeta del repo>\tools\instalar_en_pc.ps1"
 # Opciones:
@@ -23,22 +23,39 @@ if (-not (Test-Path $custom)) {
     Write-Host "No encuentro $custom. Instala NinjaTrader 8, abrilo una vez, cerralo y volve a correr este script." -ForegroundColor Red; exit 1
 }
 if (Get-Process -Name NinjaTrader -ErrorAction SilentlyContinue) { Write-Host "NinjaTrader esta abierto: no hay problema, compilas con F5 al terminar." -ForegroundColor Yellow }
+# archivo de la raiz del repo -> carpeta dentro de bin\Custom. NQMaster.cs es obligatorio; si falta otro, se avisa y se sigue.
+$archivos = @(
+    @{ Nombre = "NQMaster.cs";          Carpeta = "Strategies"; Obligatorio = $true },
+    @{ Nombre = "OrderFlowRecorder.cs"; Carpeta = "Indicators"; Obligatorio = $false },
+    @{ Nombre = "BarExporterUTC.cs";    Carpeta = "Indicators"; Obligatorio = $false }
+)
+foreach ($a in $archivos) {
+    if ($a.Obligatorio -and -not (Test-Path (Join-Path $Destino $a.Nombre))) {
+        Write-Host ("No encuentro " + (Join-Path $Destino $a.Nombre) + ". El repo esta incompleto: corre 'git status' en esa carpeta o clonalo de nuevo.") -ForegroundColor Red; exit 1
+    }
+}
 $bk = Join-Path $custom ("backup_nqmaster_" + (Get-Date -Format "yyyyMMdd_HHmmss"))
 New-Item -ItemType Directory -Force $bk | Out-Null
-foreach ($f in @("Strategies\NQMaster.cs", "Strategies\GoldMaster.cs", "Indicators\OrderFlowRecorder.cs")) {
-    $p = Join-Path $custom $f
+foreach ($a in $archivos) {
+    $p = Join-Path (Join-Path $custom $a.Carpeta) $a.Nombre
     if (Test-Path $p) { Copy-Item $p $bk -Force }                       # copia de lo que habia antes
 }
 
-Paso "3/4 Copiando estrategias e indicador"
-Copy-Item (Join-Path $Destino "NQMaster.cs") (Join-Path $custom "Strategies") -Force
-Copy-Item (Join-Path $Destino "GoldMaster.cs") (Join-Path $custom "Strategies") -Force
-Copy-Item (Join-Path $Destino "OrderFlowRecorder.cs") (Join-Path $custom "Indicators") -Force
-foreach ($f in @("Strategies\NQMaster.cs", "Strategies\GoldMaster.cs", "Indicators\OrderFlowRecorder.cs")) {
-    $a = (Get-FileHash (Join-Path $Destino (Split-Path $f -Leaf))).Hash; $b = (Get-FileHash (Join-Path $custom $f)).Hash
-    Write-Host ("  {0,-34} {1}" -f $f, $(if ($a -eq $b) { "OK" } else { "DISTINTO" }))
+Paso "3/4 Copiando la estrategia y los indicadores"
+$mal = 0
+foreach ($a in $archivos) {
+    $origen = Join-Path $Destino $a.Nombre
+    $carpeta = Join-Path $custom $a.Carpeta
+    $rel = $a.Carpeta + "\" + $a.Nombre
+    if (-not (Test-Path $origen)) { Write-Host ("  {0,-34} no esta en el repo: se omite" -f $rel) -ForegroundColor Yellow; continue }
+    New-Item -ItemType Directory -Force $carpeta | Out-Null
+    Copy-Item $origen $carpeta -Force
+    $h1 = (Get-FileHash $origen).Hash; $h2 = (Get-FileHash (Join-Path $carpeta $a.Nombre)).Hash
+    if ($h1 -eq $h2) { Write-Host ("  {0,-34} OK" -f $rel) }
+    else { Write-Host ("  {0,-34} DISTINTO" -f $rel) -ForegroundColor Red; $mal = $mal + 1 }
 }
 Write-Host "  Copia de seguridad de los archivos anteriores: $bk"
+if ($mal -gt 0) { Write-Host "Algun archivo no quedo igual al del repo. Cerra NinjaTrader y volve a correr este script." -ForegroundColor Red; exit 1 }
 
 Paso "4/4 Datos de investigacion (opcional)"
 if ($ConDatos) {
@@ -52,4 +69,6 @@ if ($ConDatos) {
 Write-Host ""
 Write-Host "LISTO. Falta un paso en NinjaTrader:" -ForegroundColor Green
 Write-Host "  Control Center > New > NinjaScript Editor > presionar F5 (compila). Abajo no debe aparecer ningun error."
-Write-Host "  Guia de uso: $Destino\OPERAR_5x150K.md"
+Write-Host "  Operacion diaria: $Destino\RUNBOOK_OPERACION.md"
+Write-Host "  Estado y proximos pasos: $Destino\docs\ESTADO.md"
+Write-Host "  Panel local (opcional): powershell -ExecutionPolicy Bypass -File `"$Destino\tools\instalar_panel.ps1`"   (guia: docs\guia\panel-local.md)"

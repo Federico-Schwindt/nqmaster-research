@@ -1,0 +1,4 @@
+3 trazas distintas en 600 archivos
+- KeyError: 'True' @ verify.py:307
+- KeyError: 'ORB60' @ verify.py:307
+- KeyError: '100000000000000000000' @ verify.py:307

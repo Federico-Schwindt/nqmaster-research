@@ -1,0 +1,12 @@
+== (a) fuzz of _tele_line: exception types NOT in DATA_ERRORS (each would stall its file forever)
+   lines tried: 9840 | escaping types: none
+   raw odd lines: errors 0 bad 6 last_error None
+== (b) base tomada por otro proceso (BEGIN IMMEDIATE en otra conexión)
+   tick() volvió sin excepción
+   hilo del worker vivo tras 2,5 s con la base tomada: True
+   base liberada; trades en la base 1 s después: 1 | heartbeat ingest: [{'info': '{"files": 0, "events": 0, "trades": 0, "state": 0, "bad": 0, "skipped": 0, "errors": 0, "nt_dir": "<tmp>/NinjaTrader 8", "ok": true}'}]
+== (c) build_overview con pausa puesta y la base tomada
+   ok
+   sin pausa, misma base tomada: ok (solo lee)
+== (d) run_once(dry=True) con pausa puesta
+   settings antes: [] | después: []
